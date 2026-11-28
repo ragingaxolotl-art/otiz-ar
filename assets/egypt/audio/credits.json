@@ -87,5 +87,25 @@
     "license": "CC0 1.0",
     "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
     "changes": "Converted from OGG to PCM WAV for browser compatibility."
+  },
+  {
+    "key": "background-music-1",
+    "file": "ancient-egypt-music-1.mp3",
+    "provider": "ElevenLabs",
+    "sourceFile": "ElevenLabs_audio_elevenlabs-music-v2-5_Ancient Egyptia_2026-11-28T22_29_33.mp3",
+    "sourceSha256": "d27c5c18bbbd51034b0a269f5e188dd90e2ec4784d63e85543286ff810cf696b",
+    "usage": "Background music playlist in the tomb and guided Senet activity.",
+    "changes": "None; original user-supplied MP3 audio preserved.",
+    "notes": "Provider and model elevenlabs-music-v2-5 derived from the supplied filename; no additional license supplied."
+  },
+  {
+    "key": "background-music-2",
+    "file": "ancient-egypt-music-2.mp3",
+    "provider": "ElevenLabs",
+    "sourceFile": "ElevenLabs_audio_elevenlabs-music-v2-5_Dark ancient Eg_2026-11-28T22_31_26.mp3",
+    "sourceSha256": "caefba5eb38ababf32fcdf26337ef451d458ae9879caa67b2ee60470818130fc",
+    "usage": "Background music playlist in the tomb and guided Senet activity.",
+    "changes": "None; original user-supplied MP3 audio preserved.",
+    "notes": "Provider and model elevenlabs-music-v2-5 derived from the supplied filename; no additional license supplied."
   }
 ]
