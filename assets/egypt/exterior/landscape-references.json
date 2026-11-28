@@ -1,0 +1,88 @@
+{
+  "purpose": "Reference research for the original KV62 exterior teaching landscape integrated into the main tomb. Archive photographs are inspection references, not served textures.",
+  "default_period": "1920s excavation setting, explicitly chosen by the user",
+  "primary_references": [
+    {
+      "id": "Griffith PKV53",
+      "page": "https://www.griffith.ox.ac.uk/gri/carter/b-gallery02/pkv53.html",
+      "gallery": "https://www.griffith.ox.ac.uk/gri/4tutgal2.html",
+      "observations": [
+        "KV62 is a low rectangular stone-walled excavation pit in the foreground, not a monumental facade.",
+        "The larger neighboring portal/approach is uphill behind and to the right in this photograph.",
+        "Uneven rubble and scree banks flank winding narrow pale paths.",
+        "The background is a limestone escarpment with long vertical fractures/flutings and horizontal bedding/cap layers."
+      ]
+    },
+    {
+      "id": "Griffith PKV76",
+      "page": "https://www.griffith.ox.ac.uk/gri/carter/b-gallery02/pkv76.html",
+      "observations": [
+        "A broad arid basin is enclosed by steep scree slopes and layered cliff faces.",
+        "A high irregular crest/cap rises above the nearer vertically fractured cliff band.",
+        "Ground is mostly pale compacted dust, gravel and broken stone; this is not a field of smooth sand dunes.",
+        "Foreground paths are modest and irregular; avoid broad modern paved tourist routes in the 1920s scene."
+      ]
+    },
+    {
+      "id": "Griffith P0002",
+      "page": "https://www.griffith.ox.ac.uk/gri/carter/b-gallery02/p0002.html",
+      "observations": [
+        "Narrow descending rock-cut stairs sit within a sunken trench.",
+        "Rough irregular dry-stone retaining walls surround the upper cut.",
+        "The first doorway is plain, low and rectangular with rough rock overhead; no temple pylons, colonnade or sculpted portal."
+      ]
+    },
+    {
+      "id": "TMP KV62 survey plan",
+      "url": "https://thebanmappingproject.com/sites/default/files/plans/KV62_1.pdf",
+      "documented": {
+        "KV62_stair_head_reference_elevation_m": 170.55,
+        "KV62_first_doorway_foot_of_stair_elevation_m": 166.745,
+        "KV9_entryway_A_section_floor_elevation_m": 173.171,
+        "KV62_stair_drop_derived_m": 3.805,
+        "KV9_entryway_above_KV62_stair_head_derived_m": 2.621,
+        "KV62_axis_degrees_minutes_seconds": "271 40 52",
+        "grid_note": "TMP local survey grid, not latitude/longitude. The page orientation is rotated; use its north arrow rather than page-up."
+      },
+      "observations": [
+        "The plan explicitly labels Tomb KV9 above tomb KV62.",
+        "Its modern retaining wall, modern shelter with four wooden columns, and modern approach steps are later infrastructure, not evidence for a 1920s setting."
+      ]
+    },
+    {
+      "id": "TMP Valley of the Kings Detail, sheet KV (3/4)",
+      "url": "https://thebanmappingproject.com/sites/default/files/plans/Valley%20of%20the%20Kings.pdf",
+      "observations": [
+        "Contour interval is 2 m; local grid lines are marked in 50 m increments.",
+        "The comparatively open central valley extends mainly east/southeast of the KV62/KV9 slope; terrain climbs west behind the entrances.",
+        "A long connected floor/path system extends along the valley; avoid an isolated flat circular arena surrounded by uniform hills."
+      ]
+    },
+    {
+      "id": "Alberto-g-rovi, modern Valley of the Kings color overview (2007)",
+      "page": "https://commons.wikimedia.org/wiki/File:Valle_de_los_reyes-2007_(2).JPG",
+      "source": "Photographer's own work",
+      "license": "CC BY-SA 3.0 (alternative GFDL offered on source page)",
+      "observations": [
+        "Sunlit cliffs are warm ochre/tan limestone, with darker vertical fissures and subtly distinct horizontal strata.",
+        "Scree can be muted buff/gray, especially in shadow; it should not all be saturated orange.",
+        "Valley floor is light dusty gray-beige with small rock/gravel texture.",
+        "Sparse or absent vegetation in the shown immediate basin.",
+        "Modern low walls, signs, handrails, shelters and paved/widened tourist paths should not be copied into the Carter-era layout."
+      ]
+    }
+  ],
+  "implementation_guidance": [
+    "Preserve the small sunken KV62 stair cut as the recognizable anchor, with KV9 close uphill behind it.",
+    "Use rough talus foot-slopes, fractured near-vertical limestone bands and layered irregular crests, not smooth orange dunes or a generic canyon.",
+    "Put the 30 x 40 m teaching work clearing in the broader foreland away from the pit; its dimensions and exact placement are a gameplay accommodation, not a surveyed reconstruction.",
+    "Use original generated limestone/gravel textures; do not project the archival reference photographs onto geometry.",
+    "Make the artifact-carrying route clear and traversable, keeping loose rubble and steeper slopes outside the main transport lane."
+  ],
+  "uncertainty": [
+    "The inspected images and plans support relative arrangement and approximate visual form, not a surveyed 3D terrain surface.",
+    "Exact horizontal portal-to-portal spacing has not been registered from plan coordinates; do not present an invented precise meter value as measured.",
+    "Carter-era exterior photos are monochrome; the warm limestone palette is informed by a modern color photograph and should be identified as a reconstruction choice.",
+    "The broader TMP plan includes modern visitor infrastructure; preserve topography/site relationships while separating later structures from 1920s reconstruction."
+  ]
+}

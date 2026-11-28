@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>My finds · Paper inventory preview</title>
-<link rel="stylesheet" href="inventory.css?v=scarab-ring-20261128-1">
+<link rel="stylesheet" href="inventory.css?v=outdoor-games-20261128-1">
 </head>
-<body>
+<body class="book-layout">
 <button id="open-inventory" class="inventory-launcher" hidden>Open book · B</button>
 <div id="inventory-root">
 <header class="preview-bar"><span><b>INVENTORY STUDY</b><span class="preview-label">Separate preview · saved locally</span></span><div class="inventory-header-actions"><button id="demo-toggle" aria-expanded="false" aria-controls="demo-tools">Preview controls</button><button id="close-inventory">Close book · B</button></div></header>
@@ -14,7 +14,7 @@
  <div class="title-block"><span class="eyebrow">YOUR EXPLORER'S COLLECTION</span><h1>Every discovery, kept.</h1><p>Open your collection. Turn a page. Take a closer look.</p></div>
  <section class="inventory" aria-label="Collected items">
   <div class="book-top"><span class="collection-label">MY FINDS</span><span id="total"></span></div>
-  <details id="catalog-index"><summary id="catalog-summary">All objects · index</summary><div class="index-tools"><input id="catalog-search" type="search" placeholder="Find a chest, jar, lotus head…" aria-label="Search all objects"><select id="catalog-filter" aria-label="Filter object type"><option value="">All types</option><option>Boxes &amp; chests</option><option>Jars &amp; vessels</option><option>Jewellery</option><option>Weapons</option><option>Figures</option><option>Furniture</option></select></div><div id="catalog-results"></div></details>
+  <details id="catalog-index"><summary id="catalog-summary">All objects · index</summary><div class="index-tools"><input id="catalog-search" type="search" placeholder="Find a chest, jar, lotus head…" aria-label="Search all objects"><select id="catalog-filter" aria-label="Filter object type"><option value="">All types</option><option>Boxes &amp; chests</option><option>Jars &amp; vessels</option><option>Jewellery</option><option>Weapons</option><option>Figures</option><option>Furniture</option></select></div><div id="catalog-results"></div><nav id="catalog-pagination" aria-label="Index pages"><button id="catalog-previous">Previous index page</button><span id="catalog-page-status"></span><button id="catalog-next">Next index page</button></nav></details>
   <nav id="room-pages" aria-label="Collection room pages"></nav><div class="book-shell">
    <div class="cover"></div>
    <div id="spread" class="spread" aria-label="Inventory pages">
@@ -37,9 +37,9 @@
 <dialog id="inspector" aria-labelledby="inspect-title">
  <div class="inspect-header"><div><span class="eyebrow">FROM YOUR COLLECTION</span><h2 id="inspect-title"></h2></div><button id="close-inspector" autofocus>Close</button></div>
  <div id="model-stage"><iframe id="study-frame" title="Object 3D study" hidden></iframe><img id="inspect-illustration" alt="" width="256" height="256" hidden><p id="model-status" role="status">Opening object…</p></div>
- <div class="inspect-footer"><p id="inspect-view-hint">Drag to rotate · Scroll or pinch to zoom</p><div id="inspect-view-controls"><button id="zoom-in" aria-label="Zoom in">Zoom in</button><button id="zoom-out" aria-label="Zoom out">Zoom out</button><button id="reset-view">Reset view</button></div><p id="model-note"></p><label id="book-observation-wrap" hidden>My observations<textarea id="book-observation" rows="3" placeholder="What do you notice?"></textarea></label><p id="model-credit"></p></div>
+ <div class="inspect-footer"><p id="inspect-view-hint">Drag to rotate · Scroll or pinch to zoom</p><div id="inspect-view-controls"><button id="zoom-in" aria-label="Zoom in">Zoom in</button><button id="zoom-out" aria-label="Zoom out">Zoom out</button><button id="reset-view">Reset view</button></div><p id="model-note"></p><label id="book-observation-wrap" hidden>My observations<textarea id="book-observation" rows="2" placeholder="What do you notice?"></textarea></label><p id="model-credit"></p></div>
 </dialog>
-<script src="assets.js?v=movement-picking-20261128-1"></script>
+<script src="assets.js?v=outdoor-games-20261128-1"></script>
 <script src="../vendor/aframe.min.js"></script>
-<script src="inventory.js?v=scarab-ring-20261128-1"></script>
+<script src="inventory.js?v=outdoor-games-20261128-1"></script>
 </body></html>

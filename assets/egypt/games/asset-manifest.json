@@ -1,0 +1,805 @@
+{
+  "purpose": "Practice copies for the outside throwing-stick and breakable-pot game. Collection artifacts are not removed or destroyed.",
+  "units": "metres",
+  "sticks": [
+    {
+      "file": "assets/egypt/games/throwing-stick-left.glb",
+      "bytes": 1733824,
+      "sha256": "f9f2c8a07ad3090b6fcf695bd1103df5f88e2f25545b89795b0411bde32a809b",
+      "imageSha256": [
+        "8f1907c7f317d7c49763ce1305cea43084d3a9b391b9e8590a2cf96a6a629356",
+        "c0f1707711c0fcab058ef6a8a7d0ed89eee31b8f928b74e50c8ea00ecdd819db",
+        "7124384e34ae041f0517b22999f6419c1732ce4a72984baff8fdfcbf52f18900"
+      ],
+      "id": "throwing-stick-left",
+      "name": "Left throwing stick",
+      "triangles": 20242,
+      "bounds": {
+        "min": [
+          -0.09453332424163818,
+          -0.32499998807907104,
+          -0.009461377747356892
+        ],
+        "max": [
+          0.09453332424163818,
+          0.32499998807907104,
+          0.009461377747356892
+        ]
+      },
+      "dimensions": [
+        0.18906664848327637,
+        0.6499999761581421,
+        0.018922755494713783
+      ],
+      "longAxis": "+Y",
+      "broadFace": "XY",
+      "thinAxis": "Z",
+      "origin": "Bounding-box centre",
+      "sourceFaceIndicesSha256": "fa326e3bd93678321b789ce7bc6945736950d2c281ccfde7d7c239581dde2dd4",
+      "sourceTopology": {
+        "boundaryEdges": 0,
+        "nonmanifoldEdges": 18
+      },
+      "sourceAttributeBytesPreserved": true,
+      "sourceRelativeLengthPreserved": true
+    },
+    {
+      "file": "assets/egypt/games/throwing-stick-right.glb",
+      "bytes": 1210896,
+      "sha256": "8a63a487f0ffb2fa4515c4c289d76159088958ae417dad9ec20d322664f43a6f",
+      "imageSha256": [
+        "8f1907c7f317d7c49763ce1305cea43084d3a9b391b9e8590a2cf96a6a629356",
+        "c0f1707711c0fcab058ef6a8a7d0ed89eee31b8f928b74e50c8ea00ecdd819db",
+        "7124384e34ae041f0517b22999f6419c1732ce4a72984baff8fdfcbf52f18900"
+      ],
+      "id": "throwing-stick-right",
+      "name": "Right throwing stick",
+      "triangles": 4756,
+      "bounds": {
+        "min": [
+          -0.08439378440380096,
+          -0.27048277854919434,
+          -0.010876011103391647
+        ],
+        "max": [
+          0.08439378440380096,
+          0.27048277854919434,
+          0.010876011103391647
+        ]
+      },
+      "dimensions": [
+        0.16878756880760193,
+        0.5409655570983887,
+        0.021752022206783295
+      ],
+      "longAxis": "+Y",
+      "broadFace": "XY",
+      "thinAxis": "Z",
+      "origin": "Bounding-box centre",
+      "sourceFaceIndicesSha256": "72e53d5994c5d425fd64b0d6b0ed74f37b4d2643ea453e824b074cd30d5d5a01",
+      "sourceTopology": {
+        "boundaryEdges": 0,
+        "nonmanifoldEdges": 0
+      },
+      "sourceAttributeBytesPreserved": true,
+      "sourceRelativeLengthPreserved": true
+    }
+  ],
+  "pots": [
+    {
+      "file": "assets/egypt/games/practice-pot-01.glb",
+      "bytes": 538724,
+      "sha256": "9f494aa17bee03d1e3d5c42faa5eb3a019a0a4e35fa8d7c46f7fa4a5da1e6609",
+      "imageSha256": [
+        "a385c340f9c7fb636f4244f8ca989a0d2a56e44d51e349bd5118afaad3ebc7cf",
+        "5d5792dce763dd6780bcb7e76479daacd6aa3ecce42dd06aae0ad89240a8dcef"
+      ],
+      "id": "practice-pot-01",
+      "sourceId": "kv54-vase",
+      "name": "Vase9 - KV54 practice copy",
+      "triangles": 1440,
+      "bounds": {
+        "min": [
+          -0.14942176640033722,
+          0.0,
+          -0.1494218111038208
+        ],
+        "max": [
+          0.14942176640033722,
+          0.75,
+          0.1494218111038208
+        ]
+      },
+      "dimensions": [
+        0.29884353280067444,
+        0.75,
+        0.2988436222076416
+      ],
+      "origin": "Bottom centre",
+      "upAxis": "+Y",
+      "source": {
+        "creator": "Karolina K Bie\u0144kowska",
+        "source": "https://skfb.ly/ooZxD",
+        "license": "CC BY 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+        "originalTitle": "Vase9 - KV54",
+        "changes": "Existing compact study mesh normalized to .75 m tall, +Y up, bottom Y=0. Source exterior UVs, normals, tangents and texture bytes retained. This is an enlarged practice copy, not an asserted ancient measurement."
+      },
+      "sourceUVsNormalsTangentsPreserved": true,
+      "breakAsset": {
+        "file": "assets/egypt/games/practice-pot-01-shards.glb",
+        "bytes": 731188,
+        "sha256": "3dd9527d75ee8906433036ede6027f79deeacf15b8bc7397219b8e3faacb8643",
+        "imageSha256": [
+          "a385c340f9c7fb636f4244f8ca989a0d2a56e44d51e349bd5118afaad3ebc7cf",
+          "5d5792dce763dd6780bcb7e76479daacd6aa3ecce42dd06aae0ad89240a8dcef"
+        ],
+        "shardCount": 12,
+        "shards": [
+          {
+            "name": "practice-pot-01-shard-00",
+            "sourceTriangles": 70,
+            "pivotM": [
+              0.07471088320016861,
+              0.13456685841083527,
+              0.0747109055519104
+            ],
+            "boundsM": {
+              "min": [
+                1.8208496932459184e-09,
+                0.0,
+                3.6416993864918368e-09
+              ],
+              "max": [
+                0.14942176640033722,
+                0.26913371682167053,
+                0.1494218111038208
+              ]
+            },
+            "solidTopology": {
+              "boundaryEdges": 0,
+              "nonmanifoldEdges": 0
+            }
+          },
+          {
+            "name": "practice-pot-01-shard-01",
+            "sourceTriangles": 70,
+            "pivotM": [
+              -0.07471087574958801,
+              0.13456685841083527,
+              0.0747109055519104
+            ],
+            "boundsM": {
+              "min": [
+                -0.14942176640033722,
+                0.0,
+                3.6416993864918368e-09
+              ],
+              "max": [
+                1.3359344741559198e-08,
+                0.26913371682167053,
+                0.1494218111038208
+              ]
+            },
+            "solidTopology": {
+              "boundaryEdges": 0,
+              "nonmanifoldEdges": 0
+            }
+          },
+          {
+            "name": "practice-pot-01-shard-02",
+            "sourceTriangles": 70,
+            "pivotM": [
+              -0.07471087574958801,
+              0.13456685841083527,
+              -0.0747108906507492
+            ],
+            "boundsM": {
+              "min": [
+                -0.14942176640033722,
+                0.0,
+                -0.1494218111038208
+              ],
+              "max": [
+                1.7812460839650157e-08,
+                0.26913371682167053,
+                2.6718689483118396e-08
+              ]
+            },
+            "solidTopology": {
+              "boundaryEdges": 0,
+              "nonmanifoldEdges": 0
+            }
+          },
+          {
+            "name": "practice-pot-01-shard-03",
+            "sourceTriangles": 70,
+            "pivotM": [
+              0.07471088320016861,
+              0.13456685841083527,
+              -0.0747108906507492
+            ],
+            "boundsM": {
+              "min": [
+                2.4278565824431553e-09,
+                0.0,
+                -0.1494218111038208
+              ],
+              "max": [
+                0.14942176640033722,
+                0.26913371682167053,
+                2.6718689483118396e-08
+              ]
+            },
+            "solidTopology": {
+              "boundaryEdges": 0,
+              "nonmanifoldEdges": 0
+            }
+          },
+          {
+            "name": "practice-pot-01-shard-04",
+            "sourceTriangles": 95,
+            "pivotM": [
+              0.0731847882270813,
+              0.3575056195259094,
+              0.0747109055519104
+            ],
+            "boundsM": {
+              "min": [
+                1.6794141632914261e-09,
+                0.2306860387325287,
+                5.932462077140599e-09
+              ],
+              "max": [
+                0.1463695764541626,
+                0.48432523012161255,
+                0.1494218111038208
+              ]
+            },
+            "solidTopology": {
+              "boundaryEdges": 0,
+              "nonmanifoldEdges": 0
+            }
+          },
+          {
+            "name": "practice-pot-01-shard-05",
+            "sourceTriangles": 95,
+            "pivotM": [
+              -0.07471087574958801,
+              0.3575056195259094,
+              0.07318480312824249
+            ],
+            "boundsM": {
+              "min": [
+                -0.14942176640033722,
+                0.2306860387325287,
+                5.932462077140599e-09
+              ],
+              "max": [
+                1.3086459027533692e-08,
+                0.48432523012161255,
+                0.14636960625648499
+              ]
+            },
+            "solidTopology": {
+              "boundaryEdges": 0,
+              "nonmanifoldEdges": 0
+            }
+          },
+          {
+            "name": "practice-pot-01-shard-06",
+            "sourceTriangles": 95,
+            "pivotM": [
+              -0.0731847807765007,
+              0.3575056195259094,
+              -0.0747108906507492
+            ],
+            "boundsM": {
+              "min": [
+                -0.1463695764541626,
+                0.2306860387325287,
+                -0.1494218111038208
+              ],
+              "max": [
+                1.7812460839650157e-08,
+                0.48432523012161255,
+                2.6172918055067385e-08
+              ]
+            },
+            "solidTopology": {
+              "boundaryEdges": 0,
+              "nonmanifoldEdges": 0
+            }
+          },
+          {
+            "name": "practice-pot-01-shard-07",
+            "sourceTriangles": 95,
+            "pivotM": [
+              0.07471088320016861,
+              0.3575056195259094,
+              -0.0731847882270813
+            ],
+            "boundsM": {
+              "min": [
+                2.6681588050081473e-09,
+                0.2306860387325287,
+                -0.14636960625648499
+              ],
+              "max": [
+                0.14942176640033722,
+                0.48432523012161255,
+                2.6718689483118396e-08
+              ]
+            },
+            "solidTopology": {
+              "boundaryEdges": 0,
+              "nonmanifoldEdges": 0
+            }
+          },
+          {
+            "name": "practice-pot-01-shard-08",
+            "sourceTriangles": 195,
+            "pivotM": [
+              0.06670334190130234,
+              0.6171625852584839,
+              0.06670335680246353
+            ],
+            "boundsM": {
+              "min": [
+                2.8077673519533164e-09,
+                0.48432523012161255,
+                5.615534703906633e-09
+              ],
+              "max": [
+                0.13340668380260468,
+                0.75,
+                0.13340671360492706
+              ]
+            },
+            "solidTopology": {
+              "boundaryEdges": 0,
+              "nonmanifoldEdges": 0
+            }
+          },
+          {
+            "name": "practice-pot-01-shard-09",
+            "sourceTriangles": 195,
+            "pivotM": [
+              -0.06670333445072174,
+              0.6171625852584839,
+              0.06670335680246353
+            ],
+            "boundsM": {
+              "min": [
+                -0.13340668380260468,
+                0.48432523012161255,
+                5.615534703906633e-09
+              ],
+              "max": [
+                1.1927482113094356e-08,
+                0.75,
+                0.13340671360492706
+              ]
+            },
+            "solidTopology": {
+              "boundaryEdges": 0,
+              "nonmanifoldEdges": 0
+            }
+          },
+          {
+            "name": "practice-pot-01-shard-10",
+            "sourceTriangles": 195,
+            "pivotM": [
+              -0.06670333445072174,
+              0.6171625852584839,
+              -0.06670334190130234
+            ],
+            "boundsM": {
+              "min": [
+                -0.13340668380260468,
+                0.48432523012161255,
+                -0.13340669870376587
+              ],
+              "max": [
+                1.590331422107738e-08,
+                0.75,
+                2.2097975005408443e-08
+              ]
+            },
+            "solidTopology": {
+              "boundaryEdges": 0,
+              "nonmanifoldEdges": 0
+            }
+          },
+          {
+            "name": "practice-pot-01-shard-11",
+            "sourceTriangles": 195,
+            "pivotM": [
+              0.06670334190130234,
+              0.6171625852584839,
+              -0.06670334190130234
+            ],
+            "boundsM": {
+              "min": [
+                3.743692911228891e-09,
+                0.48432523012161255,
+                -0.13340669870376587
+              ],
+              "max": [
+                0.13340668380260468,
+                0.75,
+                2.2097975005408443e-08
+              ]
+            },
+            "solidTopology": {
+              "boundaryEdges": 0,
+              "nonmanifoldEdges": 0
+            }
+          }
+        ],
+        "outerFacesPartitionedExactly": true,
+        "coordinateFrame": "Root identity; every shard is a direct named child in the same canonical metre frame as the intact pot. Each child pivots at its own bounding-box centre.",
+        "breakProcedure": "Clone the loaded root. Animate its named shard children; scene.attach(shard) preserves the current world pose when applying world-metre velocities.",
+        "nodeType": "Each direct named shard loads as a Group containing the textured exterior and plain ceramic backing meshes."
+      }
+    },
+    {
+      "file": "assets/egypt/games/practice-pot-02.glb",
+      "bytes": 546252,
+      "sha256": "95d398ae664a9bf66df42f0e5b11b1a357870de5f7c537033250c86bced1bfc7",
+      "imageSha256": [
+        "5f7f5ec5a1df626ea38383f7eec303d22069bd59b638625eb4a2c39275c119be",
+        "628bbefa3535749bd7c474333a22d5b9e7194879570e0add34a8bf671b84f9bc"
+      ],
+      "id": "practice-pot-02",
+      "sourceId": "kv54-vase8",
+      "name": "Vase8 - KV54 practice copy",
+      "triangles": 1240,
+      "bounds": {
+        "min": [
+          -0.14923648536205292,
+          0.0,
+          -0.1492365151643753
+        ],
+        "max": [
+          0.14923648536205292,
+          0.75,
+          0.1492365151643753
+        ]
+      },
+      "dimensions": [
+        0.29847297072410583,
+        0.75,
+        0.2984730303287506
+      ],
+      "origin": "Bottom centre",
+      "upAxis": "+Y",
+      "source": {
+        "creator": "Karolina K Bie\u0144kowska",
+        "source": "https://skfb.ly/ooZwP",
+        "license": "CC BY 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+        "originalTitle": "Vase8 - KV54",
+        "changes": "Existing compact study mesh normalized to .75 m tall, +Y up, bottom Y=0. Source exterior UVs, normals, tangents and texture bytes retained. This is an enlarged practice copy, not an asserted ancient measurement."
+      },
+      "sourceUVsNormalsTangentsPreserved": true,
+      "breakAsset": {
+        "file": "assets/egypt/games/practice-pot-02-shards.glb",
+        "bytes": 719900,
+        "sha256": "a4f27d4a46f2da1b30e278dbd34366398877d35dc677656e9495afa7c7f9862d",
+        "imageSha256": [
+          "5f7f5ec5a1df626ea38383f7eec303d22069bd59b638625eb4a2c39275c119be",
+          "628bbefa3535749bd7c474333a22d5b9e7194879570e0add34a8bf671b84f9bc"
+        ],
+        "shardCount": 12,
+        "shards": [
+          {
+            "name": "practice-pot-02-shard-00",
+            "sourceTriangles": 110,
+            "pivotM": [
+              0.07461824268102646,
+              0.13412703573703766,
+              0.07461826503276825
+            ],
+            "boundsM": {
+              "min": [
+                5.90754911655722e-09,
+                0.0,
+                1.3060053483116008e-08
+              ],
+              "max": [
+                0.14923648536205292,
+                0.2682540714740753,
+                0.1492365151643753
+              ]
+            },
+            "solidTopology": {
+              "boundaryEdges": 0,
+              "nonmanifoldEdges": 0
+            }
+          },
+          {
+            "name": "practice-pot-02-shard-01",
+            "sourceTriangles": 110,
+            "pivotM": [
+              -0.07461823523044586,
+              0.13412703573703766,
+              0.07461826503276825
+            ],
+            "boundsM": {
+              "min": [
+                -0.14923648536205292,
+                0.0,
+                1.3060053483116008e-08
+              ],
+              "max": [
+                1.4556435168344706e-08,
+                0.2682540714740753,
+                0.1492365151643753
+              ]
+            },
+            "solidTopology": {
+              "boundaryEdges": 0,
+              "nonmanifoldEdges": 0
+            }
+          },
+          {
+            "name": "practice-pot-02-shard-02",
+            "sourceTriangles": 110,
+            "pivotM": [
+              -0.07461823523044586,
+              0.13412703573703766,
+              -0.07461824268102646
+            ],
+            "boundsM": {
+              "min": [
+                -0.14923648536205292,
+                0.0,
+                -0.1492365151643753
+              ],
+              "max": [
+                1.9004012585810415e-08,
+                0.2682540714740753,
+                3.177106577822997e-08
+              ]
+            },
+            "solidTopology": {
+              "boundaryEdges": 0,
+              "nonmanifoldEdges": 0
+            }
+          },
+          {
+            "name": "practice-pot-02-shard-03",
+            "sourceTriangles": 110,
+            "pivotM": [
+              0.07461824268102646,
+              0.13412703573703766,
+              -0.07461824268102646
+            ],
+            "boundsM": {
+              "min": [
+                6.530026741558004e-09,
+                0.0,
+                -0.1492365151643753
+              ],
+              "max": [
+                0.14923648536205292,
+                0.2682540714740753,
+                3.177106577822997e-08
+              ]
+            },
+            "solidTopology": {
+              "boundaryEdges": 0,
+              "nonmanifoldEdges": 0
+            }
+          },
+          {
+            "name": "practice-pot-02-shard-04",
+            "sourceTriangles": 85,
+            "pivotM": [
+              0.07415468245744705,
+              0.36405906081199646,
+              0.07461826503276825
+            ],
+            "boundsM": {
+              "min": [
+                4.663185837472383e-09,
+                0.2299320548772812,
+                1.1984565340128484e-08
+              ],
+              "max": [
+                0.1483093649148941,
+                0.4981860816478729,
+                0.1492365151643753
+              ]
+            },
+            "solidTopology": {
+              "boundaryEdges": 0,
+              "nonmanifoldEdges": 0
+            }
+          },
+          {
+            "name": "practice-pot-02-shard-05",
+            "sourceTriangles": 85,
+            "pivotM": [
+              -0.07461823523044586,
+              0.36405906081199646,
+              0.07415469735860825
+            ],
+            "boundsM": {
+              "min": [
+                -0.14923648536205292,
+                0.2299320548772812,
+                1.1984565340128484e-08
+              ],
+              "max": [
+                1.4473533482828316e-08,
+                0.4981860816478729,
+                0.1483093798160553
+              ]
+            },
+            "solidTopology": {
+              "boundaryEdges": 0,
+              "nonmanifoldEdges": 0
+            }
+          },
+          {
+            "name": "practice-pot-02-shard-06",
+            "sourceTriangles": 85,
+            "pivotM": [
+              -0.07415467500686646,
+              0.36405906081199646,
+              -0.07461824268102646
+            ],
+            "boundsM": {
+              "min": [
+                -0.1483093649148941,
+                0.2299320548772812,
+                -0.1492365151643753
+              ],
+              "max": [
+                1.9004012585810415e-08,
+                0.4981860816478729,
+                3.160526063084035e-08
+              ]
+            },
+            "solidTopology": {
+              "boundaryEdges": 0,
+              "nonmanifoldEdges": 0
+            }
+          },
+          {
+            "name": "practice-pot-02-shard-07",
+            "sourceTriangles": 85,
+            "pivotM": [
+              0.07461824268102646,
+              0.36405906081199646,
+              -0.07415466755628586
+            ],
+            "boundsM": {
+              "min": [
+                5.813034942292461e-09,
+                0.2299320548772812,
+                -0.1483093649148941
+              ],
+              "max": [
+                0.14923648536205292,
+                0.4981860816478729,
+                3.177106577822997e-08
+              ]
+            },
+            "solidTopology": {
+              "boundaryEdges": 0,
+              "nonmanifoldEdges": 0
+            }
+          },
+          {
+            "name": "practice-pot-02-shard-08",
+            "sourceTriangles": 115,
+            "pivotM": [
+              0.05676046758890152,
+              0.6240930557250977,
+              0.056760482490062714
+            ],
+            "boundsM": {
+              "min": [
+                4.5436872042614596e-09,
+                0.4981860816478729,
+                1.1745568073706636e-08
+              ],
+              "max": [
+                0.11352092772722244,
+                0.75,
+                0.11352095007896423
+              ]
+            },
+            "solidTopology": {
+              "boundaryEdges": 0,
+              "nonmanifoldEdges": 0
+            }
+          },
+          {
+            "name": "practice-pot-02-shard-09",
+            "sourceTriangles": 115,
+            "pivotM": [
+              -0.056760456413030624,
+              0.6240930557250977,
+              0.056760482490062714
+            ],
+            "boundsM": {
+              "min": [
+                -0.11352092772722244,
+                0.4981860816478729,
+                1.1745568073706636e-08
+              ],
+              "max": [
+                1.1363198382241535e-08,
+                0.75,
+                0.11352095007896423
+              ]
+            },
+            "solidTopology": {
+              "boundaryEdges": 0,
+              "nonmanifoldEdges": 0
+            }
+          },
+          {
+            "name": "practice-pot-02-shard-10",
+            "sourceTriangles": 115,
+            "pivotM": [
+              -0.056760456413030624,
+              0.6240930557250977,
+              -0.05676046013832092
+            ],
+            "boundsM": {
+              "min": [
+                -0.11352092772722244,
+                0.4981860816478729,
+                -0.11352095007896423
+              ],
+              "max": [
+                1.4746385446073873e-08,
+                0.75,
+                2.7096334065390693e-08
+              ]
+            },
+            "solidTopology": {
+              "boundaryEdges": 0,
+              "nonmanifoldEdges": 0
+            }
+          },
+          {
+            "name": "practice-pot-02-shard-11",
+            "sourceTriangles": 115,
+            "pivotM": [
+              0.05676046758890152,
+              0.6240930557250977,
+              -0.05676046013832092
+            ],
+            "boundsM": {
+              "min": [
+                5.653703283314826e-09,
+                0.4981860816478729,
+                -0.11352095007896423
+              ],
+              "max": [
+                0.11352092772722244,
+                0.75,
+                2.7096334065390693e-08
+              ]
+            },
+            "solidTopology": {
+              "boundaryEdges": 0,
+              "nonmanifoldEdges": 0
+            }
+          }
+        ],
+        "outerFacesPartitionedExactly": true,
+        "coordinateFrame": "Root identity; every shard is a direct named child in the same canonical metre frame as the intact pot. Each child pivots at its own bounding-box centre.",
+        "breakProcedure": "Clone the loaded root. Animate its named shard children; scene.attach(shard) preserves the current world pose when applying world-metre velocities.",
+        "nodeType": "Each direct named shard loads as a Group containing the textured exterior and plain ceramic backing meshes."
+      }
+    }
+  ],
+  "texturePolicy": "All embedded source image bytes preserved exactly; no image repainting, recompression or paid generation."
+}

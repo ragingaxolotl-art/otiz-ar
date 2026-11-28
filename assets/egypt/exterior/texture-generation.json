@@ -1,0 +1,16 @@
+{
+  "assets": [
+    {
+      "name": "limestone",
+      "mode": "built-in image_gen",
+      "prompt": "Create a square seamless tiling PBR base-color / diffuse albedo texture for the pale Eocene limestone cliffs of the Valley of the Kings near Luxor, Egypt. Close-up dry cream, chalky ivory and muted ochre limestone with irregular nearly horizontal geological bedding, thin fractured seams, small eroded cavities, subtle rough chalk grain, occasional weathered beige bands. Natural desert limestone, NOT sandstone canyon red rock, not concrete, not marble. Orthographic flat texture sample filling entire image edge to edge, uniform neutral diffuse illumination, no directional shadows, no perspective, no boulders or landscape scene, no plants, no sky, no objects, no text, no border. Photographic material realism. Tileable on all four edges; medium-scale bedding with fine microtexture.",
+      "file": "textures/limestone.png"
+    },
+    {
+      "name": "gravel",
+      "mode": "built-in image_gen",
+      "prompt": "Create a square seamless tiling PBR base-color / diffuse albedo texture for the dry limestone gravel floor of the Valley of the Kings near Tutankhamun's tomb, Luxor. Compact pale dusty beige ground with chalk-white and warm light-tan angular limestone chips and very small gravel, subtle scuff-like mineral variation, sparse slightly larger fragments. Predominantly flat walkable hard-packed archaeological valley surface, NOT rippled dunes, not beach sand, no grass. Straight-down orthographic flat material sample filling the entire image, uniformly lit without directional shadows, no objects or artifacts, no footprints, no text, no border. Fine realistic geological material detail, not stylized. Seamless tileable on all four edges.",
+      "file": "textures/gravel.png"
+    }
+  ]
+}

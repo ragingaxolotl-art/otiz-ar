@@ -20,8 +20,10 @@ const legacyById=new Map(legacyCatalog.map(e=>[aliases[e.id]||e.id,e]));
 let catalog=ASSETS.catalog.map(e=>({...e,...legacyById.get(e.id),id:e.id,name:e.name,kind:e.kind||(e.room==='reference'?'Comparison reference':e.room==='burial'?'Burial equipment':'Artifact'),model:e.model||legacyById.get(e.id)?.model,icon:e.id,credit:legacyById.get(e.id)?.credit||e.credit||e.source_credit||'PixelLab notebook illustration',note:legacyById.get(e.id)?.note||e.note||e.audit_note,source:legacyById.get(e.id)?.source||e.source||e.source_url}));
 
 const rooms=[['entrance','Entrance'],['antechamber','Antechamber'],['burial','Burial chamber'],['treasury','Treasury'],['annexe','Annexe'],['reference','References']];
+const ITEMS_PER_PAGE=4,ITEMS_PER_SPREAD=ITEMS_PER_PAGE*2;
+function carterLabel(item){const number=item.carterNumber||item.placement?.comparison||item.name?.match(/\bCarter\s+([0-9][0-9A-Za-z,–.\-]*)/i)?.[1];return number?'Carter '+number:'Unnumbered find';}
 const spreads=[{room:'explorer',name:'Your explorer',items:[]}];
-for(const [room,name]of rooms){const items=catalog.filter(e=>e.room===room).map(e=>e.id);for(let i=0;i<items.length;i+=6)spreads.push({room,name,items:items.slice(i,i+6),part:Math.floor(i/6)+1});}
+for(const [room,name]of rooms){const items=catalog.filter(e=>e.room===room).map(e=>e.id);for(let i=0;i<items.length;i+=ITEMS_PER_SPREAD)spreads.push({room,name,items:items.slice(i,i+ITEMS_PER_SPREAD),part:Math.floor(i/ITEMS_PER_SPREAD)+1});}
 const sampleIds=legacyCatalog.slice(0,7).map(e=>aliases[e.id]||e.id);
 const byId = new Map(catalog.map(item => [item.id, item]));
 if(GAME_MODE){catalog=[];spreads.splice(1);}
@@ -68,14 +70,14 @@ function render() {
  const roomItems=catalog.filter(e=>e.room===spread.room),found=roomItems.filter(e=>state.found.includes(e.id)).length;
  $('room-pages').replaceChildren();
  for(const [room,name]of [['explorer','Explorer'],...rooms]){const page=spreads.findIndex(s=>s.room===room);if(page<0)continue;const items=catalog.filter(e=>e.room===room),button=document.createElement('button');button.type='button';button.textContent=name+(room==='explorer'?'':` ${items.filter(e=>state.found.includes(e.id)).length}/${items.length}`);button.setAttribute('aria-pressed',String(spread.room===room));button.onclick=()=>{if(turning)return;state.spread=page;render();};$('room-pages').append(button);}
- for(const [side,offset]of [['left',0],['right',3]]){
+ for(const [side,offset]of [['left',0],['right',ITEMS_PER_PAGE]]){
   const target=$(`${side}-items`);target.replaceChildren();if(isCharacter)continue;
-  for(let i=0;i<3;i++){
+  for(let i=0;i<ITEMS_PER_PAGE;i++){
    const item=byId.get(spread.items[offset+i]);if(!item){const slot=document.createElement('div');slot.className='empty-slot';slot.innerHTML='<span>End of this room’s page</span>';target.append(slot);continue;}
    const collected=state.found.includes(item.id),wearable=wearableItems[item.id],button=document.createElement('button');button.className='find-card'+(collected?'':' is-locked');button.dataset.item=item.id;button.disabled=!collected;
-   button.setAttribute('aria-label',`${item.name}, ${collected?(wearable?'collected, wear on book character':'collected, inspect'):'not collected'}`);
+   button.setAttribute('aria-label',`${collected?item.name:carterLabel(item)}, ${collected?(wearable?'collected, wear on book character':'collected, inspect'):'not collected'}`);
    const hasModel=!!ASSETS.models[item.model]||!!item.studyUrl||!!item.gameSource;
-   button.innerHTML=`<span class="icon-wrap">${icon(item.icon)}</span><span><span class="kind">${item.kind}</span><h3>${item.name}</h3><span class="inspect-hint">${collected?(wearable?'Click to wear · '+wearable.slot:hasModel?'Inspect in 3D':'Examine illustration'):'Not collected yet'}</span>${collected&&!state.seen.includes(item.id)?'<span class="new-tag">NEW</span>':''}</span>`;
+   button.innerHTML=`<span class="icon-wrap">${icon(item.icon)}</span><span><h3>${carterLabel(item)}</h3><span class="inspect-hint">${collected?(wearable?'Click to wear':hasModel?'Inspect in 3D':'Examine'):'Not found'}</span>${collected&&!state.seen.includes(item.id)?'<span class="new-tag">NEW</span>':''}</span>`;
    button.onclick=()=>{if(state.found.includes(item.id)){if(wearable)equipItem(item.id);else openInspector(item);}};target.append(button);
   }
  }
@@ -112,18 +114,21 @@ function renderEquipment(){
  const holder=$('equipment-slots');holder.replaceChildren();
  for(const [slot,label]of equipmentSlots){const row=document.createElement('section');row.className='equipment-slot';const chosen=state.equipped[slot],eligible=Object.keys(wearableItems).filter(id=>wearableItems[id].slot===slot);row.innerHTML=`<h3>${label}</h3>`;
   const choices=document.createElement('div');choices.className='equipment-choices';
-  for(const id of eligible){const found=state.found.includes(id),worn=chosen===id,b=document.createElement('button');b.className='equipment-choice'+(!found?' is-locked':'')+(worn?' is-worn':'');b.disabled=!found;b.dataset.equip=id;b.setAttribute('aria-label',`${found?(worn?'Remove':'Wear'):'Find'} ${byId.get(id).name}`);b.setAttribute('aria-pressed',String(worn));b.innerHTML=`${icon(id)}<span>${byId.get(id).name}<small>${!found?'Find to wear':worn?'Worn · click to remove':'Click to wear'}</small></span>`;b.onclick=()=>{if(worn){state.equipped[slot]=null;render();}else equipItem(id);};const choice=document.createElement('div');choice.className='equipment-choice-wrap';choice.append(b);const inspect=document.createElement('button');inspect.className='inspect-choice';inspect.textContent='Inspect';inspect.disabled=!found;inspect.setAttribute('aria-label','Inspect '+byId.get(id).name);inspect.onclick=()=>openInspector(byId.get(id));choice.append(inspect);choices.append(choice);}
+  for(const id of eligible){const found=state.found.includes(id),worn=chosen===id,label=found?byId.get(id).name:carterLabel(byId.get(id)),b=document.createElement('button');b.className='equipment-choice'+(!found?' is-locked':'')+(worn?' is-worn':'');b.disabled=!found;b.dataset.equip=id;b.setAttribute('aria-label',`${found?(worn?'Remove':'Wear'):'Find'} ${label}`);b.setAttribute('aria-pressed',String(worn));b.innerHTML=`${icon(id)}<span>${label}<small>${!found?'Find to wear':worn?'Worn · click to remove':'Click to wear'}</small></span>`;b.onclick=()=>{if(worn){state.equipped[slot]=null;render();}else equipItem(id);};const choice=document.createElement('div');choice.className='equipment-choice-wrap';choice.append(b);const inspect=document.createElement('button');inspect.className='inspect-choice';inspect.textContent='Inspect';inspect.disabled=!found;inspect.setAttribute('aria-label','Inspect '+label);inspect.onclick=()=>openInspector(byId.get(id));choice.append(inspect);choices.append(choice);}
   row.append(choices);holder.append(row);
  }
 }
+let indexPage=0;
 function renderCatalogIndex(){
  const query=$('catalog-search').value?.toLowerCase().trim()||'',category=$('catalog-filter').value||'',holder=$('catalog-results');holder.replaceChildren();
- const entries=catalog.filter(item=>(!category||itemCategory(item)===category)&&(!query||`${item.name} ${item.kind} ${itemCategory(item)} ${item.id}`.toLowerCase().includes(query)));
+ const entries=catalog.filter(item=>(!category||itemCategory(item)===category)&&(!query||`${carterLabel(item)} ${state.found.includes(item.id)?item.name:''}`.toLowerCase().includes(query)));
  $('catalog-summary').textContent=`All ${catalog.length} objects · index`;
- for(const item of entries){const b=document.createElement('button'),found=state.found.includes(item.id);b.className='index-entry';b.dataset.reveal=item.id;b.innerHTML=`<span>${item.name}<small>${rooms.find(([id])=>id===item.room)?.[1]||item.room} · ${itemCategory(item)}</small></span><span>${found?'Collected':'Not found'} →</span>`;b.onclick=()=>{state.spread=spreads.findIndex(s=>s.items.includes(item.id));$('catalog-index').open=false;render();document.querySelector(`[data-item="${item.id}"]`)?.scrollIntoView({block:'center',behavior:'smooth'});};holder.append(b);}
+ const pageCount=Math.max(1,Math.ceil(entries.length/6));indexPage=Math.min(indexPage,pageCount-1);
+ $('catalog-page-status').textContent=(indexPage+1)+' / '+pageCount;$('catalog-previous').disabled=indexPage===0;$('catalog-next').disabled=indexPage===pageCount-1;
+ for(const item of entries.slice(indexPage*6,indexPage*6+6)){const b=document.createElement('button'),found=state.found.includes(item.id);b.className='index-entry';b.dataset.reveal=item.id;b.innerHTML=`<span>${found?item.name:carterLabel(item)}<small>${rooms.find(([id])=>id===item.room)?.[1]||item.room}</small></span><span>${found?'Collected':'Not found'}</span>`;b.onclick=()=>{state.spread=spreads.findIndex(s=>s.items.includes(item.id));$('catalog-index').open=false;render();document.querySelector(`[data-item="${item.id}"]`)?.focus({preventScroll:true});};holder.append(b);}
  if(!entries.length)holder.textContent='No matching objects.';
 }
-$('catalog-search').oninput=renderCatalogIndex;$('catalog-filter').onchange=renderCatalogIndex;
+$('catalog-search').oninput=()=>{indexPage=0;renderCatalogIndex();};$('catalog-filter').onchange=()=>{indexPage=0;renderCatalogIndex();};$('catalog-previous').onclick=()=>{indexPage=Math.max(0,indexPage-1);renderCatalogIndex();};$('catalog-next').onclick=()=>{indexPage++;renderCatalogIndex();};
 $('wearable-finds').onclick=()=>{state.found=[...new Set([...state.found,...Object.keys(wearableItems)])];state.spread=0;render();announce('Wearable discoveries added to this preview. Click a piece to wear it.');};
 $('all-finds').onclick=()=>{state.found=catalog.map(e=>e.id);render();announce('All objects revealed in this preview.');};
 
@@ -159,16 +164,16 @@ function initializeViewer() {
 }
 function resizeViewer(){if(!renderer||!$('inspector').open)return;const {width,height}=$('model-stage').getBoundingClientRect();renderer.setSize(width,height,false);camera.aspect=width/height;camera.updateProjectionMatrix();}
 function zoom(factor){distance=Math.max(defaultDistance*.45,Math.min(defaultDistance*2.3,distance*factor));}
-function resetView(){if(group)group.rotation.set(.08,-.25,0);distance=defaultDistance;}
+function resetView(){if(group)group.rotation.set(0,0,0);distance=defaultDistance;}
 function disposeModel(){if(!modelRoot)return;group.remove(modelRoot);const textures=new Set(),materials=new Set();modelRoot.traverse(o=>{if(!o.isMesh)return;o.geometry.dispose();for(const m of(Array.isArray(o.material)?o.material:[o.material])){materials.add(m);for(const value of Object.values(m))if(value?.isTexture)textures.add(value);}});textures.forEach(x=>x.dispose());materials.forEach(x=>x.dispose());modelRoot=null;}
-function draw(){if(!$('inspector').open)return;camera.position.set(0,.05,distance);camera.lookAt(0,0,0);renderer.render(scene,camera);raf=requestAnimationFrame(draw);}
+function draw(){if(!$('inspector').open)return;camera.position.set(0,0,distance);camera.lookAt(0,0,0);renderer.render(scene,camera);raf=requestAnimationFrame(draw);}
 async function openInspector(item) {
  if(!state.found.includes(item.id))return;
  lastButton=document.activeElement;const token=++loadToken;
  state.seen=[...new Set([...state.seen,item.id])];save();
  $('book-observation-wrap').hidden=!GAME_MODE;if(GAME_MODE){$('book-observation').value=localStorage.getItem('tomb-observation:'+item.id)||'';$('book-observation').oninput=e=>{try{localStorage.setItem('tomb-observation:'+item.id,e.target.value);}catch{}};}
  $('inspect-title').textContent=item.name;$('model-note').textContent=item.note;
- $('model-credit').replaceChildren(document.createTextNode(`3D model: ${item.credit}`));
+ $('model-credit').replaceChildren(document.createTextNode(`3D model: ${item.credit||'Field Lab teaching reconstruction'}`));
  if(item.source){const a=document.createElement('a');a.href=item.source;a.target='_blank';a.rel='noopener';a.textContent=` · Source${item.license?` · ${item.license}`:''}`;$('model-credit').append(a);}
  $('model-status').hidden=false;$('model-status').textContent='Opening object…';$('inspector').showModal();
  const illustration=$('inspect-illustration');illustration.hidden=true;$('study-frame').hidden=true;
@@ -186,6 +191,7 @@ async function openInspector(item) {
   modelRoot=new T.Group();let object=gltf.scene;object.updateMatrixWorld(true);
   if(item.part&&!item.gameSource){const part=new T.Group(),meshes=[];object.traverse(o=>{if(o.isMesh&&o.name.startsWith(item.part))meshes.push(o);});meshes.forEach(o=>part.attach(o));object=part;}
   object.traverse(o=>o.layers.set(0));
+  if(item.gameSource&&Array.isArray(item.analysisRotation))object.quaternion.premultiply(new T.Quaternion().setFromEuler(new T.Euler(...item.analysisRotation)));
   const box=new T.Box3().setFromObject(object),size=box.getSize(new T.Vector3()),center=box.getCenter(new T.Vector3());
   const scale=2/Math.max(size.x,size.y,size.z);object.scale.multiplyScalar(scale);object.position.sub(center.multiplyScalar(scale));modelRoot.add(object);group.add(modelRoot);
   defaultDistance=3.8/Math.min(1,camera.aspect);resetView();$('model-status').hidden=true;
@@ -201,6 +207,7 @@ window.paperInventoryPreview={recordDiscovery,getCollection:()=>[...state.found]
 
 // Portrait equipment is confined to this separate book scene.
 let characterRenderer,characterScene,characterCamera,characterPivot,characterFrame;
+let characterPortraitWidth=1.2;
 let characterRoot,characterCloseup=false;
 const attachedEquipment={},equipmentLoads=new Map();
 let characterLoading=false,characterReady=false,characterPointer=null,characterMixer=null,characterLastTime=null;
@@ -281,7 +288,8 @@ function resizeCharacter() {
  const {width,height}=$('character-stage').getBoundingClientRect();
  if(!width||!height)return;
  characterRenderer.setSize(width,height,false);characterCamera.aspect=width/height;
- characterCamera.position.set(0,characterCloseup?.7:0,(characterCloseup?2.35:5.5)/Math.min(1,characterCamera.aspect));
+ const halfFov=Math.tan(characterCamera.fov*Math.PI/360),distance=Math.max(characterCloseup?2.3:2.7/(2*halfFov*.9),(characterCloseup?.85:characterPortraitWidth)/(2*halfFov*characterCamera.aspect*.9));
+ characterCamera.position.set(0,characterCloseup?.7:0,distance);
  characterCamera.lookAt(0,characterCloseup?.7:0,0);characterCamera.updateProjectionMatrix();
 }
 function drawCharacter(time) {
@@ -324,6 +332,7 @@ async function initializeCharacter() {
   root.updateMatrixWorld(true);
   const box=new T.Box3().setFromObject(root,true),size=box.getSize(new T.Vector3()),center=box.getCenter(new T.Vector3()),scale=2.7/size.y;
   if(!Number.isFinite(scale)||scale<=0)throw Error('Character bounds unavailable');
+  characterPortraitWidth=size.x*scale;
   const portrait=new T.Group();portrait.add(root);portrait.scale.setScalar(scale);portrait.position.sub(center.multiplyScalar(scale));characterPivot.add(portrait);
   characterReady=true;syncCharacterEquipment();$('character-status').hidden=true;resizeCharacter();syncCharacterViewer();
  }catch(error){$('character-status').textContent='The character could not be opened.';console.error(error);}
@@ -367,9 +376,9 @@ function syncTombCollection(entries){
  if(!GAME_MODE||!Array.isArray(entries))return;
  const base=new Map(ASSETS.catalog.map(e=>[e.id,e]));
  const mapped={'canopic-heads':'canopic-head-stoppers','canopic-chest':'canopic-calcite-chest','canopic-wood':'canopic-wooden-shrine'};
- catalog=entries.map(e=>{const id=mapped[e.id]||e.id,original=byId.get(id)||base.get(id)||{};return {...original,...e,icon:id,kind:original.kind||'Burial equipment',gameSource:!!e.collected};});
+ catalog=entries.map(e=>{const id=mapped[e.id]||e.id,original=byId.get(id)||base.get(id)||{};return {...original,...e,credit:e.credit||original.credit||'Field Lab teaching reconstruction',source:e.source||original.source,license:e.license||original.license,icon:id,kind:original.kind||'Burial equipment',gameSource:!!e.collected};});
  for(const item of catalog)byId.set(item.id,item);
- spreads.splice(1);for(const [room,name]of rooms){const items=catalog.filter(e=>e.room===room).map(e=>e.id);for(let i=0;i<items.length;i+=6)spreads.push({room,name,items:items.slice(i,i+6),part:Math.floor(i/6)+1});}
+ spreads.splice(1);for(const [room,name]of rooms){const items=catalog.filter(e=>e.room===room).map(e=>e.id);for(let i=0;i<items.length;i+=ITEMS_PER_SPREAD)spreads.push({room,name,items:items.slice(i,i+ITEMS_PER_SPREAD),part:Math.floor(i/ITEMS_PER_SPREAD)+1});}
  LAST_SPREAD=spreads.length-1;state.found=catalog.filter(e=>e.collected).map(e=>e.id);state.spread=Math.min(state.spread,LAST_SPREAD);cleanEquipment();render();
 }
 if(GAME_MODE){

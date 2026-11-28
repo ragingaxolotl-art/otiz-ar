@@ -1,1 +1,6 @@
 .music-volume{display:flex;align-items:center;gap:10px;font-size:14px;margin:12px 0}.music-volume input{min-height:44px;max-width:180px}.game-room-nav #music-toggle,.game-room-nav #music-next{font:inherit;min-height:44px;padding:8px 12px;background:#304537;color:white;border:0;border-radius:6px}.game-room-nav{flex-wrap:wrap}.game-room-nav .music-volume{margin:0}.game-room-nav #music-next{background:#655536}
+#mode-controls .music-controls{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:182px;display:flex;gap:8px;pointer-events:auto}
+#mode-controls .music-controls button{min-height:44px}
+.game-room-nav .music-controls{display:flex;gap:8px}
+@media(max-height:540px) and (min-width:600px){#mode-controls .music-controls{top:12px;bottom:auto;left:50%;right:auto;transform:translateX(-50%)}}
+@media(max-width:500px) and (orientation:portrait){#mode-controls .music-controls{left:12px;right:auto;bottom:240px}}

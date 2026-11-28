@@ -1,6 +1,5 @@
 {
-  "paper": "Humble Gift - Paper UI System \u00b7 HumblePixel",
-  "character": "User-provided Adventurer / Mixamo character, original rig and materials retained.",
+  "paper": "Humble Gift - Paper UI System, HumblePixel",
   "models": [
     {
       "id": "ankhesenamun-chest",
@@ -15,8 +14,7 @@
     {
       "id": "anubis-replica",
       "name": "Anubis shrine",
-      "file": "assets/egypt/walkthrough/replica-parts.glb",
-      "part": "replica-anubis",
+      "file": "assets/egypt/models/anubis-shrine-repaired.glb",
       "room": "treasury",
       "credit": "karaman.arman",
       "source": "https://skfb.ly/pwqAJ",
@@ -511,6 +509,17 @@
       "license": "Project-created model"
     },
     {
+      "id": "scarab-ring-ai",
+      "name": "Scarab ring \u00b7 Egyptian-style reconstruction",
+      "kind": "Jewellery",
+      "note": "Treasury jewellery teaching display \u00b7 Gold-colored finger ring with a deep blue scarab and raised decorative setting. User-supplied Egyptian-style reconstruction. Tutankhamun had scarab jewellery and elaborate rings, but this design has no verified match to a specific object from his tomb. Displayed enlarged for examination; this position is not a claimed ancient findspot.",
+      "file": "assets/egypt/models/scarab-ring-ai.glb",
+      "part": null,
+      "room": "treasury",
+      "credit": "Teacher-supplied Meshy AI reconstruction",
+      "license": "Upload record"
+    },
+    {
       "id": "ankh-key",
       "name": "Ankh \u00b7 key of life",
       "room": "reference",
@@ -690,527 +699,323 @@
       "credit": "amirfiala1",
       "source": "https://sketchfab.com/3d-models/kingtutchair-21cd6cb690c744a6a9f3f54b736c2caa",
       "license": "CC BY 4.0"
-    },
-    {
-      "id": "scarab-ring-ai",
-      "name": "Scarab ring \u00b7 Egyptian-style reconstruction",
-      "kind": "Jewellery",
-      "note": "Treasury jewellery teaching display \u00b7 Gold-colored finger ring with a deep blue scarab and raised decorative setting. User-supplied Egyptian-style reconstruction. Tutankhamun had scarab jewellery and elaborate rings, but this design has no verified match to a specific object from his tomb. Displayed enlarged for examination; this position is not a claimed ancient findspot.",
-      "file": "assets/egypt/models/scarab-ring-ai.glb",
-      "part": null,
-      "room": "treasury",
-      "credit": "Teacher-supplied Meshy AI reconstruction",
-      "license": "Upload record"
     }
   ],
   "icons": [
     {
       "id": "ankhesenamun-chest",
       "name": "Arched-lid chest",
-      "audit_status": "Teaching illustration \u2014 exact match unverified",
-      "audit_note": "Reviewed arched lid and pale panels. Project explicitly identifies this as a different-object stand-in; not a verified Treasury find or exact ancient chest.",
-      "source_url": null,
-      "pixellab_download": "https://api.pixellab.ai/mcp/images/c719a5f0-51f3-4531-a397-1b68eaf79969/download"
+      "source_url": null
     },
     {
       "id": "anubis-replica",
       "name": "Anubis shrine",
-      "audit_status": "Reference-based",
-      "audit_note": "Rejected seated jackal and unsuccessful first edit; regenerated from GEM photograph with reclining body, extended forelegs and carrying poles.",
-      "source_url": "https://gem.eg/en/collection/artefacts/anubis-on-a-chest",
-      "pixellab_download": "https://api.pixellab.ai/mcp/images/1295798e-0fc1-4221-a898-3d5c0303284b/download"
+      "source_url": "https://gem.eg/en/collection/artefacts/anubis-on-a-chest"
     },
     {
       "id": "burial-shrine-207-ai",
       "name": "Outermost burial shrine",
-      "audit_status": "Reconstruction reference \u2014 not independent historical verification",
-      "audit_note": "Replaced open box with closed broad double-door enclosure, cornice, bolts and repeating panels. Fine blue faience colors are muted at this scale.",
-      "source_url": null,
-      "pixellab_download": "https://api.pixellab.ai/mcp/images/4b8d126b-1dca-4176-a365-0bbb7eadd31e/download"
+      "source_url": null
     },
     {
       "id": "burial-shrine-237-ai",
       "name": "Second burial shrine",
-      "audit_status": "Reconstruction reference \u2014 not independent historical verification",
-      "audit_note": "Matched the project\u2019s reconstruction reference: broad double doors, standing figures, low cornice and bolts. Fine inscriptions are not verified.",
-      "source_url": null,
-      "pixellab_download": "https://api.pixellab.ai/mcp/images/ef71295d-4432-453b-932a-4cb800d2a712/download"
+      "source_url": null
     },
     {
       "id": "burial-shrine-238-ai",
       "name": "Third burial shrine",
-      "audit_status": "Reconstruction reference \u2014 not independent historical verification",
-      "audit_note": "Removed invented pyramid roof; matched the project\u2019s reconstruction reference for the low cornice and double doors.",
-      "source_url": null,
-      "pixellab_download": "https://api.pixellab.ai/mcp/images/32369c2b-f9fb-455e-95fd-c17c3aa57133/download"
+      "source_url": null
     },
     {
       "id": "burial-shrine-239-ai",
       "name": "Innermost burial shrine",
-      "audit_status": "Reconstruction reference \u2014 not independent historical verification",
-      "audit_note": "Replaced arched-lid treasure chest with the upright double-door shrine and winged protective figure in the reconstruction reference.",
-      "source_url": null,
-      "pixellab_download": "https://api.pixellab.ai/mcp/images/37bbaf26-04e8-43fe-87da-4052a5c8bcc8/download"
+      "source_url": null
     },
     {
       "id": "canopic",
       "name": "Canopic shrine",
-      "audit_status": "Reconstruction reference \u2014 not independent historical verification",
-      "audit_note": "Replaced fabricated exposed coffinette arrangement with shrine posts, cobra frieze and protective goddess. This is an exterior shrine icon, not a diagram of its internal chest.",
-      "source_url": null,
-      "pixellab_download": "https://api.pixellab.ai/mcp/images/72357d7d-bbff-4946-800b-8baf5f29a3a4/download"
+      "source_url": null
     },
     {
       "id": "chariot-ai",
       "name": "Chariot",
-      "audit_status": "Teaching illustration \u2014 exact match unverified",
-      "audit_note": "Reviewed two-wheel chariot form with pole and open body. Wheel-spoke count, decoration and exact chariot identity remain illustrative.",
-      "source_url": null,
-      "pixellab_download": "https://api.pixellab.ai/mcp/images/f2a8ba7b-1e65-4c5f-b7a2-bc989ee2ecb8/download"
+      "source_url": null
     },
     {
       "id": "coffin-replica",
       "name": "Anthropoid coffin",
-      "audit_status": "Teaching illustration \u2014 exact match unverified",
-      "audit_note": "Reviewed anthropoid outline as a generic modern replica icon. Do not identify this stylized image as a fourth original coffin or assign it a Carter number.",
-      "source_url": null,
-      "pixellab_download": "https://api.pixellab.ai/mcp/images/6c53fe75-83e6-4d0b-b270-e6191ee84085/download"
+      "source_url": null
     },
     {
       "id": "crook-staff-ai",
       "name": "Crook and flail",
-      "audit_status": "Teaching illustration \u2014 exact match unverified",
-      "audit_note": "Removed second hooked handle. One hooked crook and one straight flail with three strands; stray left-side tassel removed by guarded exact pixel edits. Type-level teaching icon.",
-      "source_url": null,
-      "pixellab_download": "https://api.pixellab.ai/mcp/pixel-tools/77be5900-1b65-4474-b99e-5651b317195b/image.png"
+      "source_url": null
     },
     {
       "id": "dagger",
       "name": "Iron dagger and gold sheath",
-      "audit_status": "Teaching illustration \u2014 exact match unverified",
-      "audit_note": "Changed the incorrectly green pommel to pale rock crystal. Iron blade and separate gold sheath retained. Decoration is illustrative, not an exact tracing.",
-      "source_url": null,
-      "pixellab_download": "https://api.pixellab.ai/mcp/images/f938308d-60a3-44c6-bdc8-e58e5c18a01e/download"
+      "source_url": null
     },
     {
       "id": "diadem-ai",
       "name": "Royal diadem",
-      "audit_status": "Reference-based",
-      "audit_note": "Replaced generic band with GEM photograph-based cobra/vulture insignia and hanging appendages. The museum photo crops the ends of some ribbons; they are not independently restored.",
-      "source_url": "https://gem.eg/en/collection/artefacts/royal-diadem",
-      "pixellab_download": "https://api.pixellab.ai/mcp/images/3c0015b3-cb52-45d2-8551-a58e3c60e0c5/download"
+      "source_url": "https://gem.eg/en/collection/artefacts/royal-diadem"
     },
     {
       "id": "fan-ai",
       "name": "Ceremonial fan",
-      "audit_status": "Teaching illustration \u2014 exact match unverified",
-      "audit_note": "Reviewed feather-fan type and handle. Full feathers are a reconstruction; exact feather count, ornament and surviving condition are not verified against a specific original.",
-      "source_url": null,
-      "pixellab_download": "https://api.pixellab.ai/mcp/images/4139d2a6-813e-4bce-bb9e-c6b28d2f6aa5/download"
+      "source_url": null
     },
     {
       "id": "funerary-bed-ai",
       "name": "Cow-headed funerary couch",
-      "audit_status": "Teaching illustration \u2014 exact match unverified",
-      "audit_note": "Reviewed intended cow-headed couch type and horned sun disks. Broad form and display base remain a teaching reconstruction, not a verified copy of Carter 73.",
-      "source_url": null,
-      "pixellab_download": "https://api.pixellab.ai/mcp/images/dee6b211-483b-4dc6-aa35-985c9e7d1bfb/download"
+      "source_url": null
     },
     {
       "id": "funerary-bed",
       "name": "Funerary couch",
-      "audit_status": "Teaching illustration \u2014 exact match unverified",
-      "audit_note": "Reviewed lion-couch type. Source project already notes problems with the older couch reconstruction; leg count and ornament are not independently verified. Keep labeled study reconstruction.",
-      "source_url": null,
-      "pixellab_download": "https://api.pixellab.ai/mcp/images/b6d5ae5d-e654-48cf-9715-04cb34906789/download"
+      "source_url": null
     },
     {
       "id": "guardian-khat-ai",
       "name": "Guardian with khat headdress",
-      "audit_status": "Reconstruction reference \u2014 not independent historical verification",
-      "audit_note": "Replaced nemes-like striped headwear with the smooth khat reference; restored black body, long gold kilt, staff and mace.",
-      "source_url": null,
-      "pixellab_download": "https://api.pixellab.ai/mcp/images/592146c0-6958-4937-80f5-d3fccb02ab48/download"
+      "source_url": null
     },
     {
       "id": "guardian-statue-ai",
       "name": "Guardian with nemes headcloth",
-      "audit_status": "Reconstruction reference \u2014 not independent historical verification",
-      "audit_note": "Replaced bright blue ornament and short kilt with the reference\u2019s restrained black-and-gold finish, long kilt and regalia.",
-      "source_url": null,
-      "pixellab_download": "https://api.pixellab.ai/mcp/images/658f180d-e366-468d-a387-b64397305ad9/download"
+      "source_url": null
     },
     {
       "id": "headrest-ai",
       "name": "Ivory headrest with Shu and lions",
-      "audit_status": "Reference-based",
-      "audit_note": "Removed invented blue and gold ornament and human-faced lions; used the museum photograph of the ivory crescent, Shu and reclining lions.",
-      "source_url": "https://gem.eg/en/collection/artefacts/lions-headrest",
-      "pixellab_download": "https://api.pixellab.ai/mcp/images/0ee7e337-5a4f-4605-b740-4265ba53c8ae/download"
+      "source_url": "https://gem.eg/en/collection/artefacts/lions-headrest"
     },
     {
       "id": "headrest-azure",
       "name": "Dark-blue faience headrest",
-      "audit_status": "Reference-based",
-      "audit_note": "Added missing separate 403b icon from the project\u2019s reference photograph. Dark-blue glaze appears light/desaturated under the photograph\u2019s lighting.",
-      "source_url": null,
-      "pixellab_download": "https://api.pixellab.ai/mcp/images/bf0f6969-3bbb-4157-a1cd-e232e49c6c9c/download"
+      "source_url": null
     },
     {
       "id": "headrest-blue",
       "name": "Turquoise glass headrest",
-      "audit_status": "Reference-based",
-      "audit_note": "Added missing separate 403a icon from the project\u2019s reference photograph. Surface colors and wear follow that image, not a measured material rendering.",
-      "source_url": null,
-      "pixellab_download": "https://api.pixellab.ai/mcp/images/0ed5f71b-0830-4155-bd4b-db99c4bc49d9/download"
+      "source_url": null
     },
     {
       "id": "headrest-cabinet",
       "name": "Table-shaped headrest cabinet",
-      "audit_status": "Reference-based",
-      "audit_note": "Added missing cabinet icon from museum reference: solid box, flat lid and table-like legs. Tiny inlay details simplified.",
-      "source_url": null,
-      "pixellab_download": "https://api.pixellab.ai/mcp/images/385271bc-a4d8-4aee-8854-8171768790dc/download"
+      "source_url": null
     },
     {
       "id": "headrest-folding",
       "name": "Folding ivory headrest",
-      "audit_status": "Reconstruction reference \u2014 not independent historical verification",
-      "audit_note": "Added missing separate 403d icon using the project\u2019s generated reference view; crossing supports and carved ends preserved. Reconstruction, not independent museum-photo verification.",
-      "source_url": null,
-      "pixellab_download": "https://api.pixellab.ai/mcp/images/bb4225ab-89a7-4018-9d19-87c1364c1489/download"
+      "source_url": null
     },
     {
       "id": "inner-coffin-ai",
       "name": "Innermost gold coffin",
-      "audit_status": "Reconstruction reference \u2014 not independent historical verification",
-      "audit_note": "Separate Carter 255 icon using the project\u2019s reconstruction front: slender gold metal coffin, gold headcloth, crossed arms and closed foot end.",
-      "source_url": null,
-      "pixellab_download": "https://api.pixellab.ai/mcp/images/2c88aa6b-52b8-4f2a-8e29-a7f3188467bd/download"
+      "source_url": null
     },
     {
       "id": "lotus-ai",
       "name": "Calcite perfume vessel",
-      "audit_status": "Reference-based",
-      "audit_note": "Replaced generic amphora with Carter 210\u2019s elaborate sculptural vessel and trellis pedestal. Monochrome archival source; small carved details remain simplified.",
-      "source_url": "https://www.griffith.ox.ac.uk/gri/carter/210-p0667.html",
-      "pixellab_download": "https://api.pixellab.ai/mcp/images/8f754eab-1935-4576-9ffb-e606d230fb4a/download"
+      "source_url": "https://www.griffith.ox.ac.uk/gri/carter/210-p0667.html"
     },
     {
       "id": "lotus-head",
       "name": "Head emerging from a lotus",
-      "audit_status": "Reference-based",
-      "audit_note": "Replaced the broad open flower and invented hair with the source model\u2019s elongated bald head, narrow lotus calyx, stem and round base.",
-      "source_url": "https://sketchfab.com/3d-models/tutankhamen-emerging-from-a-lotus-762c33df947e4f57862634a2771e2f56",
-      "pixellab_download": "https://api.pixellab.ai/mcp/images/6a80a25a-53fb-4d80-bf59-18cfcc8164b2/download"
+      "source_url": "https://sketchfab.com/3d-models/tutankhamen-emerging-from-a-lotus-762c33df947e4f57862634a2771e2f56"
     },
     {
       "id": "mannequin",
       "name": "Wooden portrait bust",
-      "audit_status": "Reference-based",
-      "audit_note": "Removed invented striped nemes and jeweled collar; matched the source model\u2019s tall crown and pale armless torso.",
-      "source_url": "https://sketchfab.com/3d-models/tutankhamun-mannequin-1c402508d14c411ab6adca42542ae76f",
-      "pixellab_download": "https://api.pixellab.ai/mcp/images/d5801d7b-86bf-4b18-b6ca-c03f713b17b6/download"
+      "source_url": "https://sketchfab.com/3d-models/tutankhamun-mannequin-1c402508d14c411ab6adca42542ae76f"
     },
     {
       "id": "mask",
       "name": "Gold funerary mask",
-      "audit_status": "Reference-based",
-      "audit_note": "Checked mask type against the GEM color photograph: gold face, striped nemes, beard and broad collar. Retained stylized icon; tiny insignia and inlays are simplified.",
-      "source_url": "https://gem.eg/en/collection/artefacts/the-golden-burial-mask-of-tutankhamun",
-      "pixellab_download": "https://api.pixellab.ai/mcp/images/8e6be5d8-9559-46dd-87fc-de4ac5f87945/download"
+      "source_url": "https://gem.eg/en/collection/artefacts/the-golden-burial-mask-of-tutankhamun"
     },
     {
       "id": "middle-coffin-ai",
       "name": "Middle coffin",
-      "audit_status": "Reconstruction reference \u2014 not independent historical verification",
-      "audit_note": "Separate Carter 254 icon; corrected muted first result to distinguish blue/gold headcloth and colorful feather inlay from the outer and inner coffins.",
-      "source_url": null,
-      "pixellab_download": "https://api.pixellab.ai/mcp/images/4666f59b-f719-4fdb-8c89-4621747150f6/download"
+      "source_url": null
     },
     {
       "id": "model-boat-2-ai",
       "name": "Model boat, second example",
-      "audit_status": "Teaching illustration \u2014 exact match unverified",
-      "audit_note": "Reviewed separate sailing-boat silhouette. Sail, mast and cabin are illustrative; no secure Carter number or exact source boat is established.",
-      "source_url": null,
-      "pixellab_download": "https://api.pixellab.ai/mcp/images/9348fa85-3057-4de0-ac37-9d53923c0f26/download"
+      "source_url": null
     },
     {
       "id": "model-boat-ai",
       "name": "Model boat",
-      "audit_status": "Teaching illustration \u2014 exact match unverified",
-      "audit_note": "Reviewed hull, central cabin and steering-oar type. No secure Carter number for this AI comparison; exact boat identity and details remain unverified.",
-      "source_url": null,
-      "pixellab_download": "https://api.pixellab.ai/mcp/images/3be572dc-97cf-48d8-8073-612b28c95ba7/download"
+      "source_url": null
     },
     {
       "id": "nested-coffins-ai",
       "name": "Three nested coffins",
-      "audit_status": "Teaching illustration \u2014 exact match unverified",
-      "audit_note": "Retained only as a simplified assembly icon. Individual outer, middle and inner coffins now have separate files; this diagram is not a measured nesting/clearance model.",
-      "source_url": null,
-      "pixellab_download": "https://api.pixellab.ai/mcp/images/3c6d506f-0dba-42e7-a03e-f964eca525d4/download"
+      "source_url": null
     },
     {
       "id": "outer-coffin-ai",
       "name": "Outermost coffin",
-      "audit_status": "Reconstruction reference \u2014 not independent historical verification",
-      "audit_note": "Separate Carter 253 icon using the project\u2019s reconstruction front: broad gilded-wood body, gold headcloth and restrained carving. Not blue-striped like the middle coffin.",
-      "source_url": null,
-      "pixellab_download": "https://api.pixellab.ai/mcp/images/77b4d213-1978-4354-aa02-2294ea2858bb/download"
+      "source_url": null
     },
     {
       "id": "painted-chest",
       "name": "Painted wooden chest",
-      "audit_status": "Reference-based",
-      "audit_note": "Replaced generic treasure chest with archival photograph\u2019s broad chest and painted scene panels; cleaned photographic backdrop. Monochrome source; original color not established from this image.",
-      "source_url": "https://www.griffith.ox.ac.uk/gri/carter/021-p0076.html",
-      "pixellab_download": "https://api.pixellab.ai/mcp/images/fbb05bcd-e8b9-430d-a43a-509905752c32/download"
+      "source_url": "https://www.griffith.ox.ac.uk/gri/carter/021-p0076.html"
     },
     {
       "id": "pectoral-ai",
       "name": "Scarab pectoral, alternate",
-      "audit_status": "Teaching illustration \u2014 exact match unverified",
-      "audit_note": "Recomposed necklace completely within transparent margins. Exact ancient pectoral match unverified; retain as an explicitly illustrative alternate design.",
-      "source_url": null,
-      "pixellab_download": "https://api.pixellab.ai/mcp/images/34825c1d-cc84-47e7-92f6-bfbb0dfec736/download"
+      "source_url": null
     },
     {
       "id": "sandals-ai",
       "name": "Sandals",
-      "audit_status": "Teaching illustration \u2014 exact match unverified",
-      "audit_note": "Reviewed pair and recognizable sandal type. Straps, sole decoration and precise correspondence to Tutankhamun\u2019s gold funerary sandals remain unverified.",
-      "source_url": null,
-      "pixellab_download": "https://api.pixellab.ai/mcp/images/0fb847dc-18ad-4ae2-a986-4a26c7d671d9/download"
+      "source_url": null
     },
     {
       "id": "scarab-bracelet",
       "name": "Scarab bracelet",
-      "audit_status": "Reference-based",
-      "audit_note": "Added omitted bracelet artwork. Visually checked the actual Marius Ciulei source model: raised dark-blue scarab atop circular gold hinged bangle with red, ivory and turquoise shoulder inlays. PixelLab illustration preserves those identifying features; exact ancient identity and findspot remain unverified.",
-      "source_url": "https://skfb.ly/pxoON",
-      "pixellab_download": "https://api.pixellab.ai/mcp/images/d4aa066a-1559-4c87-abd9-4685b416ba98/download"
+      "source_url": "https://skfb.ly/pxoON"
     },
     {
       "id": "scarab-pectoral",
       "name": "Winged scarab pectoral",
-      "audit_status": "Reference-based",
-      "audit_note": "Changed outstretched fantasy wings to the source model\u2019s upward-curving rounded wings and central turquoise scarab. The source model itself is an artistic reconstruction with no secure ancient catalog match.",
-      "source_url": "https://sketchfab.com/3d-models/ancient-egyptian-jewelry-7fc4496e06b74293b23b24afc28b46e6",
-      "pixellab_download": "https://api.pixellab.ai/mcp/images/1a34651b-5557-4c09-93df-67085ff583e2/download"
+      "source_url": "https://sketchfab.com/3d-models/ancient-egyptian-jewelry-7fc4496e06b74293b23b24afc28b46e6"
     },
     {
       "id": "senet",
       "name": "Senet board and pieces",
-      "audit_status": "Teaching illustration \u2014 exact match unverified",
-      "audit_note": "Replaced uncountable generated grid with exact PixelLab workbench drawing: 30 cells in 3 rows of 10; cone and spool pieces. Generic teaching board, not a facsimile of Carter 345.",
-      "source_url": null,
-      "pixellab_download": "https://api.pixellab.ai/mcp/pixel-tools/5d36c4d4-9f71-4bdd-8773-0130a2d5b867/assets/front/full.png"
+      "source_url": null
     },
     {
       "id": "shabti-khepresh-ai",
       "name": "Royal shabti with blue crown",
-      "audit_status": "Teaching illustration \u2014 exact match unverified",
-      "audit_note": "Reviewed mummiform silhouette, crossed arms and blue crown. Kept as royal type illustration; exact ancient object, surface colors and inscription unverified.",
-      "source_url": null,
-      "pixellab_download": "https://api.pixellab.ai/mcp/images/63173796-08b4-4e83-94e0-53e31a00bba2/download"
+      "source_url": null
     },
     {
       "id": "shabti-nemes-ai",
       "name": "Royal shabti with nemes headcloth",
-      "audit_status": "Teaching illustration \u2014 exact match unverified",
-      "audit_note": "Removed separate living-person legs and short skirt; corrected lower half to continuous mummiform body. Royal type illustration; exact ancient object and inscription unverified.",
-      "source_url": null,
-      "pixellab_download": "https://api.pixellab.ai/mcp/images/30ee91f9-7734-4078-8fe3-c32dc9765144/download"
+      "source_url": null
     },
     {
       "id": "shawabti-horudja",
       "name": "Shawabti of Horudja, comparison",
-      "audit_status": "Reference-based",
-      "audit_note": "Removed bright emerald and gold trim; matched source model\u2019s pale gray-green narrow figure. Different ancient owner, not a Tutankhamun find.",
-      "source_url": "https://sketchfab.com/3d-models/shabti-of-horudja-hargm7373-160c00aa5abb4f8aa1ac6af07796eb53",
-      "pixellab_download": "https://api.pixellab.ai/mcp/images/2f628f62-0a63-4d9d-a5da-6a536de4f5e0/download"
+      "source_url": "https://sketchfab.com/3d-models/shabti-of-horudja-hargm7373-160c00aa5abb4f8aa1ac6af07796eb53"
     },
     {
       "id": "shawabti-nedjem",
       "name": "Shawabti of Nedjem, comparison",
-      "audit_status": "Reference-based",
-      "audit_note": "Matched source model\u2019s dark worn figure and crossed arms; removed invented bright paint and oversized projecting tools. Different ancient owner, not a Tutankhamun find.",
-      "source_url": "https://sketchfab.com/3d-models/shabti-of-nedjem-w760-f975e1e56d6744cfb5963367b0160253",
-      "pixellab_download": "https://api.pixellab.ai/mcp/images/74e8ed11-90b5-4439-a98b-c154d9ac23bc/download"
+      "source_url": "https://sketchfab.com/3d-models/shabti-of-nedjem-w760-f975e1e56d6744cfb5963367b0160253"
     },
     {
       "id": "shawabti-nesi-qa-shu",
       "name": "Shawabti of Nesi-qa-Shu, comparison",
-      "audit_status": "Reference-based",
-      "audit_note": "Removed cream bandages and royal headcloth; matched source model\u2019s worn green surface and plain figure. Different ancient owner, not a Tutankhamun find.",
-      "source_url": "https://sketchfab.com/3d-models/shabti-figure-8161d0bfc36348ecaa5a59fcb38e8644",
-      "pixellab_download": "https://api.pixellab.ai/mcp/images/f451c4b8-ac89-4492-bd0b-a915fa953873/download"
+      "source_url": "https://sketchfab.com/3d-models/shabti-figure-8161d0bfc36348ecaa5a59fcb38e8644"
     },
     {
       "id": "shawabti-psamtik",
       "name": "Shawabti of Psamtik, comparison",
-      "audit_status": "Reference-based",
-      "audit_note": "Replaced invented royal ornament with source model\u2019s muted green faience and narrow plain figure. Different ancient owner, not a Tutankhamun find.",
-      "source_url": "https://sketchfab.com/3d-models/shabti-of-psamtik-hargm3632-932aa55171b04c33ba0e803f555896e4",
-      "pixellab_download": "https://api.pixellab.ai/mcp/images/4ad50373-6fc1-4d61-8dc7-46a6aac41d72/download"
+      "source_url": "https://sketchfab.com/3d-models/shabti-of-psamtik-hargm3632-932aa55171b04c33ba0e803f555896e4"
     },
     {
       "id": "shawabti-ramose",
       "name": "Shawabti of Ramose, comparison",
-      "audit_status": "Reference-based",
-      "audit_note": "Matched cream paint, dark wig, crossed hands and vertical markings of the credited model. Different ancient owner, not a Tutankhamun find.",
-      "source_url": "https://sketchfab.com/3d-models/shabti-of-ramose-37128a12fc4d4c5e842a872f4085664d",
-      "pixellab_download": "https://api.pixellab.ai/mcp/images/325a7346-0aa6-406c-915c-444e38e23531/download"
+      "source_url": "https://sketchfab.com/3d-models/shabti-of-ramose-37128a12fc4d4c5e842a872f4085664d"
     },
     {
       "id": "shield-2-ai",
       "name": "Openwork ceremonial shield",
-      "audit_status": "Teaching illustration \u2014 exact match unverified",
-      "audit_note": "Reviewed arch-top, flat-base openwork silhouette. Royal and animal motifs remain illustrative; no secure ancient catalog match established.",
-      "source_url": null,
-      "pixellab_download": "https://api.pixellab.ai/mcp/images/3e8a37c1-d35b-4caf-9dff-3320aa2bcc2b/download"
+      "source_url": null
     },
     {
       "id": "shield-ai",
       "name": "Ceremonial shield",
-      "audit_status": "Teaching illustration \u2014 exact match unverified",
-      "audit_note": "Corrected round shield to tall arch-top, flat-base form and removed giant pharaoh face. Central figure/lion ornament remains illustrative; no secure ancient catalog match.",
-      "source_url": null,
-      "pixellab_download": "https://api.pixellab.ai/mcp/images/d7f95c7e-b3f2-4569-80a8-9b01e9b9d76c/download"
+      "source_url": null
     },
     {
       "id": "throne",
       "name": "Golden throne",
-      "audit_status": "Reference-based",
-      "audit_note": "Replaced the invented large face on the back with a reference-based king-and-queen scene; restored open frame, thin legs and separate footstool.",
-      "source_url": "https://gem.eg/en/collection/artefacts/golden-throne",
-      "pixellab_download": "https://api.pixellab.ai/mcp/images/5c584116-216b-4dac-924b-0e7843586931/download"
+      "source_url": "https://gem.eg/en/collection/artefacts/golden-throne"
     },
     {
       "id": "throwing-sticks-ai",
       "name": "Decorated throwing sticks",
-      "audit_status": "Reference-based",
-      "audit_note": "Replaced straight thin staffs with broad curved throwing sticks. Archival comparison is Carter 54d/e; exact identity of the game\u2019s AI mesh remains unverified. Monochrome source.",
-      "source_url": "https://www.griffith.ox.ac.uk/gri/carter/054d-p0483.html",
-      "pixellab_download": "https://api.pixellab.ai/mcp/images/c1ae3067-ee9f-4f1d-84c3-64e5920931ac/download"
+      "source_url": "https://www.griffith.ox.ac.uk/gri/carter/054d-p0483.html"
     },
     {
       "id": "silver-trumpet",
       "name": "Carter 175 \u00b7 Silver trumpet",
-      "audit_status": "Code-drawn teaching illustration",
-      "audit_note": "Code-drawn icon of the project-created Carter 175 trumpet or painted wooden protective insert. Surface details are approximate."
+      "source": "silver-trumpet.source.json"
     },
     {
       "id": "silver-trumpet-core",
       "name": "Painted wooden trumpet insert",
-      "audit_status": "Code-drawn teaching illustration",
-      "audit_note": "Code-drawn icon of the project-created Carter 175 trumpet or painted wooden protective insert. Surface details are approximate."
-    },
-    {
-      "id": "ankh-key",
-      "name": "Ankh \u00b7 key of life",
-      "pixellab_download": "https://api.pixellab.ai/mcp/images/44ad2330-fee6-4bed-95b7-1c7ef4ccdd42/download",
-      "audit_status": "Teaching illustration \u2014 exact match unverified",
-      "audit_note": "PixelLab teaching illustration based on the project model. Inscriptions, proportions and surface details are approximate; no new archaeological identification or findspot is asserted."
-    },
-    {
-      "id": "decorated-throwing-sticks",
-      "name": "Decorated throwing sticks \u00b7 second model",
-      "pixellab_download": "https://api.pixellab.ai/mcp/images/72b7c39d-9361-4982-aa1a-9e1f3ce77d9d/download",
-      "audit_status": "Teaching illustration \u2014 exact match unverified",
-      "audit_note": "PixelLab teaching illustration based on the project model. Inscriptions, proportions and surface details are approximate; no new archaeological identification or findspot is asserted."
-    },
-    {
-      "id": "harvard-headrest",
-      "name": "Headrest \u00b7 Harvard reference",
-      "pixellab_download": "https://api.pixellab.ai/mcp/images/1bb2fe66-5586-4412-96b3-e2b3b563ad7a/download",
-      "audit_status": "Teaching illustration \u2014 exact match unverified",
-      "audit_note": "PixelLab teaching illustration based on the project model. Inscriptions, proportions and surface details are approximate; no new archaeological identification or findspot is asserted."
-    },
-    {
-      "id": "kv54-vase",
-      "name": "Vase 9 \u00b7 KV54 cache",
-      "pixellab_download": "https://api.pixellab.ai/mcp/images/920d0c11-5dcd-47cc-9543-ec96a4f6252f/download",
-      "audit_status": "Teaching illustration \u2014 exact match unverified",
-      "audit_note": "PixelLab teaching illustration based on the project model. Inscriptions, proportions and surface details are approximate; no new archaeological identification or findspot is asserted."
-    },
-    {
-      "id": "kv54-vase8",
-      "name": "Vase 8 \u00b7 KV54 cache",
-      "pixellab_download": "https://api.pixellab.ai/mcp/images/5291822c-a019-4889-a505-6ca1b8a973cf/download",
-      "audit_status": "Teaching illustration \u2014 exact match unverified",
-      "audit_note": "PixelLab teaching illustration based on the project model. Inscriptions, proportions and surface details are approximate; no new archaeological identification or findspot is asserted."
-    },
-    {
-      "id": "thuya-canopic-chest",
-      "name": "Canopic chest of Thuya",
-      "pixellab_download": "https://api.pixellab.ai/mcp/images/947532a7-1df5-445f-96eb-f08797aca4f9/download",
-      "audit_status": "Teaching illustration \u2014 exact match unverified",
-      "audit_note": "PixelLab teaching illustration based on the project model. Inscriptions, proportions and surface details are approximate; no new archaeological identification or findspot is asserted."
-    },
-    {
-      "id": "userhat-canopic-jar",
-      "name": "Canopic jar and lid of Userhat",
-      "pixellab_download": "https://api.pixellab.ai/mcp/images/b925c6ec-13af-4fb3-9f66-56b27e58389e/download",
-      "audit_status": "Teaching illustration \u2014 exact match unverified",
-      "audit_note": "PixelLab teaching illustration based on the project model. Inscriptions, proportions and surface details are approximate; no new archaeological identification or findspot is asserted."
-    },
-    {
-      "id": "tutankhamen-and-ankhesenamun",
-      "name": "Tutankhamen and Ankhesenamun \u00b7 reference",
-      "pixellab_download": "https://api.pixellab.ai/mcp/images/8e9a146c-ee4b-49f1-8ad4-0df795cf4f9b/download",
-      "audit_status": "Teaching illustration \u2014 exact match unverified",
-      "audit_note": "PixelLab teaching illustration based on the project model. Inscriptions, proportions and surface details are approximate; no new archaeological identification or findspot is asserted."
-    },
-    {
-      "id": "replica-display",
-      "name": "Chair and vessel \u00b7 replica display",
-      "pixellab_download": "https://api.pixellab.ai/mcp/images/94880375-4c25-49e7-abc3-180e7472464f/download",
-      "audit_status": "Teaching illustration \u2014 exact match unverified",
-      "audit_note": "PixelLab teaching illustration based on the project model. Inscriptions, proportions and surface details are approximate; no new archaeological identification or findspot is asserted."
-    },
-    {
-      "id": "canopic-wooden-shrine",
-      "name": "Gilded wooden canopic shrine",
-      "pixellab_download": "https://api.pixellab.ai/mcp/images/ca12faa5-2111-42c1-bc3e-22bea0c85c5b/download",
-      "audit_status": "Teaching illustration \u2014 exact match unverified",
-      "audit_note": "PixelLab teaching illustration based on the project model. Inscriptions, proportions and surface details are approximate; no new archaeological identification or findspot is asserted."
-    },
-    {
-      "id": "canopic-calcite-chest",
-      "name": "Calcite canopic chest",
-      "pixellab_download": "https://api.pixellab.ai/mcp/images/de50758a-7404-4749-9277-c54b11140d81/download",
-      "audit_status": "Teaching illustration \u2014 exact match unverified",
-      "audit_note": "PixelLab teaching illustration based on the project model. Inscriptions, proportions and surface details are approximate; no new archaeological identification or findspot is asserted."
-    },
-    {
-      "id": "canopic-calcite-lid",
-      "name": "Calcite chest lid",
-      "pixellab_download": "https://api.pixellab.ai/mcp/images/a9b4d0a1-6944-4152-8932-ab256c2de66d/download",
-      "audit_status": "Teaching illustration \u2014 exact match unverified",
-      "audit_note": "PixelLab teaching illustration based on the project model. Inscriptions, proportions and surface details are approximate; no new archaeological identification or findspot is asserted."
-    },
-    {
-      "id": "canopic-head-stoppers",
-      "name": "Four head-shaped canopic stoppers",
-      "pixellab_download": "https://api.pixellab.ai/mcp/images/57003b30-c476-4a38-a5dc-377491c44c4f/download",
-      "audit_status": "Teaching illustration \u2014 exact match unverified",
-      "audit_note": "PixelLab teaching illustration based on the project model. Inscriptions, proportions and surface details are approximate; no new archaeological identification or findspot is asserted."
-    },
-    {
-      "id": "king-tut-chair",
-      "name": "Golden throne \u00b7 alternate reconstruction",
-      "pixellab_download": "https://api.pixellab.ai/mcp/images/398cc192-603d-49bb-bfa7-8cdf60a57d2c/download",
-      "audit_status": "Teaching illustration \u2014 exact match unverified",
-      "audit_note": "PixelLab teaching illustration based on the project model. Inscriptions, proportions and surface details are approximate; no new archaeological identification or findspot is asserted."
+      "source": "silver-trumpet-core.source.json"
     },
     {
       "id": "scarab-ring-ai",
-      "name": "Scarab ring \u00b7 Egyptian-style reconstruction",
-      "audit_note": "Treasury jewellery teaching display \u00b7 Gold-colored finger ring with a deep blue scarab and raised decorative setting. User-supplied Egyptian-style reconstruction. Tutankhamun had scarab jewellery and elaborate rings, but this design has no verified match to a specific object from his tomb. Displayed enlarged for examination; this position is not a claimed ancient findspot.",
-      "pixellab_download": "https://api.pixellab.ai/mcp/images/1027f813-a7f2-420e-826a-ea98aa19cb8c/download"
+      "name": "Scarab ring \u00b7 Egyptian-style reconstruction"
+    },
+    {
+      "id": "ankh-key",
+      "name": "Ankh \u00b7 key of life"
+    },
+    {
+      "id": "decorated-throwing-sticks",
+      "name": "Decorated throwing sticks \u00b7 second model"
+    },
+    {
+      "id": "harvard-headrest",
+      "name": "Headrest \u00b7 Harvard reference"
+    },
+    {
+      "id": "kv54-vase",
+      "name": "Vase 9 \u00b7 KV54 cache"
+    },
+    {
+      "id": "kv54-vase8",
+      "name": "Vase 8 \u00b7 KV54 cache"
+    },
+    {
+      "id": "thuya-canopic-chest",
+      "name": "Canopic chest of Thuya"
+    },
+    {
+      "id": "userhat-canopic-jar",
+      "name": "Canopic jar and lid of Userhat"
+    },
+    {
+      "id": "tutankhamen-and-ankhesenamun",
+      "name": "Tutankhamen and Ankhesenamun \u00b7 reference"
+    },
+    {
+      "id": "replica-display",
+      "name": "Chair and vessel \u00b7 replica display"
+    },
+    {
+      "id": "canopic-wooden-shrine",
+      "name": "Gilded wooden canopic shrine"
+    },
+    {
+      "id": "canopic-calcite-chest",
+      "name": "Calcite canopic chest"
+    },
+    {
+      "id": "canopic-calcite-lid",
+      "name": "Calcite chest lid"
+    },
+    {
+      "id": "canopic-head-stoppers",
+      "name": "Four head-shaped canopic stoppers"
+    },
+    {
+      "id": "king-tut-chair",
+      "name": "Golden throne \u00b7 alternate reconstruction"
     }
   ]
 }

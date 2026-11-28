@@ -43,7 +43,7 @@
    if(shrines.some(e=>!e?.ready)||!coffins?.ready)throw Error('Burial assembly is incomplete');
    // The teacher's new outer shrine is split into actual textured door leaves.
    // Keep their hinges at the east end; inner enclosures retain the same centre.
-   doors=[];for(const [name,x]of [['shrine-door-left',-1.57],['shrine-door-right',1.57]]){const leaf=shrines[0].model.getObjectByName(name);if(!leaf)throw Error('Outermost shrine door missing: '+name);const hinge=new T.Group();hinge.name=name+'-hinge';hinge.position.set(x,0,2.40);leaf.parent.add(hinge);hinge.add(leaf);leaf.position.sub(hinge.position);doors.push(hinge);}
+   doors=[];for(const [name,x]of [['shrine-door-left',-1.57],['shrine-door-right',1.57]]){const leaf=shrines[0].model.getObjectByName(name);if(!leaf)throw Error('Outermost shrine door missing: '+name);const existing=shrines[0].model.getObjectByName(name+'-hinge');if(existing){doors.push(existing);continue;}const hinge=new T.Group();hinge.name=name+'-hinge';hinge.position.set(x,0,2.40);leaf.parent.add(hinge);hinge.add(leaf);leaf.position.sub(hinge.position);doors.push(hinge);}
    stone=[];tomb.traverse(object=>{if(object.isMesh&&(Array.isArray(object.material)?object.material:[object.material]).some(m=>m.name.startsWith('King-tut-stone_sarc')||m.name==='Granite_Brown'))stone.push({object,visible:object.visible});});
    if(!stone.length)throw Error('Existing stone sarcophagus was not found');
    // Align the stone surfaces with Carter’s east–west burial axis and fit
@@ -69,7 +69,7 @@
    parts.forEach(s=>{s.parent.add(s.object);stone.push(s);});
    const bottom=bounds.min.y,pivot=new T.Group();pivot.name='aligned-stone-sarcophagus';pivot.position.copy(bounds.getCenter(new T.Vector3()));scene.add(pivot);
    stone.forEach(s=>pivot.attach(s.object));pivot.rotation.y=0;pivot.updateWorldMatrix(true,true);
-   const rotated=new T.Box3().setFromObject(pivot).getSize(new T.Vector3());pivot.scale.set(1.48/rotated.x,1.62/rotated.y,2.76/rotated.z);pivot.updateWorldMatrix(true,true);
+   const rotated=new T.Box3().setFromObject(pivot).getSize(new T.Vector3());pivot.scale.set(1.62/rotated.x,1.48/rotated.y,2.76/rotated.z);pivot.updateWorldMatrix(true,true);
    pivot.position.y+=bottom-new T.Box3().setFromObject(pivot).min.y;pivot.position.x=-3.3765;pivot.position.z=-3.3678;pivot.updateWorldMatrix(true,true);
    // The source is an open stone case. Add a separate teaching lid for the top-opening motion.
    const stoneBox=new T.Box3().setFromObject(pivot),stoneSize=stoneBox.getSize(new T.Vector3()),stoneCenter=stoneBox.getCenter(new T.Vector3()),sourceMaterial=stone.map(s=>s.object.material).flat().find(m=>m.name==='Granite_Brown'),lidMaterial=sourceMaterial.clone();lidMaterial.clippingPlanes=null;

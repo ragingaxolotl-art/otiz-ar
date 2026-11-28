@@ -1,0 +1,118 @@
+{
+  "scope": "Main tomb exterior integration. Source uploads retained; the four shrine meshes are fitted and hollowed at runtime. Native stone and coffin sources are loaded by the main tomb.",
+  "files": [
+    {
+      "file": "models/shrine-207.glb",
+      "source": "outputs/paper-inventory-prototype/catalog-models/burial-shrine-207-ai.glb",
+      "bytes": 2222808,
+      "sha256": "683053dc8f886b5ecfb6ce4c92bc9e941dfb071f6ec401fb771c69276a0ed522"
+    },
+    {
+      "file": "models/shrine-237.glb",
+      "source": "outputs/paper-inventory-prototype/catalog-models/burial-shrine-237-ai.glb",
+      "bytes": 423252,
+      "sha256": "8a97d689725273992e0a8dd1db2c48aafeeeb13ca387e3c81d3876ecb1ab49e9"
+    },
+    {
+      "file": "models/shrine-238.glb",
+      "source": "outputs/paper-inventory-prototype/catalog-models/burial-shrine-238-ai.glb",
+      "bytes": 488608,
+      "sha256": "a98ac58637da0303eb9407389334922cc7fd0f1732ada71967de8aefdf586a63"
+    },
+    {
+      "file": "models/shrine-239.glb",
+      "source": "outputs/paper-inventory-prototype/catalog-models/burial-shrine-239-ai.glb",
+      "bytes": 453264,
+      "sha256": "c1ebf7e226c84fa22c98c5d8905ae366692deda23d5771f13267dd8131adb53d"
+    }
+  ],
+  "dimensions": {
+    "burial-shrine-207-ai": {
+      "width": 3.63,
+      "height": 2.98,
+      "length": 5.265
+    },
+    "burial-shrine-237-ai": {
+      "width": 2.75,
+      "height": 2.35,
+      "length": 4.03
+    },
+    "burial-shrine-238-ai": {
+      "width": 2.29,
+      "height": 2.08,
+      "length": 3.565
+    },
+    "burial-shrine-239-ai": {
+      "width": 1.81,
+      "height": 1.92,
+      "length": 3.09
+    },
+    "stone-sarcophagus": {
+      "width": 1.62,
+      "height": 1.48,
+      "length": 2.76
+    },
+    "outer-coffin-ai": {
+      "length": 2.24
+    },
+    "middle-coffin-ai": {
+      "length": 2.04
+    },
+    "inner-coffin-ai": {
+      "length": 1.88
+    }
+  },
+  "credits": [
+    {
+      "items": "Four burial shrines and three coffins",
+      "creator": "Teacher-supplied / project Meshy AI reconstructions",
+      "records": [
+        "assets/egypt/models/burial-assembly.source.json",
+        "assets/egypt/models/nested-coffins-ai.source.json"
+      ],
+      "accuracy": "Teaching reconstruction. Details, unknown surfaces, clearances and interior lining are approximate."
+    },
+    {
+      "items": "Stone sarcophagus surfaces",
+      "creator": "akurtulus",
+      "source": "https://skfb.ly/ouRUN",
+      "license": "CC BY 4.0",
+      "record": "assets/egypt/models/tutankhamun-tomb-walkthrough.source.json"
+    }
+  ],
+  "modifications": [
+    "Source color textures and UVs remain attached to copied mesh surfaces. Generated wall and roof profiles are retargeted locally to fit the next enclosure while retaining the documented maximum outer display envelopes.",
+    "207 retains its existing modeled door leaves. Front panels of the other three solid shrine meshes are separated with exact triangle clipping into two hinged leaves; plain gold interior liners and door backs are added.",
+    "Stone sarcophagus material surfaces are extracted from the existing tomb reconstruction. The upper cap is separated at the top of the decorated body faces; a plain stone interior liner is added. This is an approximate lift-off teaching mechanism, not a new survey.",
+    "Three coffin teaching copies use the existing separated decorated case and lid geometry; nested child copies are removed so each coffin can be carried independently. Lids slide to the side.",
+    "Carrying the full-sized stone or shrine copies by one student is an interaction aid for the outdoor study activity.",
+    "The isolated preview reserves full-size hollow cavities with 30 mm side/end clearance, 25 mm top clearance and 15 mm bottom clearance. These are teaching clearances, not surveyed ancient joinery. Oversized liners that protruded through decorated skins were replaced; second/third roof spring lines and the innermost body width were adjusted."
+  ],
+  "coffinNormalizedBounds": [
+    {
+      "id": "outer-coffin-ai",
+      "width": 0.7462328115316845,
+      "height": 0.7189828252882944,
+      "length": 2.24
+    },
+    {
+      "id": "middle-coffin-ai",
+      "width": 0.6645446227236407,
+      "height": 0.60964307128186,
+      "length": 2.04
+    },
+    {
+      "id": "inner-coffin-ai",
+      "width": 0.5128241398522531,
+      "height": 0.3855236590527601,
+      "length": 1.88
+    }
+  ],
+  "validation": {
+    "sourceGlbContainersParse": true,
+    "coffinLongAxesAndLengthsChecked": true,
+    "browserVisualVerification": "Passed: all layers, all three character/lid sequences, transport route, 10 collected burial items, and book 3D analysis/rotation. See verification.json.",
+    "nestingTriangleCheck": "nesting-validation.json",
+    "connectedGeometryCheck": "connected/geometry-validation.json"
+  }
+}

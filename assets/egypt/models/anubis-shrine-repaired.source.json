@@ -1,0 +1,19 @@
+{
+  "source": "assets/egypt/models/sarcophagus-replica.glb",
+  "sourceSha256": "f18cda36e035e0a80f20ea65e2bd5a65e755a1d9a85aa97321a37ab9bc7386d5",
+  "creator": "karaman.arman",
+  "sourceUrl": "https://skfb.ly/pwqAJ",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "output": "assets/egypt/models/anubis-shrine-repaired.glb",
+  "bytes": 2995812,
+  "sourceTriangles": 23420,
+  "trianglesTouchingTrimBand": 455,
+  "sourceTrianglesAfterTrimAndSmallHoleRepair": 23402,
+  "plainPatchTriangles": 344,
+  "boundaryEdgesAfter": 0,
+  "nonmanifoldEdgesAfter": 0,
+  "retainedTextureSha256": "ae60911fbbe6c9e0a041b4c139d6f83d19917a8fe167cb8b7359a0565fa18992",
+  "textureEdits": false,
+  "remainingLimitation": "Blue-white highlights are baked into the modern replica color texture."
+}

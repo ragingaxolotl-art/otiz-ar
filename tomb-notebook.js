@@ -6,14 +6,16 @@
  root.TombNotebook={coffins,canopic,create({catalog=[],onOpen=()=>{},onClose=()=>{}}){
  const $=id=>document.getElementById(id),dialog=$('field-notebook'),button=$('notebook-open'),frame=$('pixel-book-frame');
  const entries=new Map();let ready=false,pending=null;
- for(const entry of [...catalog,...canopic])if(!entries.has(entry.id))entries.set(entry.id,{...entry,room:roomOf(entry),collected:false});
+ const extraNumbers={'diadem-ai':'256,4,o','stone-sarcophagus':'240','canopic-heads':'266b','canopic-chest':'266b','canopic-wood':'266a'};
+ const numberOf=entry=>entry.carterNumber||entry.placement?.comparison||root.EgyptCatalog?.names[entry.id]?.[0]||extraNumbers[entry.id]||entry.name?.match(/\bCarter\s+([0-9][0-9A-Za-z,–.\-]*)/i)?.[1]||null;
+ for(const entry of [...catalog,...canopic])if(!entries.has(entry.id))entries.set(entry.id,{...entry,carterNumber:numberOf(entry),room:roomOf(entry),collected:false});
  const origin=root.location.origin;
  const send=data=>{if(ready)frame.contentWindow.postMessage(data,origin);};
  function count(){return [...entries.values()].filter(e=>e.collected).length;}
- function sync(){button.textContent='Pixel book ('+count()+'/'+entries.size+')';send({kind:'tomb-book-sync',entries:[...entries.values()].map(e=>({id:e.id,name:e.name,room:e.room,note:e.collected?e.note:undefined,collected:e.collected,analysisRotation:e.analysisRotation}))});}
+ function sync(){button.textContent='Pixel book ('+count()+'/'+entries.size+')';send({kind:'tomb-book-sync',entries:[...entries.values()].map(e=>({id:e.id,name:e.name,carterNumber:e.carterNumber,credit:e.credit,source:e.url,license:e.license,room:e.room,note:e.collected?e.note:undefined,collected:e.collected,analysisRotation:e.analysisRotation}))});}
  // Sources never travel through postMessage. Only collected originals can be inspected.
  root.TombBookBridge={getSource(id){const e=entries.get(id);return e?.collected?e.source?.():null;}};
- function open(id){pending=entries.has(id)?id:null;if(!dialog.open){onOpen();dialog.showModal();}if(!frame.getAttribute('src'))frame.src='paper-inventory/?tomb=1&v=scarab-ring-20261128-1';sync();send({kind:'tomb-book-open',id:pending});if(ready)pending=null;frame.focus();}
+ function open(id){pending=entries.has(id)?id:null;if(!dialog.open){onOpen();dialog.showModal();}if(!frame.getAttribute('src'))frame.src='paper-inventory/?tomb=1&v=outdoor-games-20261128-1';sync();send({kind:'tomb-book-open',id:pending});if(ready)pending=null;frame.focus();}
  function close(){if(dialog.open)dialog.close();}
  root.addEventListener('message',event=>{if(event.origin!==origin||event.source!==frame.contentWindow)return;const kind=event.data?.kind;if(kind==='tomb-book-ready'){ready=true;$('pixel-book-loading').hidden=true;sync();send({kind:dialog.open?'tomb-book-open':'tomb-book-hide',id:pending});pending=null;}else if(kind==='tomb-book-close')close();});
  dialog.addEventListener('close',()=>{send({kind:'tomb-book-hide'});onClose();});
