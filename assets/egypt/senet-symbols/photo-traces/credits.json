@@ -1,0 +1,65 @@
+{
+  "method": "Original manual vector tracing against a named photograph. Damage and unclear details are not reconstructed. Hapy is explicitly an identification aid from a scarab, not a traced game-board sign.",
+  "sources": [
+    {
+      "id": "nefer-photo-trace",
+      "photo": "met-0141a.jpg",
+      "width": 720,
+      "height": 221,
+      "viewBox": "364 151 25 55",
+      "object": "Met 01.4.1a \u00b7 square 26 (one sign)",
+      "source": "https://www.metmuseum.org/perspectives/ancient-egypt-board-games",
+      "credit": "The Metropolitan Museum of Art, Gift of Egypt Exploration Fund, 1901. Public Domain.",
+      "license": "Public Domain",
+      "kind": "Senet-board photograph"
+    },
+    {
+      "id": "three-nefer-photo-trace",
+      "photo": "met-0141a.jpg",
+      "width": 720,
+      "height": 221,
+      "viewBox": "364 151 58 55",
+      "object": "Met 01.4.1a \u00b7 square 26",
+      "source": "https://www.metmuseum.org/perspectives/ancient-egypt-board-games",
+      "credit": "The Metropolitan Museum of Art, Gift of Egypt Exploration Fund, 1901. Public Domain.",
+      "license": "Public Domain",
+      "kind": "Senet-board photograph"
+    },
+    {
+      "id": "water-photo-trace",
+      "photo": "met-0141a.jpg",
+      "width": 720,
+      "height": 221,
+      "viewBox": "437 151 58 55",
+      "object": "Met 01.4.1a \u00b7 square 27",
+      "source": "https://www.metmuseum.org/perspectives/ancient-egypt-board-games",
+      "credit": "The Metropolitan Museum of Art, Gift of Egypt Exploration Fund, 1901. Public Domain.",
+      "license": "Public Domain",
+      "kind": "Senet-board photograph"
+    },
+    {
+      "id": "hapy-photo-trace",
+      "photo": "met-hapy-scarab.jpg",
+      "width": 960,
+      "height": 1200,
+      "viewBox": "278 350 282 445",
+      "object": "Met 10.130.581 \u00b7 Hapy on a scarab, not a Senet board",
+      "source": "https://www.metmuseum.org/art/collection/search/553438",
+      "credit": "The Metropolitan Museum of Art, Gift of Helen Miller Gould, 1910. Public Domain.",
+      "license": "Public Domain",
+      "kind": "Ancient identification reference, not a board-sign tracing"
+    },
+    {
+      "id": "hippopotamus-photo-trace",
+      "photo": "walters-48408.jpg",
+      "width": 1799,
+      "height": 885,
+      "viewBox": "1075 624 112 76",
+      "object": "Walters Art Museum 48.408 \u00b7 square 27",
+      "source": "https://commons.wikimedia.org/wiki/File:Egyptian_-_%22Senet%22_Board_-_Walters_48408.jpg",
+      "credit": "Walters Art Museum, acquired by Henry Walters, 1923. Photo and trace: CC BY-SA 3.0. Changes: isolated and manually traced the visible hippopotamus outline; damaged details are not restored.",
+      "license": "CC BY-SA 3.0",
+      "kind": "Senet-board photograph"
+    }
+  ]
+}

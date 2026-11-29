@@ -15,7 +15,7 @@ export async function createSenetView(host, onMove, status, onThrow) {
   let yaw=.15, pitch=.9, distance=12, current=null;
   function render(){camera.position.set(Math.sin(yaw)*Math.cos(pitch)*distance,Math.sin(pitch)*distance,Math.cos(yaw)*Math.cos(pitch)*distance);camera.lookAt(.25,.15,0);renderer.render(scene,camera);}
   const observer=new ResizeObserver(()=>{const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();render();});observer.observe(host);
-  const gltf=await new T.GLTFLoader().loadAsync('assets/egypt/models/senet.glb');
+  const gltf=await new T.GLTFLoader().loadAsync('assets/egypt/models/senet.glb?v=tut-345-uniform-20261129-5');
   const model=gltf.scene; model.updateMatrixWorld(true);
   const templates=[];
   model.traverse(o=>{
@@ -47,9 +47,9 @@ export async function createSenetView(host, onMove, status, onThrow) {
   for(let n=1;n<=30;n++) {
     const row=Math.floor((n-1)/10), col=row===1?19-(n-1):(n-1)%10;
     const canvas=document.createElement('canvas');canvas.width=128;canvas.height=64;
-    const ctx=canvas.getContext('2d');ctx.fillStyle='rgba(255,253,247,.9)';ctx.fillRect(0,0,128,64);ctx.fillStyle='#493c26';ctx.font='bold 40px sans-serif';ctx.textAlign='center';ctx.fillText(String(n),64,47);
-    const texture=new T.CanvasTexture(canvas), label=new T.Mesh(new T.PlaneGeometry(.19,.095),new T.MeshBasicMaterial({map:texture,transparent:true,side:T.DoubleSide}));
-    label.rotation.x=-Math.PI/2;label.position.set(-2.25+col*.5,.405,-.5+row*.5-.17);scene.add(label);
+    const ctx=canvas.getContext('2d');ctx.fillStyle='#493c26';ctx.font='bold 40px sans-serif';ctx.textAlign='center';ctx.fillText(String(n),64,47);
+    const texture=new T.CanvasTexture(canvas), label=new T.Mesh(new T.PlaneGeometry(.13,.065),new T.MeshBasicMaterial({map:texture,transparent:true,side:T.DoubleSide}));
+    label.rotation.x=-Math.PI/2;label.position.set(-2.16+col*.48,.3515,-.4+row*.4-.12);scene.add(label);
   }
   function sync(game,legal) {
     current={game,legal};host.parentElement.hidden=game.kind!=='senet';
@@ -57,11 +57,11 @@ export async function createSenetView(host, onMove, status, onThrow) {
     if(game.kind!=='senet')return;
     const occupied=new Map();
     for(const p of game.pieces) {
-      const mesh=new T.Mesh(templates[p.owner],materials[p.owner]);let x,z,y=.41;
+      const mesh=new T.Mesh(templates[p.owner],materials[p.owner]);let x,z,y=.355;
       if(p.pos===0||p.done) {x=-1.4+Number(p.id.split('-')[1])*.38+p.owner*2.1;z=p.done?-1.2:1.2;y=0;}
       else {
         const row=Math.floor((p.pos-1)/10),col=row===1?20-p.pos:(p.pos-1)%10;
-        x=-2.25+col*.5;z=-.5+row*.5;
+        x=-2.16+col*.48;z=-.4+row*.4;
         const key=p.pos,stack=occupied.get(key)||0;occupied.set(key,stack+1);
         // A shared square displays a compact cluster instead of hiding coincident pieces.
         const count=game.pieces.filter(other=>!other.done&&other.pos===p.pos).length;

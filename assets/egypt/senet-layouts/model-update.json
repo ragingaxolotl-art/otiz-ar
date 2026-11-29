@@ -1,0 +1,26 @@
+{
+  "description": "Repeated original top tiles and transparent Carter-345 symbol layer; rest of source model retained",
+  "source": "https://www-griffith.ames.ox.ac.uk/gri/carter/345-c345-05.html",
+  "modelCredit": "Fisherowski",
+  "license": "CC BY 4.0",
+  "files": [
+    {
+      "path": "assets/egypt/models/senet.glb",
+      "bytes": 3658728,
+      "sha256": "625e0d630d2365f8124bd8483c756dcb898ab07ddd56cc9bd516ee2fcea6cbb8",
+      "originalSha256": "95cc0fe4f9afb501f3b3a80b531f66e0235d4d538e54c43000a075f19ebdb963",
+      "repeatedTileTriangles": 2,
+      "retainedOriginalBoardTriangles": 94,
+      "removedInteriorTriangles": 504
+    },
+    {
+      "path": "paper-inventory/models/senet.glb",
+      "bytes": 3658728,
+      "sha256": "625e0d630d2365f8124bd8483c756dcb898ab07ddd56cc9bd516ee2fcea6cbb8",
+      "originalSha256": "95cc0fe4f9afb501f3b3a80b531f66e0235d4d538e54c43000a075f19ebdb963",
+      "repeatedTileTriangles": 2,
+      "retainedOriginalBoardTriangles": 94,
+      "removedInteriorTriangles": 504
+    }
+  ]
+}

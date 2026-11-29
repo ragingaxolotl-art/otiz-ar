@@ -313,7 +313,7 @@
         "https://tutankhamun.griffith.ox.ac.uk/rooms/annexe"
       ],
       "confidence": "Documented comparison/type room; approximate teaching position",
-      "note": "Annexe · generic Senet teaching copy. Tutankhamun’s game-box 345 and its separated parts were found in this room. This model is not that particular board; floor position is approximate.",
+      "note": "Annexe · generic box geometry with a teaching surface redrawn after Carter 345 card 05. Tutankhamun’s game-box and separated parts were found in this room. Markings follow the recorded board, but box shape, side inscriptions and wood palette remain generic; floor position is approximate.",
       "comparison": "345"
     },
     {

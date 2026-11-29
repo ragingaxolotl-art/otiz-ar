@@ -1,0 +1,78 @@
+[
+  {
+    "id": "tut-345",
+    "name": "Tutankhamun · Carter 345",
+    "period": "New Kingdom · 18th Dynasty",
+    "reversed": false,
+    "material": "ivory",
+    "symbols": {
+      "15": "ankh-was",
+      "26": "three-nefer",
+      "27": "water",
+      "28": "three-ba-birds",
+      "29": "two-people"
+    },
+    "evidence": "Object-specific drawing",
+    "source": "https://www-griffith.ames.ox.ac.uk/gri/carter/345-c345-05.html",
+    "note": "The marked positions follow Carter’s diagram of the board from the Annexe. Square 30 is blank. The drawing is an original simplified redraw; the box geometry is a generic teaching model."
+  },
+  {
+    "id": "early-simple",
+    "name": "Earlier pattern · simple marks",
+    "period": "Old / Middle Kingdom pattern",
+    "reversed": true,
+    "material": "wood",
+    "symbols": {
+      "26": "nefer",
+      "27": "cross",
+      "28": "three-strokes",
+      "29": "two-strokes"
+    },
+    "evidence": "Comparative schematic",
+    "source": "https://journals.sagepub.com/doi/10.1177/0307513319896288",
+    "note": "A comparison of the simple goodness–X–three–two pattern, shown in the reversed orientation common on Middle Kingdom boards. It is not a copy of one named object, and does not claim all early boards faced this way."
+  },
+  {
+    "id": "rosicrucian",
+    "name": "Rosicrucian Museum · RC 1261",
+    "period": "Early 18th Dynasty · proposed dating",
+    "reversed": true,
+    "material": "wood",
+    "symbols": {
+      "26": "nefer",
+      "27": "water",
+      "28": "three-people",
+      "29": "two-people"
+    },
+    "evidence": "Object-specific arrangement",
+    "source": "https://journals.sagepub.com/doi/10.1177/0307513319896288",
+    "note": "A transitional board: water and seated figures appear with the older reversed orientation. Only the four recorded markings are shown; this is a redraw, not a scan."
+  },
+  {
+    "id": "baky",
+    "name": "Baky · Leiden AH 34a",
+    "period": "18th Dynasty · Thutmoside comparison",
+    "reversed": false,
+    "material": "wood",
+    "symbols": {
+      "26": "three-nefer",
+      "27": "water",
+      "28": "three-people",
+      "29": "two-people"
+    },
+    "evidence": "Object-specific arrangement",
+    "source": "https://journals.sagepub.com/doi/10.1177/0307513319896288",
+    "note": "The recorded sequence is three goodness signs, water, three seated men and two seated men, in the standard orientation. Surface colour here is illustrative."
+  },
+  {
+    "id": "blank-30",
+    "name": "Blank · 30-square teaching board",
+    "period": "Modern blank template",
+    "reversed": false,
+    "material": "wood",
+    "symbols": {},
+    "evidence": "Blank teaching template",
+    "source": "https://www-griffith.ames.ox.ac.uk/gri/carter/345-c345-05.html",
+    "note": "A complete three-by-ten grid with no symbols. Use it to compare the marked layouts or start your own teaching design. It is a modern template, not a named ancient board."
+  }
+]
