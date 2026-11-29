@@ -17,6 +17,6 @@
       "evidence": "Individual geometry matters; some Tutankhamun replicas demonstrated returning flight."
     }
   ],
-  "limits": "The supplied AI sticks are not measured replicas of identified specimens. Exact ancient spin rate, launch angle and sound are not established. The practice game uses a straight hunting throw, adjustable elevation, a slow four-second charge and gravity for play.",
+  "limits": "The supplied AI sticks are not measured replicas of identified specimens. Exact ancient spin rate, launch angle and sound are not established. The practice game uses a straight hunting throw, adjustable elevation, the selected 2.25x charge timing (1.92 seconds to full power) and gravity for play.",
   "sound": "Existing floraphonic swing whoosh 6 follows the same spin phase used to rotate the model, with two end-sweep pulses per revolution. User-supplied ceramic-cup shatter by freesound_community (Pixabay) plays on impact. Two user-supplied glass breaks are saved as alternatives. See the audio credits manifest."
 }
