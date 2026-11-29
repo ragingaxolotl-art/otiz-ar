@@ -18,9 +18,10 @@
  function trajectory(shot,count=64,ground=0){const v=shot.velocity,end=(v.y+Math.sqrt(v.y*v.y+2*gravity*Math.max(0,shot.origin.y-ground)))/gravity,points=[];for(let i=0;i<count;i++)points.push(position(shot,end*i/(count-1)));points[points.length-1].y=ground;return{points,end,landing:{...points[points.length-1]}};}
  // Show the flight shape from the side without moving its real landing mark.
  function angledTrajectory(path,angle){const c=Math.cos(angle),s=Math.sin(angle),end=path.landing;return{...path,points:path.points.map(p=>({x:end.x+(p.x-end.x)*c+(p.z-end.z)*s,y:p.y,z:end.z-(p.x-end.x)*s+(p.z-end.z)*c}))};}
+ function rightQuarterAngle(path,{fov=72,aspect=16/9,elevation=0,eye=1.36,forward=releaseForward}={}){const start=path.points[0],span=Math.max(.01,Math.hypot(start.x-path.landing.x,start.z-path.landing.z)),q=.5*Math.tan(fov*Math.PI/360)*aspect,a=q*Math.cos(elevation),b=a+q*(forward*Math.cos(elevation)+(start.y-eye)*Math.sin(elevation))/span;return Math.asin(clamp(b/Math.hypot(1,a),-1,1))-Math.atan(a);}
  function spinRate(power){return Math.PI*2*(2.2+2.6*clamp(power,0,1));}
  function spinPhase(time,power){return spinRate(power)*Math.max(0,time);}
  function movePractice(position,side,forward,yaw,dt){const length=Math.max(1,Math.hypot(side,forward)),step=1.65*clamp(dt,0,.05);return{x:clamp(position.x+(side*Math.cos(yaw)-forward*Math.sin(yaw))*step/length,-4.2,4.2),z:clamp(position.z+(-side*Math.sin(yaw)-forward*Math.cos(yaw))*step/length,-4,2.5)};}
  function shardNodes(root){const parts=[];root.traverse(node=>{if(/-shard-\d{2}$/.test(node.name||''))parts.push(node);});return parts;}
- return{chargeSpeed,chargeDuration,trajectory,angledTrajectory,shardNodes,makeSkid,advanceSkid,chargePower,spinRate,spinPhase,movePractice,gravity,angle,releaseHeight,releaseForward,targets,clamp,velocity,position,landingDistance,segmentBox,firstHit,makeShot,advance};
+ return{chargeSpeed,chargeDuration,trajectory,angledTrajectory,rightQuarterAngle,shardNodes,makeSkid,advanceSkid,chargePower,spinRate,spinPhase,movePractice,gravity,angle,releaseHeight,releaseForward,targets,clamp,velocity,position,landingDistance,segmentBox,firstHit,makeShot,advance};
 });

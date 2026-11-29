@@ -14,6 +14,9 @@ test('the course side view preserves the arc shape and its fixed landing point',
  const path=C.trajectory(C.makeShot({x:0,y:1.45,z:-.65},.5,0,.3)),view=C.angledTrajectory(path,-Math.PI/6);assert.deepEqual(view.points.at(-1),path.landing);assert(Math.abs(view.points[0].x)>.5);
  for(let i=0;i<path.points.length;i++){const a=path.points[i],b=view.points[i];assert.equal(b.y,a.y);assert(Math.abs(Math.hypot(a.x-path.landing.x,a.z-path.landing.z)-Math.hypot(b.x-path.landing.x,b.z-path.landing.z))<1e-9);}
 });
+test('the arc starts at the right quarter as power, view angle and screen width change',()=>{
+ for(const power of[0,.5,1])for(const elevation of[-.3,0,.6])for(const aspect of[1.34,16/9]){const path=C.trajectory(C.makeShot({x:0,y:1.45,z:-.65},power,0,elevation)),fov=72,eye=1.36,angle=C.rightQuarterAngle(path,{fov,aspect,elevation,eye}),view=C.angledTrajectory(path,angle),p=view.points[0],depth=-p.z*Math.cos(elevation)+(p.y-eye)*Math.sin(elevation),ndc=p.x/depth/(Math.tan(fov*Math.PI/360)*aspect);assert(Math.abs(ndc-.5)<1e-8);assert.deepEqual(view.points.at(-1),path.landing);}
+});
 test('WASD strafes relative to the aim and stays within the clear practice area',()=>{
  assert(C.movePractice({x:0,z:0},1,0,0,1/60).x>0);assert(C.movePractice({x:0,z:0},0,1,0,1/60).z<0);assert(C.movePractice({x:0,z:0},1,0,Math.PI/2,1/60).z<0);
  const diagonal=C.movePractice({x:0,z:0},1,1,0,.05);assert(Math.abs(Math.hypot(diagonal.x,diagonal.z)-1.65*.05)<1e-8);assert.equal(C.movePractice({x:4.2,z:-4},1,1,0,.05).x,4.2);
