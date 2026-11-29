@@ -1,0 +1,69 @@
+{
+  "creator": "PixelLab",
+  "method": "Source-guided pixel-art conversion of model renders, followed by PixelLab background removal.",
+  "size": [
+    128,
+    128
+  ],
+  "date": "2026-11-29",
+  "generations": 14,
+  "source": "Teacher-supplied Meshy golden chariot; source-guided render inputs by Field Lab",
+  "files": [
+    {
+      "part": "ai",
+      "job": "69faaa32-bf11-4b46-b87c-256a6343e809",
+      "asset": "83375e62-d1a5-5e35-8603-d132d8c8b6cc",
+      "file": "chariot-ai.png",
+      "url": "https://api.pixellab.ai/mcp/images/69faaa32-bf11-4b46-b87c-256a6343e809/download",
+      "bytes": 7119
+    },
+    {
+      "part": "basket",
+      "job": "ed276103-5d5b-4c77-9110-e0c4c1b1834b",
+      "asset": "b7d9cb5e-c0e6-5a39-9547-2fd14a0195f9",
+      "file": "chariot-basket.png",
+      "url": "https://api.pixellab.ai/mcp/images/ed276103-5d5b-4c77-9110-e0c4c1b1834b/download",
+      "bytes": 10197
+    },
+    {
+      "part": "axle",
+      "job": "ff3be1c6-e9fc-47e0-9d00-d4eab28fbc80",
+      "asset": "47682c60-8320-5962-bd20-1c247717b43d",
+      "file": "chariot-axle.png",
+      "url": "https://api.pixellab.ai/mcp/images/ff3be1c6-e9fc-47e0-9d00-d4eab28fbc80/download",
+      "bytes": 1785
+    },
+    {
+      "part": "left-wheel",
+      "job": "c518b345-ddf8-4891-acd4-4b09016e6358",
+      "asset": "57e22925-e747-55dd-ab73-9a2f9efed0f9",
+      "file": "chariot-left-wheel.png",
+      "url": "https://api.pixellab.ai/mcp/images/c518b345-ddf8-4891-acd4-4b09016e6358/download",
+      "bytes": 6838
+    },
+    {
+      "part": "right-wheel",
+      "job": "489fc16a-c887-459c-9b57-f8f145aeb3e7",
+      "asset": "fb846cfa-ba55-5a9f-8356-09e0c0848836",
+      "file": "chariot-right-wheel.png",
+      "url": "https://api.pixellab.ai/mcp/images/489fc16a-c887-459c-9b57-f8f145aeb3e7/download",
+      "bytes": 8014
+    },
+    {
+      "part": "shaft",
+      "job": "3bb9f5ae-8c09-4c2b-893d-04e21c39e87d",
+      "asset": "f724c9ce-9778-5de2-a19c-a252ae43284c",
+      "file": "chariot-shaft.png",
+      "url": "https://api.pixellab.ai/mcp/images/3bb9f5ae-8c09-4c2b-893d-04e21c39e87d/download",
+      "bytes": 1964
+    },
+    {
+      "part": "yoke",
+      "job": "ac4fb452-c6e6-433a-aa3a-94a2c2fa7836",
+      "asset": "5239e8ad-eee8-5fbf-87b3-e7c41887c3be",
+      "file": "chariot-yoke.png",
+      "url": "https://api.pixellab.ai/mcp/images/ac4fb452-c6e6-433a-aa3a-94a2c2fa7836/download",
+      "bytes": 4177
+    }
+  ]
+}

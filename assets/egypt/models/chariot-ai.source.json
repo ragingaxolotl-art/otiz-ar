@@ -162,5 +162,19 @@
         ]
       ]
     }
-  ]
+  ],
+  "scaleCalibration": {
+    "referenceObject": "Carter 122, decorated chariot",
+    "source": "https://www.griffith.ox.ac.uk/gri/4tutchar.html",
+    "referenceNotebook": "TAA i.3.8.17",
+    "referenceWheelDiameterMetres": 0.92,
+    "sourceWheelDiameter": 0.7220120280981064,
+    "gameMetresPerSourceUnit": 1.27421699943618,
+    "method": "Uniform runtime scale applied consistently to tomb parts, staged parts and assembled chariot; inspection/book views use their existing fitted camera framing.",
+    "limitation": "Wheel-calibrated scale; the supplied AI proportions, pole length, body height, ornament and joints are not an exact archaeological reconstruction."
+  },
+  "bookArtwork": {
+    "creator": "PixelLab",
+    "record": "assets/egypt/chariot-icons/credits.json"
+  }
 }

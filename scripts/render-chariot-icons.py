@@ -1,4 +1,4 @@
-"""Render original chariot mesh/UVs into small inventory illustrations."""
+"""Render source references for PixelLab. Published book icons are PixelLab outputs."""
 from pathlib import Path
 import struct,json,io
 import numpy as np
@@ -19,5 +19,5 @@ for name,entries in [('chariot-ai',allparts)]+[('chariot-'+e[0],[e]) for e in al
  polygons.sort(key=lambda x:x[0])
  for _,tri,col in polygons:draw.polygon([tuple(x) for x in tri],fill=tuple(map(int,col))+(255,))
  im=im.resize((128,128),Image.Resampling.LANCZOS)
- for folder in ['assets/egypt/notebook','paper-inventory/icons']:im.save(R/folder/(name+'.png'))
+ folder=R/'outputs/chariot-icon-references';folder.mkdir(parents=True,exist_ok=True);im.save(folder/(name+'.png'))
 print('Rendered seven source-model inventory illustrations')

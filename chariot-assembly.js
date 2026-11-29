@@ -1,22 +1,23 @@
 /* Collection uses the existing tomb/book flow; these copies assemble in the exterior scene. */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.ChariotAssembly=api;})(typeof window==='object'?window:globalThis,function(){
  'use strict';
+ const scale=.92/0.7220120280981064; // Carter 122: 92 cm wheel diameter (Griffith Institute TAA i.3.8.17).
  const parts=[
-  {id:'chariot-basket',node:'basket',name:'Passenger basket',size:.78,pos:[5.8,-4.2],hint:'The basket is where the driver stands.',stage:[-2.8,.9],turn:0},
-  {id:'chariot-axle',node:'axle',name:'Axle',size:.8,pos:[5.8,-4.8],hint:'The axle runs underneath the basket and carries both wheels.',stage:[-2.8,-.5],turn:0},
-  {id:'chariot-left-wheel',node:'left-wheel',name:'Left wheel',size:.62,pos:[5.45,-3.65],restRotation:[0,0,Math.PI/2],hint:'Slide the left wheel onto one end of the axle.',stage:[-2.7,-2],turn:Math.PI/2},
-  {id:'chariot-right-wheel',node:'right-wheel',name:'Right wheel',size:.62,pos:[5.95,-3.65],restRotation:[0,0,Math.PI/2],hint:'Fit the second wheel to the opposite end of the axle.',stage:[2.7,-2],turn:Math.PI/2},
-  {id:'chariot-shaft',node:'shaft',name:'Shaft',size:.85,pos:[4.9,-4.4],hint:'The long shaft extends forward from the basket.',stage:[2.8,-.5],turn:Math.PI/2},
-  {id:'chariot-yoke',node:'yoke',name:'Harness head',size:.35,pos:[5.05,-4.9],hint:'Fit the small curved head at the front of the shaft.',stage:[2.8,.9],turn:0}
+  {id:'chariot-basket',node:'basket',name:'Passenger basket',size:1.1407008163533268,pos:[5.4,-5.3],hint:'The basket is where the driver stands.',stage:[-2.8,.9],turn:0},
+  {id:'chariot-axle',node:'axle',name:'Axle',size:2.29339610814158,pos:[4.1,-5.9],yaw:1.5707963267948966,hint:'The axle runs underneath the basket and carries both wheels.',stage:[-2.8,-.5],turn:0},
+  {id:'chariot-left-wheel',node:'left-wheel',name:'Left wheel',size:0.92,pos:[4.35,-4.35],restRotation:[0,0,Math.PI/2],hint:'Slide the left wheel onto one end of the axle.',stage:[-2.7,-2],turn:Math.PI/2},
+  {id:'chariot-right-wheel',node:'right-wheel',name:'Right wheel',size:0.9195512158721884,pos:[5.7,-4.05],restRotation:[0,0,Math.PI/2],hint:'Fit the second wheel to the opposite end of the axle.',stage:[2.7,-2],turn:Math.PI/2},
+  {id:'chariot-shaft',node:'shaft',name:'Shaft',size:1.3181418124013446,pos:[5.9,-6.45],hint:'The long shaft extends forward from the basket.',stage:[2.8,-.5],turn:Math.PI/2},
+  {id:'chariot-yoke',node:'yoke',name:'Harness head',size:0.4383044981749168,pos:[5.1,-6.4],hint:'Fit the small curved head at the front of the shaft.',stage:[2.8,.9],turn:0}
  ];
- const record={id:'chariot-ai',name:'Golden chariot',room:'antechamber',credit:'Teacher-supplied Meshy AI; Field Lab part separation',url:'assets/egypt/models/chariot-ai.source.json',license:'User-supplied model record',licenseUrl:'assets/egypt/models/chariot-ai.source.json',note:'Teacher-supplied golden chariot, separated into six collectible teaching parts. Shape, details, joints and assembly order are approximate; no precise ancient catalogue match is asserted.'};
- function definitions(){return parts.map(p=>({...record,...p,name:'Chariot · '+p.name,src:'assets/egypt/models/chariot-ai.glb?v=chariot-parts-1',floor:.6,stand:false,placement:{room:'antechamber',confidence:'Accessible teaching arrangement; not an ancient findspot'},artworkCredit:'Chariot part illustration',note:'Antechamber · '+p.hint+' Collect this part, then fit it at the outdoor chariot workshop. '+record.note}));}
+ const record={id:'chariot-ai',name:'Golden chariot',room:'antechamber',credit:'Teacher-supplied Meshy AI; Field Lab part separation',url:'assets/egypt/models/chariot-ai.source.json',license:'User-supplied model record',licenseUrl:'assets/egypt/models/chariot-ai.source.json',note:'Teacher-supplied golden chariot, separated into six collectible teaching parts. Shape, details, joints and assembly order are approximate; size calibrated to the 92 cm wheels recorded for Carter 122, while the supplied AI design is not identified as an exact copy of that chariot.'};
+ function definitions(){return parts.map(p=>({...record,...p,name:'Chariot · '+p.name,src:'assets/egypt/models/chariot-ai.glb?v=chariot-parts-1',floor:.6,stand:false,placement:{room:'antechamber',confidence:'Accessible teaching arrangement; not an ancient findspot'},artworkCredit:'PixelLab pixel art',note:'Antechamber · '+p.hint+' Collect this part, then fit it at the outdoor chariot workshop. '+record.note}));}
  function nextPart(fitted){return parts.find(p=>!fitted.includes(p.id))||null;}
  function canFit(id,collected,fitted){return nextPart(fitted)?.id===id&&collected.includes(id);}
  function create({T,scene,camera,height,isCollected,onVisit,onFind,onComplete=()=>{},message=()=>{},canAct=()=>true}){
-  const site={x:-11,z:-58},scale=1.6,group=new T.Group(),assembled=new T.Group(),staged=new T.Group(),ghosts=new T.Group();group.name='Outdoor chariot workshop';group.position.set(site.x,height(site.x,site.z)+.06,site.z);scene.add(group);group.add(assembled,staged,ghosts);assembled.position.y=ghosts.position.y=.532074*scale+.04;
+  const site={x:-11,z:-58},group=new T.Group(),assembled=new T.Group(),staged=new T.Group(),ghosts=new T.Group();group.name='Outdoor chariot workshop';group.position.set(site.x,height(site.x,site.z)+.06,site.z);scene.add(group);group.add(assembled,staged,ghosts);assembled.position.y=ghosts.position.y=.532074*scale+.04;
   const fitted=[],models=new Map(),staging=new Map(),outlines=new Map(),labels=new Map(),ray=new T.Raycaster();let ready=false,anim=null,announced=false,lastCollected='';
-  const panel=document.createElement('section');panel.id='chariot-workshop';panel.hidden=true;panel.setAttribute('aria-label','Chariot workshop');panel.innerHTML='<strong>Build the golden chariot</strong><p id="chariot-progress" role="status"></p><p id="chariot-instruction"></p><div id="chariot-parts"></div><button id="chariot-fit">Fit next part</button><button id="chariot-find">Find next part in the tomb</button><button id="chariot-visit">Visit chariot workshop</button><small>Six teaching parts · approximate joints and assembly order</small>';document.getElementById('outside-transport').append(panel);
+  const panel=document.createElement('section');panel.id='chariot-workshop';panel.hidden=true;panel.setAttribute('aria-label','Chariot workshop');panel.innerHTML='<strong>Build the golden chariot</strong><p id="chariot-progress" role="status"></p><p id="chariot-instruction"></p><div id="chariot-parts"></div><button id="chariot-fit">Fit next part</button><button id="chariot-find">Find next part in the tomb</button><button id="chariot-visit">Visit chariot workshop</button><small>92 cm wheels · scale follows Carter 122 · model details approximate</small>';document.getElementById('outside-transport').append(panel);
   const $=id=>panel.querySelector('#chariot-'+id),buttons=new Map();
   for(const p of parts){const b=document.createElement('button');b.textContent=p.name;b.onclick=()=>fit(p.id);$('parts').append(b);buttons.set(p.id,b);}
   function label(text,w=1.8){const c=document.createElement('canvas');c.width=768;c.height=128;const ctx=c.getContext('2d');ctx.fillStyle='#162b27ed';ctx.fillRect(0,0,768,128);ctx.strokeStyle='#d8b363';ctx.lineWidth=5;ctx.strokeRect(3,3,762,122);ctx.fillStyle='#fff1cd';ctx.font='bold 42px system-ui';ctx.textAlign='center';ctx.fillText(text,384,80,730);const sprite=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),depthWrite:false}));sprite.scale.set(w,w/6,1);return sprite;}
@@ -37,5 +38,5 @@
   }
   return{attach,update,target,visit,fit,get fitted(){return fitted.slice();},get group(){return group;}};
  }
- return{parts,record,definitions,nextPart,canFit,create};
+ return{parts,record,scale,definitions,nextPart,canFit,create};
 });

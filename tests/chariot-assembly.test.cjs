@@ -15,5 +15,7 @@ test('all six tomb collectibles refer to separate meshes in the supplied golden 
  assert.match(doc.asset.extras.sourceFile,/Golden_Pharaoh_Chariot/);
  assert.deepEqual(b,fs.readFileSync(new URL('../paper-inventory/models/chariot-ai.glb',`file://${__filename}`)));
  const assets=JSON.parse(fs.readFileSync('paper-inventory/assets.js','utf8').replace(/^window.PAPER_PREVIEW_ASSETS=/,'').trim().replace(/;$/,''));
- for(const part of defs)assert.ok(fs.existsSync('paper-inventory/'+assets.icons[part.id]),part.name+' book artwork');
+ for(const part of defs)assert.ok(fs.existsSync('paper-inventory/'+assets.icons[part.id].split('?')[0]),part.name+' book artwork');
 });
+
+test('physical world scale matches Carter 122 wheel measurement',()=>{const record=JSON.parse(fs.readFileSync('assets/egypt/models/chariot-ai.source.json'));const wheel=record.parts.find(p=>p.node==='left-wheel');const diameter=wheel.bounds[1][1]-wheel.bounds[0][1];assert.ok(Math.abs(diameter*C.scale-.92)<1e-9);assert.ok(Math.abs(C.parts.find(p=>p.node==='left-wheel').size-.92)<1e-9);});

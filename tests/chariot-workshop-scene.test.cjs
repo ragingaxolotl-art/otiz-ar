@@ -13,5 +13,5 @@ test('collected parts animate to original assembled coordinates exactly once',as
  for(const p of C.parts){scene.updateMatrixWorld(true);assert.equal(a.fit(p.id),true);a.update(.5,{outside:true,paused:true});assert.equal(a.fitted.includes(p.id),false);for(let i=0;i<30;i++){scene.updateMatrixWorld(true);a.update(.05,{outside:true});}assert.equal(a.fitted.includes(p.id),true);}
  assert.equal(completed.length,1);assert.equal(completed[0].source.children.length,6);assert.equal(a.fit(C.parts[0].id),false);assert.equal(completed.length,1);
  const assembly=a.group.children[0];scene.updateMatrixWorld(true);
- for(const p of C.parts){const original=source.getObjectByName(p.node),placed=assembly.getObjectByName(p.node);assert.ok(placed);assert.ok(placed.position.distanceTo(original.position.clone().multiplyScalar(1.6))<1e-5,p.name+' original joint');assert.ok(placed.quaternion.angleTo(new T.Quaternion())<1e-6,p.name+' original orientation');assert.ok(original.visible);}
+ for(const p of C.parts){const original=source.getObjectByName(p.node),placed=assembly.getObjectByName(p.node);assert.ok(placed);assert.ok(placed.position.distanceTo(original.position.clone().multiplyScalar(C.scale))<1e-5,p.name+' original joint');assert.ok(placed.quaternion.angleTo(new T.Quaternion())<1e-6,p.name+' original orientation');assert.ok(original.visible);}
 });
