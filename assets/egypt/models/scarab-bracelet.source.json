@@ -1,0 +1,11 @@
+{
+  "title": "Scarab Bracelet  II",
+  "creator": "Marius Ciulei",
+  "source": "https://skfb.ly/pxoON",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "modifications": "Textures reduced to at most 1024 pixels for classroom viewing; geometry and UVs unchanged.",
+  "original_file": "scarab-bracelet-original.zip",
+  "original_sha256": "5348f227584155cbdc30d9b89f562f7929632cd3f2966e254d24ae9718b256da",
+  "file": "scarab-bracelet.glb",
+  "placement": "A scarab bracelet model for comparison. Its identification as a particular ancient artifact, owner and excavation findspot have not been established here."
+}

@@ -1,6 +1,7 @@
 /* Display names use excavation numbers only when the object comparison is established. */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.EgyptCatalog=api;})(typeof window==='object'?window:globalThis,function(){
  const names={
+  'scarab-bracelet':[null,'Scarab bracelet'],
   'silver-trumpet':['175','Silver trumpet'],
   'silver-trumpet-core':['175','Painted wooden trumpet insert'],
   'shabti-nemes-ai':[null,'Royal shabti with nemes headcloth'],

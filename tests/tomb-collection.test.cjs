@@ -64,6 +64,13 @@ test('loose tomb items use the slam, enter the book once, and leave the world',a
  const {T,c,ids,entries,tick,until}=await setup(),item=new T.Mesh(new T.BoxGeometry(),new T.MeshStandardMaterial());let removals=0;
  assert.equal(c.collectArtifact({id:'loose',name:'Loose artifact',room:'treasury'},item,()=>removals++),true);assert.equal(entries.size,0);assert.equal(c.collectArtifact({id:'other'},item),false,'one collection at a time');until(()=>!ids['collection-confirm'].hidden);ids['collection-confirm'].click();until(()=>!c.busy);assert.equal(entries.size,1);assert.equal(entries.get('loose').room,'treasury');assert.equal(item.visible,false);assert.equal(removals,1);assert.equal(c.collectArtifact({id:'loose'},item),false);
 });
+test('nested canopic finds use existing collection-card artwork',async()=>{
+ for(const id of ['canopic-heads','canopic-chest','canopic-wood']){
+  const {T,c,ids}=await setup(),item=new T.Mesh(new T.BoxGeometry(),new T.MeshStandardMaterial());
+  assert.equal(c.collectArtifact({id,name:id},item),true);
+  assert(fs.existsSync(require('node:path').resolve(__dirname,'..',ids['collection-art'].src)),id+' collection card must use an existing illustration');
+ }
+});
 test('an explicit Collect request completes while the inspected object remains held',async()=>{
  const {T,c,entries}=await setup(),item=new T.Mesh(new T.BoxGeometry(),new T.MeshStandardMaterial());let removed=0;
  item.rotation.y=.8;assert.equal(entries.size,0);assert(item.visible,'Inspection and rotation leave the item visible');

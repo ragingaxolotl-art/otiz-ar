@@ -13,6 +13,7 @@
   ],
   "notice": "Objects rest on the room floor or documented burial support without modern exhibit stands. Room associations follow the cited evidence; exact coordinates and unverified model matches remain approximate.",
   "entries": [
+    {"id": "scarab-bracelet", "room": "treasury", "display": {"pos": [-6.5, -8.5], "size": 0.22, "floor": 0, "stand": false}, "note": "Treasury · licensed scarab-bracelet comparison model. Its particular ancient owner, excavation findspot and identification as a Tutankhamun object are unverified. This floor display is an approximate teaching position. Collect it to wear it on the book character’s wrist.", "confidence": "Comparison model; unverified ancient identification and approximate display position", "evidence": ["https://skfb.ly/pxoON"]},
     {"id": "shawabti-nedjem", "room": "treasury", "display": {"pos": [-2.95, -10.2], "size": 0.3, "floor": 0, "stand": false, "yaw": -1.5707963267948966}, "note": "Treasury \u00b7 Shawabti of Nedjem model by The Egypt Centre. A different ancient owner, used as a teaching stand-in for Tutankhamun\u2019s shawabti groups. Shape and inscriptions differ from Tut\u2019s originals; this floor arrangement and display scale are approximate.", "evidence": ["https://www.griffith.ox.ac.uk/gri/4tutshaw.html", "https://sketchfab.com/3d-models/shabti-of-nedjem-w760-f975e1e56d6744cfb5963367b0160253"], "confidence": "Different-owner comparison; approximate teaching placement"},
     {"id": "shawabti-ramose", "room": "treasury", "display": {"pos": [-2.95, -9.9], "size": 0.3, "floor": 0, "stand": false, "yaw": -1.5707963267948966}, "note": "Treasury \u00b7 Shawabti of Ramose model by Fitzwilliam Museum. A different ancient owner, used as a teaching stand-in for Tutankhamun\u2019s shawabti groups. Shape and inscriptions differ from Tut\u2019s originals; this floor arrangement and display scale are approximate.", "evidence": ["https://www.griffith.ox.ac.uk/gri/4tutshaw.html", "https://sketchfab.com/3d-models/shabti-of-ramose-37128a12fc4d4c5e842a872f4085664d"], "confidence": "Different-owner comparison; approximate teaching placement"},
     {"id": "shawabti-psamtik", "room": "treasury", "display": {"pos": [-2.95, -9.6], "size": 0.23, "floor": 0, "stand": false, "yaw": -1.5707963267948966}, "note": "Treasury \u00b7 Shawabti of Psamtik model by The Egypt Centre. A different ancient owner, used as a teaching stand-in for Tutankhamun\u2019s shawabti groups. Shape and inscriptions differ from Tut\u2019s originals; this floor arrangement and display scale are approximate.", "evidence": ["https://www.griffith.ox.ac.uk/gri/4tutshaw.html", "https://sketchfab.com/3d-models/shabti-of-psamtik-hargm3632-932aa55171b04c33ba0e803f555896e4"], "confidence": "Different-owner comparison; approximate teaching placement"},
@@ -378,10 +379,7 @@
       "id": "model-boat-ai",
       "room": "treasury",
       "display": {
-        "pos": [
-          -6.25,
-          -9.7
-        ],
+        "pos": [-6.4, -8.1],
         "size": 0.7,
         "floor": 0,
         "stand": false
