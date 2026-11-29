@@ -1,4 +1,6 @@
 #outside-transport{position:fixed;right:16px;top:220px;width:275px;max-width:calc(100vw - 32px);padding:17px;background:#24291feb;border:1px solid #c2aa7466;color:#f3e5c8;z-index:25;font:14px/1.45 system-ui;box-shadow:0 7px 24px #0004}#outside-transport strong{font:22px Georgia,serif}#outside-transport p{margin:9px 0}#outside-transport button{display:block;width:100%;padding:8px;margin:6px 0;font-size:13px}#outside-transport small{display:block;margin-top:10px;color:#d8c599}.cardboard #outside-transport{display:none}@media(max-width:760px){#outside-transport{top:215px;width:220px;padding:12px;font-size:12px}}
 @media(max-width:500px) and (orientation:portrait){#outside-transport{top:250px}}
 
-#outside-transport{max-height:calc(100dvh - 236px);overflow:auto}@media(max-height:540px) and (min-width:600px){#outside-transport{top:120px;max-height:calc(100dvh - 135px)}}
+#outside-transport{max-height:calc(100dvh - 462px);overflow:auto}@media(max-height:540px) and (min-width:600px){#outside-transport{top:120px;max-height:calc(100dvh - 300px)}}
+
+@media(max-width:600px){#outside-transport{max-height:calc(100dvh - 515px)}}@media(max-width:500px) and (orientation:portrait){#outside-transport{max-height:calc(100dvh - 550px)}}

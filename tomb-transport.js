@@ -11,5 +11,6 @@
  }
  function atClearing(x,z){return Math.abs(x-clearing.x)<=clearing.width/2-5&&Math.abs(z-clearing.z)<=clearing.length/2-5;}
  function canOpen(state){return state.phase==='placed';}
- return{anchor,clearing,toWorld,toExterior,initial,transition,atClearing,canOpen};
+ function panelVisible(state,outside,attached=true){return attached&&(outside||state.phase==='carrying');}
+ return{anchor,clearing,toWorld,toExterior,initial,transition,atClearing,canOpen,panelVisible};
 });
