@@ -2,7 +2,7 @@ const {test}=require('node:test'),assert=require('node:assert/strict'),fs=requir
 const {create,readTiming}=require('../tomb-collection.js');
 // A real Three scene verifies transforms, independent book copies, ray targeting,
 // native mixer progression and removal of just the currently collected layer.
-async function setup({attach=true}={}){
+async function setup({attach=true,openingGate=null}={}){
  const T=await import('./fixtures/three-r170.mjs');
  class Element{constructor(){this.hidden=false;this.disabled=false;this.style={setProperty(){}};this.classList={add(){},remove(){}};this.children=[];}setAttribute(){}append(...v){this.children.push(...v);}click(){return this.onclick?.();}}
  const ids={};global.document={getElementById:id=>ids[id]??=new Element(),createElement:()=>new Element(),body:new Element()};global.localStorage={getItem(){return null;},setItem(){}};
@@ -21,10 +21,16 @@ async function setup({attach=true}={}){
  for(const side of ['Left','Right']){const arm=new T.Group(),hand=new T.Group();arm.name='mixamorig'+side+'ForeArm';hand.name='mixamorig'+side+'Hand';arm.position.set(side==='Left'?-.15:.15,1.2,.4);arm.add(hand);hips.add(arm);const up=new T.Group(),leg=new T.Group(),foot=new T.Group();up.name='mixamorig'+side+'UpLeg';leg.name='mixamorig'+side+'Leg';foot.name='mixamorig'+side+'Foot';up.position.set(side==='Left'?-.1:.1,.9,0);leg.position.set(0,-.4,.05);foot.position.set(0,-.4,-.05);hips.add(up);up.add(leg);leg.add(foot);}
  const loader={async loadAsync(){return{scene:character,animations:[new T.AnimationClip('Step_Forward_and_Push',4,[new T.NumberKeyframeTrack('.position[z]',[0,.8,4],[0,0,1.4])]),new T.AnimationClip('Idle_11',1,[new T.NumberKeyframeTrack('.position[z]',[0,1],[0,0])])]};}};
  let pauses=0,resumes=0;
- const c=create({THREE:T,scene,camera,loader,burialLayers,notebook,pause:()=>pauses++,resume:()=>resumes++});if(attach)c.attach(exhibits);const tick=()=>{scene.updateMatrixWorld(true);c.update(.05,{near:true,enabled:true});};tick();
+ const c=create({THREE:T,scene,camera,loader,burialLayers,notebook,openingGate,pause:()=>pauses++,resume:()=>resumes++});if(attach)c.attach(exhibits);const tick=()=>{scene.updateMatrixWorld(true);c.update(.05,{near:true,enabled:true});};tick();
  const until=(predicate)=>{for(let i=0;i<1500&&!predicate();i++)tick();assert.ok(predicate(),'sequence must reach the requested state');};
  return {T,c,ids,entries,exhibits,mummy,camera,scene,tick,until,get pauses(){return pauses;},get resumes(){return resumes;}};
 }
+test('moving the packed burial assembly is immediate and leaves opening available',async()=>{
+ let moved=false,moves=0;const openingGate={canOpen:()=>moved,canTransport:()=>!moved,transport:()=>{moved=true;moves++;return true;}};
+ const s=await setup({openingGate}),{c,ids,entries}=s;assert.equal(ids['collection-action'].textContent,'Move burial assembly outside');
+ ids['collection-action'].click();assert.equal(moves,1);assert.equal(c.busy,false);assert.equal(c.stage,0);assert.equal(entries.size,0,'Moving a full container does not collect or remove its contents');
+ assert.equal(ids['collection-action'].textContent,'Open Shrine 0');assert.equal(s.pauses,0,'There is no collection-card delay before the transfer');
+});
 test('collecting sticks while burial assets are loading finishes and returns movement control',async()=>{
  const s=await setup({attach:false}),{T,c,ids,entries}=s,item=new T.Mesh(new T.BoxGeometry(),new T.MeshStandardMaterial());let removals=0;
  assert.equal(c.ready,false);
