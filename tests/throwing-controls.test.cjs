@@ -10,12 +10,12 @@ test('looking higher and lower changes distance and the shot follows that same a
  const degrees=v=>v*Math.PI/180,power=.5,flat=C.landingDistance(power,C.releaseHeight,0),low=C.landingDistance(power,C.releaseHeight,degrees(-20)),high=C.landingDistance(power,C.releaseHeight,degrees(35));assert(low<flat);assert(high>flat*1.5);
  for(const elevation of[degrees(-20),0,degrees(35)]){const shot=C.makeShot({x:0,y:C.releaseHeight,z:-C.releaseForward},power,0,elevation);assert(Math.abs(Math.atan2(shot.velocity.y,-shot.velocity.z)-elevation)<1e-10);const path=C.trajectory(shot,64);assert(Math.abs(-path.landing.z-C.landingDistance(power,C.releaseHeight,elevation))<1e-9);}
 });
-test('the course side view preserves the arc shape and its fixed landing point',()=>{
- const path=C.trajectory(C.makeShot({x:0,y:1.45,z:-.65},.5,0,.3)),view=C.angledTrajectory(path,-Math.PI/6);assert.deepEqual(view.points.at(-1),path.landing);assert(Math.abs(view.points[0].x)>.5);
- for(let i=0;i<path.points.length;i++){const a=path.points[i],b=view.points[i];assert.equal(b.y,a.y);assert(Math.abs(Math.hypot(a.x-path.landing.x,a.z-path.landing.z)-Math.hypot(b.x-path.landing.x,b.z-path.landing.z))<1e-9);}
+test('the real release point stays at the right quarter of the view',()=>{
+ for(const fov of[60,72,78,90])for(const aspect of[.6,1.34,16/9]){const p=C.releasePoint(fov,aspect),half=Math.tan(fov*Math.PI/360);assert(Math.abs(p.x/-p.z/(half*aspect)-.5)<1e-10);assert(Math.abs(p.y/-p.z/half+.25)<1e-10);assert(p.z<0);}
 });
-test('the arc starts at the right quarter as power, view angle and screen width change',()=>{
- for(const power of[0,.5,1])for(const elevation of[-.3,0,.6])for(const aspect of[1.34,16/9]){const path=C.trajectory(C.makeShot({x:0,y:1.45,z:-.65},power,0,elevation)),fov=72,eye=1.36,angle=C.rightQuarterAngle(path,{fov,aspect,elevation,eye}),view=C.angledTrajectory(path,angle),p=view.points[0],depth=-p.z*Math.cos(elevation)+(p.y-eye)*Math.sin(elevation),ndc=p.x/depth/(Math.tan(fov*Math.PI/360)*aspect);assert(Math.abs(ndc-.5)<1e-8);assert.deepEqual(view.points.at(-1),path.landing);}
+test('the preview and real throw converge toward the same point in the camera vision',()=>{
+ const point=C.releasePoint(72,16/9),eye={x:0,y:1.36,z:0},origin={x:point.x,y:eye.y+point.y,z:point.z},look=angle=>({x:0,y:Math.sin(angle),z:-Math.cos(angle)}),flat=C.trajectory(C.shotFromView(origin,eye,look(0),1)),up=C.trajectory(C.shotFromView(origin,eye,look(.4),1));assert(up.landing.z<flat.landing.z-10);
+ for(const angle of[-.2,0,.4]){const view=look(angle),shot=C.shotFromView(origin,eye,view,.7),v=shot.velocity,t=(eye.z+view.z*20-origin.z)/v.z;assert(Math.abs(origin.x+v.x*t-(eye.x+view.x*20))<1e-9);assert(Math.abs(origin.y+v.y*t-(eye.y+view.y*20))<1e-9);assert.deepEqual(C.trajectory(shot).points[0],origin);}
 });
 test('WASD strafes relative to the aim and stays within the clear practice area',()=>{
  assert(C.movePractice({x:0,z:0},1,0,0,1/60).x>0);assert(C.movePractice({x:0,z:0},0,1,0,1/60).z<0);assert(C.movePractice({x:0,z:0},1,0,Math.PI/2,1/60).z<0);
