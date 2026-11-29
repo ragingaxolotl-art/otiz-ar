@@ -26,7 +26,7 @@
   'middle-coffin-ai':['254','Middle coffin'],
   'inner-coffin-ai':['255','Innermost gold coffin'],
   'coffin-replica':[null,'Anthropoid coffin'],
-  'funerary-bed':[null,'Funerary couch'],
+  'funerary-bed':[null,'Funerary bed · study reconstruction'],
   'throwing-sticks-ai':[null,'Decorated throwing sticks'],
   'sandals-ai':[null,'Sandals'],
   'crook-staff-ai':[null,'Crook and flail'],
