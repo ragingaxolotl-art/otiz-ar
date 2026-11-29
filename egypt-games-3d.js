@@ -1,3 +1,4 @@
+import {createSenetStick} from './senet-sticks.mjs';
 // Reuses Fisherowski's CC BY 4.0 Senet box and pawn geometry; attribution is beside the canvas.
 export async function createSenetView(host, onMove, status, onThrow) {
   const T = window.AFRAME?.THREE;
@@ -35,11 +36,8 @@ export async function createSenetView(host, onMove, status, onThrow) {
   const pieces=new T.Group();scene.add(pieces);
   // Six flat throwing sticks, with one red face and one plain wooden face.
   const sticks=[];
-  const wood=new T.MeshStandardMaterial({color:0xc99a57,roughness:.85});
-  const painted=new T.MeshStandardMaterial({color:0xa84328,roughness:.7});
   for(let i=0;i<6;i++) {
-    const stick=new T.Mesh(new T.BoxGeometry(.115,.045,.65),[wood,wood,painted,wood,wood,wood]);
-    stick.position.set(-1.1+i*.38,.03,1.85);stick.rotation.y=(i%2?1:-1)*.12;scene.add(stick);sticks.push(stick);
+    const stick=createSenetStick(T);stick.position.set(-1.1+i*.38,.03,1.85);stick.rotation.y=(i%2?1:-1)*.12;scene.add(stick);sticks.push(stick);
   }
   const colors=[0x337954,0x367bb1];
   const materials=colors.map(color=>new T.MeshStandardMaterial({color,roughness:.45,metalness:.15}));
@@ -89,7 +87,7 @@ export async function createSenetView(host, onMove, status, onThrow) {
   });
   function release(e){
     const click=start&&!start.dragged&&pointers.size===1&&e.type!=='pointercancel';pointers.delete(e.pointerId);lastPinch=null;
-    if(click&&current){const rect=renderer.domElement.getBoundingClientRect(),ray=new T.Raycaster();ray.setFromCamera(new T.Vector2((e.clientX-rect.left)/rect.width*2-1,-(e.clientY-rect.top)/rect.height*2+1),camera);const hit=ray.intersectObjects(targets)[0];if(hit)onMove(hit.object.userData.pieceId);else if(ray.intersectObjects(sticks).length)onThrow?.();}
+    if(click&&current){const rect=renderer.domElement.getBoundingClientRect(),ray=new T.Raycaster();ray.setFromCamera(new T.Vector2((e.clientX-rect.left)/rect.width*2-1,-(e.clientY-rect.top)/rect.height*2+1),camera);const hit=ray.intersectObjects(targets)[0];if(hit)onMove(hit.object.userData.pieceId);else if(ray.intersectObjects(sticks,true).length)onThrow?.();}
     if(!pointers.size)start=null;
   }
   host.addEventListener('pointerup',release);host.addEventListener('pointercancel',release);

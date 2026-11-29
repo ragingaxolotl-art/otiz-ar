@@ -10,6 +10,20 @@
     else if(forward>=.55&&!down){down=true;boost=time-lastTap>=0&&time-lastTap<=300;lastTap=boost?-Infinity:time;}
     return{down,lastTap,boost,multiplier:boost?2:1};
   }
+  function locomotionSpeed({outside=false,running=false,precision=false,crouched=false}={}){
+    if(precision)return .4;
+    return running&&!crouched?(outside?4.8:3.2):(outside?2.2:.95);
+  }
+  // The supplied Adventurer's run has two footfalls in its 0.6333-second loop.
+  function runningGait(speed){const rate=Math.max(.85,Math.min(1.25,speed/3.2)),cadence=2/.633333*rate;return{rate,cadence,stride:Math.max(.05,speed/cadence)};}
+  function locomotionStep(previous,dt,{distance=0,running=false,grounded=true,crouched=false,enabled=true,immersive=false,reducedMotion=false,holding=false}={}){
+    const step=Math.max(0,Math.min(.05,dt)),speed=step>0&&Number.isFinite(distance)&&distance>=0&&distance<.5?distance/step:0;
+    const active=enabled&&running&&grounded&&!crouched&&!holding&&speed>.08,gait=runningGait(speed),effects=enabled&&!immersive&&!reducedMotion&&!holding;
+    const blend=effects?((previous?.blend||0)+((active?1:0)-(previous?.blend||0))*(1-Math.exp(-14*step))):0;
+    const phase=((previous?.phase||0)+(active?distance/gait.stride*Math.PI*2:0))%(Math.PI*4);
+    return{speed,running:active,blend,phase,playbackRate:active?gait.rate:Math.max(.55,Math.min(1.7,speed/.95)),stride:active?gait.stride:.62,
+      x:Math.sin(phase*.5)*.009*blend,y:Math.sin(phase)*.026*blend,roll:Math.sin(phase*.5)*.004*blend,fov:5*blend};
+  }
   // Space distinguishes a crouch hold from a jump tap; release never jumps after a hold.
   function spaceGesture(state,event,time,crouched,holdMs=280){
     if(event==='cancel')return{state:null,action:null};
@@ -40,5 +54,5 @@
     if(velocity<=0&&Number.isFinite(support)&&feet>=support-.07&&next<=support)return{feet:support,velocity:0,grounded:true,origin:support,height:0};
     return{feet:next,velocity,grounded:false,origin,height:Math.max(0,next-origin)};
   }
-  return{deadzone,input,movement,rising,forwardSprint,spaceGesture,viewerSettings,viewerSample,wheelPixels,viewerWheel,mouseWalk,mouseRotationAllowed,mouseTap,mouseReleaseAction,inspectionClearance,inspectionDistance,walkableStep,jumpStep,verticalStep};
+  return{deadzone,input,movement,rising,forwardSprint,locomotionSpeed,runningGait,locomotionStep,spaceGesture,viewerSettings,viewerSample,wheelPixels,viewerWheel,mouseWalk,mouseRotationAllowed,mouseTap,mouseReleaseAction,inspectionClearance,inspectionDistance,walkableStep,jumpStep,verticalStep};
 });

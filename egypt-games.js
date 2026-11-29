@@ -1,9 +1,11 @@
+import {createSenetAudio} from './senet-audio.mjs';
 import {createGame, throwSticks, legalPieces, movePiece, player, square} from './egypt-games-engine.mjs';
 import {createSenetView} from './egypt-games-3d.js';
 const root = document.getElementById('egypt-games');
 if (root) {
   const returnButton=document.querySelector('[data-return-tomb]');
   if(returnButton&&window.parent!==window){document.body.classList.add('embedded-game');returnButton.hidden=false;returnButton.onclick=()=>window.parent.postMessage({type:'field-lab-senet-close'},location.origin);}
+  const effects=createSenetAudio(root.querySelector('.game-controls'));
   let game = createGame();
   let threeView, throwing=false;
   const board = root.querySelector('[data-board]');
@@ -26,7 +28,7 @@ if (root) {
     button.textContent = piece.lion ? 'L' : String(Number(piece.id.split('-')[1]) + 1);
     button.setAttribute('aria-label', `${player(piece.owner)} ${piece.lion ? 'lion' : 'piece ' + button.textContent}${game.kind === 'mehen' && piece.pos >= 36 ? ', returning' : ''}${legal ? ', move' : ''}`);
     button.disabled = !legal;
-    button.onclick = () => { movePiece(game, piece.id); render(); rollButton.focus({preventScroll:true}); };
+    button.onclick = () => { performMove(piece.id); render(); rollButton.focus({preventScroll:true}); };
     return button;
   }
   function render() {
@@ -72,6 +74,7 @@ if (root) {
     root.querySelector('[data-camera]').hidden = game.kind !== 'senet';
     threeView?.sync(game,legal);
   }
+  function performMove(id){const piece=game.pieces.find(p=>p.id===id);if(!piece)return;const landing=piece.pos+game.roll,capture=game.kind==='senet'&&game.pieces.some(p=>p.owner!==piece.owner&&!p.done&&p.pos===landing&&landing>15);if(!movePiece(game,id))return;effects.cue('step');if(game.winner!==null)effects.cue('win');else if(game.kind==='senet'){if(landing===27){effects.cue('water');setTimeout(()=>effects.cue('rebirth'),650);}else if(landing===26)effects.cue('bonus');else if(piece.done)effects.cue('home');else if(capture)effects.cue('capture');}}
   function renderGuide(legal) {
     const heading=root.querySelector('[data-guide-title]'),hint=root.querySelector('[data-guide-hint]'),choices=root.querySelector('[data-move-choices]');
     if(!heading)return;
@@ -88,18 +91,18 @@ if (root) {
       let target=game.kind==='senet'?p.pos+game.roll:p.pos===0?1:p.pos<36?Math.min(36,p.pos+game.roll):Math.min(71,p.pos+game.roll);
       let where=game.kind==='senet'?(target>30?'home':target===27?'15 (Water sends you back)':`square ${target}`):`segment ${target<=36?target:72-target}`;
       b.textContent=`${p.lion?'Lion':'Piece '+(Number(p.id.split('-')[1])+1)}: ${where}`;
-      b.className=`move-choice team-${p.owner}`;b.onclick=()=>{movePiece(game,p.id);render();rollButton.focus({preventScroll:true});};choices.append(b);
+      b.className=`move-choice team-${p.owner}`;b.onclick=()=>{performMove(p.id);render();rollButton.focus({preventScroll:true});};choices.append(b);
     }
   }
   rollButton.onclick = async () => {
     if(throwing||rollButton.disabled)return;
     const bits=Array.from({length:6},()=>crypto.getRandomValues(new Uint8Array(1))[0]<128);
-    throwing=true;render();
+    const openingThrow=game.opening.length<2;effects.cue('toss');throwing=true;render();
     if(threeView&&game.kind==='senet')await threeView.toss(bits);
-    throwing=false;
+    effects.cue('land');throwing=false;
     root.querySelector('[data-sticks]').textContent=bits.filter(Boolean).length+' red sides = '+bits.filter(Boolean).length+' steps';
     root.querySelectorAll('[data-stick-face]').forEach((el,i)=>{el.classList.toggle('red-face',bits[i]);el.setAttribute('aria-label',`Stick ${i+1}: ${bits[i]?'red':'plain'} side`);});
-    throwSticks(game,bits); render();
+    throwSticks(game,bits);if(!openingThrow&&game.roll===null)effects.cue('pass');render();
     const movable=root.querySelector('.move-choice');
     if(movable) movable.focus({preventScroll:true});
   };
@@ -107,6 +110,6 @@ if (root) {
   select.onchange=()=>{root.querySelector('[data-new-game]').click();const accessible=root.querySelector('[data-accessible-board]');if(accessible)accessible.open=game.kind==='mehen';};
   render();
   root.querySelector('[data-camera]').onclick=()=>threeView?.reset();
-  createSenetView(root.querySelector('[data-three]'),id=>{movePiece(game,id);render();},root.querySelector('[data-three-status]'),()=>rollButton.click())
+  createSenetView(root.querySelector('[data-three]'),id=>{performMove(id);render();},root.querySelector('[data-three-status]'),()=>rollButton.click())
     .then(view=>{threeView=view;render();}).catch(()=>{root.querySelector('[data-three-status]').textContent='The 3D view could not load. You can still play using the accessible board below.';root.querySelector('[data-camera]').disabled=true;});
 }

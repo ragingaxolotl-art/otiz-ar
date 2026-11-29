@@ -1,0 +1,96 @@
+{
+  "references": {
+    "met": "https://www.metmuseum.org/perspectives/ancient-egypt-board-games",
+    "study": "https://journals.sagepub.com/doi/10.1177/0307513319896288",
+    "ucl": "https://collections.ucl.ac.uk/Details/collect/3178",
+    "sticks": "https://www.metmuseum.org/art/collection/search/544500",
+    "bulletin": "https://resources.metmuseum.org/resources/metpublications/pdf/Egyptian_Art_The_Metropolitan_Museum_of_Art_Bulletin_v_41_no_3_Winter_1983_1984.pdf",
+    "ees": "https://www.ees.ac.uk/resource/games-in-ancient-egypt.html"
+  },
+  "symbols": [
+    {
+      "name": "Nefer / nfr",
+      "square": "26",
+      "description": "Goodness sign",
+      "source": "met"
+    },
+    {
+      "name": "Three nefer signs / nfrw",
+      "square": "26",
+      "description": "Repeated goodness signs",
+      "source": "met"
+    },
+    {
+      "name": "Water / mw",
+      "square": "27",
+      "description": "Water hieroglyphs",
+      "source": "met"
+    },
+    {
+      "name": "X-shaped mark",
+      "square": "27",
+      "description": "An alternative to water imagery",
+      "source": "study"
+    },
+    {
+      "name": "Single water-line sign / n",
+      "square": "27",
+      "description": "Another water-related form",
+      "source": "study"
+    },
+    {
+      "name": "Hapy",
+      "square": "27",
+      "description": "Nile-god imagery",
+      "source": "study"
+    },
+    {
+      "name": "Hippopotamuses",
+      "square": "27",
+      "description": "An aquatic scene",
+      "source": "study"
+    },
+    {
+      "name": "Three strokes",
+      "square": "28",
+      "description": "A simple three",
+      "source": "study"
+    },
+    {
+      "name": "Three seated people",
+      "square": "28",
+      "description": "Three represented as figures",
+      "source": "study"
+    },
+    {
+      "name": "Three gods",
+      "square": "28",
+      "description": "A divine three",
+      "source": "study"
+    },
+    {
+      "name": "Three ba birds",
+      "square": "28",
+      "description": "Human-headed soul birds",
+      "source": "study"
+    },
+    {
+      "name": "Two strokes",
+      "square": "29",
+      "description": "A simple two",
+      "source": "study"
+    },
+    {
+      "name": "Two people or gods",
+      "square": "29",
+      "description": "Two represented as figures",
+      "source": "study"
+    },
+    {
+      "name": "Late divine / protective groups",
+      "square": "26\u201330",
+      "description": "UC2317 records s3, mw, ntrw, ntry, Hr",
+      "source": "ucl"
+    }
+  ]
+}

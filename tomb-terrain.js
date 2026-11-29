@@ -19,10 +19,10 @@
   }
   const groundMaterial=strataMaterial(),rockMaterial=strataMaterial(0xe8dcc3);
   function colorGeometry(geometry,amount=.04){const a=geometry.attributes.position,colors=[];for(let i=0;i<a.count;i++){const v=.93+C.noise(a.getX(i),a.getZ(i))*amount;colors.push(v,v*.985,v*.965);}geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));}
-  const xs=[],zs=[];for(let x=-160;x<=160;x+=2)xs.push(x);for(let z=-170;z<=160;z+=2)zs.push(z);xs.push(-1.5,1.5);zs.push(-5.85,3.45);xs.sort((a,b)=>a-b);zs.sort((a,b)=>a-b);
+  const terrainCut=entranceFeatures?C.defaultCut:C.integratedCut,{xs,zs}=C.groundGrid(terrainCut);
   const positions=[],uvs=[],indices=[];for(const z of zs)for(const x of xs){positions.push(x,C.groundHeight(x,z),z);uvs.push(x*.64,z*.64);}
   const width=xs.length;for(let j=0;j<zs.length-1;j++)for(let i=0;i<xs.length-1;i++){
-   const x=(xs[i]+xs[i+1])/2,z=(zs[j]+zs[j+1])/2;if(Math.abs(x)<1.5&&z> -5.85&&z<3.45)continue;
+   const x=(xs[i]+xs[i+1])/2,z=(zs[j]+zs[j+1])/2;if(C.inCut(x,z,terrainCut))continue;
    const a=j*width+i,b=a+1,c=a+width,d=c+1;indices.push(a,c,b,b,c,d);
   }
   const geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3));geometry.setAttribute('uv',new T.Float32BufferAttribute(uvs,2));geometry.setIndex(indices);geometry.computeVertexNormals();colorGeometry(geometry);
@@ -96,7 +96,7 @@
   scene.fog=new T.FogExp2(0xd8cbb0,.0021);
   scene.add(new T.HemisphereLight(0xe8f0ef,0xb3a07e,1.65));
   const sun=new T.DirectionalLight(0xfff0cf,2.7);sun.position.set(-65,110,55);sun.target.position.set(0,0,20);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-85;sun.shadow.camera.right=85;sun.shadow.camera.top=95;sun.shadow.camera.bottom=-80;sun.shadow.camera.near=1;sun.shadow.camera.far=260;sun.shadow.bias=-.00012;sun.shadow.normalBias=.06;scene.add(sun,sun.target);
-  return{terrain,colliders,features,floorAt:C.floorAt,groundHeight:C.groundHeight,site:C.site,textures:{limestone,gravel}};
+  return{terrain,colliders,features,floorAt:C.floorAt,groundHeight:C.groundHeight,surfaceHeight:(x,z)=>C.terrainHeight(x,z,terrainCut),terrainCut,site:C.site,textures:{limestone,gravel}};
  }
  root.ExteriorWorld={create};
 })(window);

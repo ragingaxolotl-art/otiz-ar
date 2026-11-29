@@ -1,0 +1,115 @@
+{
+  "flow": "https://elevenlabs.io/app/flows/y0YodXLFj1kXBDPIEt8X",
+  "cues": [
+    {
+      "key": "toss",
+      "duration": 1,
+      "prompt": "A close dry handful of six small hard ivory gaming sticks being shaken briefly then released, a light airy flick and crisp little clatter. One compact game action. No voices, music, ambience or heavy impacts.",
+      "generation_id": "bXBMLF3vxcySgiGY8fAR",
+      "file": "toss.mp3",
+      "provider": "ElevenLabs",
+      "model": "eleven_text_to_sound_v2",
+      "sha256": "a8ce39bfdc7e8c112d26386e75a7f62a4b98ed2a55027cb1fe79a5abee357a51"
+    },
+    {
+      "key": "land",
+      "duration": 0.7,
+      "prompt": "Six small ivory casting sticks settle onto a wooden tabletop in a quick irregular series of delicate hard clicks, then silence. Dry close recording, one compact action, no voices or music.",
+      "generation_id": "2G8bvbTFcOBbZ5bQv4wa",
+      "file": "land.mp3",
+      "provider": "ElevenLabs",
+      "model": "eleven_text_to_sound_v2",
+      "sha256": "b0edafcefd873e45a3e864266e50c4d2cfefdb95e6a5125506d090e26b503a58"
+    },
+    {
+      "key": "select",
+      "duration": 0.5,
+      "prompt": "One small ivory game pawn gently picked up from a wooden board: a tiny bright dry tick and brief soft contact rustle. Delicate nonverbal game selection feedback, no music or voice.",
+      "generation_id": "13xWKmR1j0S0b3ugLrDM",
+      "file": "select.mp3",
+      "provider": "ElevenLabs",
+      "model": "eleven_text_to_sound_v2",
+      "sha256": "86ee5b6571a093792feba3a42958214486e4c6863efebab6e71754cbe59efbc5"
+    },
+    {
+      "key": "step",
+      "duration": 0.5,
+      "prompt": "One small hard ivory board game piece set down on old polished wood. A single clean soft tactile clack, very short decay, close and dry, no music or voice.",
+      "generation_id": "cIwi9At5HY71GJqgTr8x",
+      "file": "step.mp3",
+      "provider": "ElevenLabs",
+      "model": "eleven_text_to_sound_v2",
+      "sha256": "1121906543caad31d2c36cc312962a03f8e75d0414e194cb1271ff480e4e964d"
+    },
+    {
+      "key": "capture",
+      "duration": 0.8,
+      "prompt": "Two small hard board game pieces exchange places on a wooden board: a quick contrasting double clack and a soft sliding scrape. Dry close gentle game feedback, no voices or music.",
+      "generation_id": "csmXlDBosJYWQFNQPCjE",
+      "file": "capture.mp3",
+      "provider": "ElevenLabs",
+      "model": "eleven_text_to_sound_v2",
+      "sha256": "8735eb4a102b895afbc151de23e40673761b5f544e8dd82ddf532021a434d768"
+    },
+    {
+      "key": "water",
+      "duration": 1.1,
+      "prompt": "One tiny game piece falls into a small pool: a light plip, a brief small splash and two delicate bubbles. Gentle playful water hazard feedback, close recording, no voices or music.",
+      "generation_id": "skLK5iKAym02KzS6bVXk",
+      "file": "water.mp3",
+      "provider": "ElevenLabs",
+      "model": "eleven_text_to_sound_v2",
+      "sha256": "6c55b1fe0e0892e7056a3c9a58f043d69a99e4b3fc452740f7b0c3b7a2683d4d"
+    },
+    {
+      "key": "rebirth",
+      "duration": 1.3,
+      "prompt": "A gentle short airy upward shimmer resolves into a warm delicate glass bell, suggesting a game piece returning safely to its starting place. One compact friendly magical sound effect. No melody, background music or voice.",
+      "generation_id": "iImonOHimw9aXMxerrwC",
+      "file": "rebirth.mp3",
+      "provider": "ElevenLabs",
+      "model": "eleven_text_to_sound_v2",
+      "sha256": "3b2bfe17b15ecc49c6260d86e152ad5323a941c0e63c7bce62b6b1ab71498ba1"
+    },
+    {
+      "key": "bonus",
+      "duration": 1,
+      "prompt": "A bright gentle pair of tiny resonant chimes, a quick upward sparkling flourish for a bonus turn in a calm educational board game. Short nonverbal reward sound, no background music or voices.",
+      "generation_id": "bvyW86wIo5pYrDmt1YZ1",
+      "file": "bonus.mp3",
+      "provider": "ElevenLabs",
+      "model": "eleven_text_to_sound_v2",
+      "sha256": "50e76567f65cfd7fa4b1283676d9fd74d7a6849e97714a9cbb3cfe8855808794"
+    },
+    {
+      "key": "home",
+      "duration": 1.2,
+      "prompt": "A small polished stone slides into a resting socket with a warm soft click followed by one clear delicate bell overtone. Calm satisfying board game piece reaching home. No voices or background music.",
+      "generation_id": "fXqt3m2K3z6Hu4qXfvJK",
+      "file": "home.mp3",
+      "provider": "ElevenLabs",
+      "model": "eleven_text_to_sound_v2",
+      "sha256": "c23d173845fb9f3548fa6c62a1c95514491dee586a51487ea5d6abd2f3760b6e"
+    },
+    {
+      "key": "win",
+      "duration": 2.2,
+      "prompt": "A short friendly victory sound for an Egyptian themed educational board game: three light ascending bell strikes ending in a warm tiny gong shimmer. Celebratory but restrained, clean isolated sound effect, no voices, no ongoing music.",
+      "generation_id": "EkXi8wiPkbfeD3nRALlf",
+      "file": "win.mp3",
+      "provider": "ElevenLabs",
+      "model": "eleven_text_to_sound_v2",
+      "sha256": "fc4a04bc0ab957b6ecc4705f68a84fdadd5410ddf8fd36deae9c679ddf14f896"
+    },
+    {
+      "key": "pass",
+      "duration": 0.6,
+      "prompt": "A quiet low wooden double tap with a soft hollow ending, gentle nonverbal feedback for a skipped board game turn. Friendly and unobtrusive, no harsh error buzzer, no voice or music.",
+      "generation_id": "JK6zCyY6wFCRG1b3LdxM",
+      "file": "pass.mp3",
+      "provider": "ElevenLabs",
+      "model": "eleven_text_to_sound_v2",
+      "sha256": "112d999875b66bdaff1ef52e1203455979444bc4900e9978b74a0cdb13fcdb42"
+    }
+  ]
+}

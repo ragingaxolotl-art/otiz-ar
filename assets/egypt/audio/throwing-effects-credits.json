@@ -1,0 +1,23 @@
+{
+  "provider": "ElevenLabs",
+  "model": "eleven_text_to_sound_v2",
+  "flow": "https://elevenlabs.io/app/flows/y0YodXLFj1kXBDPIEt8X",
+  "effects": [
+    {
+      "key": "pot-shatter",
+      "id": "ZnzmceV3AAmVHawYhOJ2",
+      "prompt": "A single hollow earthenware clay pottery vase shatters on a stone floor: sharp dry ceramic CRACK, brittle terracotta fragments burst and scatter, several hard shards tinkle and scrape to a stop. Realistic close game Foley, no glass, no explosion, no music, no voices.",
+      "duration": 2,
+      "sha256": "edf91a9d551fc3c9ed3b0d7dd69b4f8fbba030b41952fc5b60dfc4a4f2a90694",
+      "file": "pot-shatter.mp3"
+    },
+    {
+      "key": "stick-clatter",
+      "id": "96zLun3iSLsrrikhQ4eP",
+      "prompt": "A hardwood throwing stick strikes a gritty stone floor, bounces twice with a short dry wooden clack clack clatter, then slides and scrapes a short distance to rest. Realistic natural close Foley, no metallic sound, no music, no voices.",
+      "duration": 1.2,
+      "sha256": "adc642389e911a9fe8015d0c42d42317b415e4acb8a399d6733d3bbd237113f8",
+      "file": "stick-clatter.mp3"
+    }
+  ]
+}
