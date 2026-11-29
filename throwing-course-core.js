@@ -12,7 +12,7 @@
    next.x=Math.max(origin.x+bounds.minX,Math.min(origin.x+bounds.maxX,next.x));next.z=Math.max(origin.z+bounds.minZ,Math.min(origin.z+bounds.maxZ,next.z));
    const support=supportAt(next.x,next.z,next.feet+.04);let vertical=C.verticalStep({...state,feet:next.feet},dt,support);
    if(vertical.feet>next.feet&&!world.clear(next.x,next.z,vertical.feet,state.height,.24))vertical={...vertical,feet:next.feet,velocity:0};
-   if(vertical.feet<origin.y-1.25)return{...reset(),notice:'Back at the start. Run and press J to clear the gap.'};
+   if(vertical.feet<origin.y-1.25)return{...reset(),notice:'Back at the start. Run and press Space to clear the gap.'};
    const distance=Math.hypot(next.x-old.x,next.z-old.z),motion=C.locomotionStep(state.motion,dt,{distance,running,grounded:vertical.grounded,crouched:state.crouched,reducedMotion:state.reducedMotion});
    return{...state,x:next.x-origin.x,z:next.z-origin.z,feet:vertical.feet-origin.y,velocity:vertical.velocity,grounded:vertical.grounded,running:motion.running,motion,notice:null};
   }

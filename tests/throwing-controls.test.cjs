@@ -1,7 +1,11 @@
 const test=require('node:test'),assert=require('node:assert/strict'),C=require('../pot-game-core.js'),{spinEnvelope,spinSampleOffset}=require('../tomb-audio.js');
-test('the normal charge uses the chosen 2.25x timing with precise short throws',()=>{
- assert.equal(C.chargeSpeed,2.25);assert(Math.abs(C.chargeDuration-1.92)<1e-12);assert.equal(C.chargePower(0),0);assert.equal(C.chargePower(.05),0);assert(C.chargePower(.1)<.001);assert(C.chargePower(.5)>.05&&C.chargePower(.5)<.06);assert(C.chargePower(1)>.25&&C.chargePower(1)<.27);assert(C.chargePower(1.5)>.59&&C.chargePower(1.5)<.61);assert.equal(C.chargePower(1.92),1);assert.equal(C.chargePower(100),1);
- assert(C.landingDistance(0)<3.1);assert(C.landingDistance(1,C.releaseHeight,18*Math.PI/180)>27);
+test('charge speed is adjustable from 0.25x through 10x without losing short throws',()=>{
+ assert.equal(C.chargeSpeed,4.5);assert(Math.abs(C.chargeDuration-.96)<1e-12);
+ for(let rate=.25;rate<=10;rate+=.25){assert.equal(C.chargeRate(rate),rate);assert.equal(C.chargePower(0,rate),0);assert(C.chargePower(4.32/rate,rate)>.999999999);assert(C.chargePower(2.16/rate,rate)>.23&&C.chargePower(2.16/rate,rate)<.24);assert.equal(C.chargePower(100,rate),1);}
+ for(const value of [null,'',NaN,Infinity,'invalid'])assert.equal(C.chargeRate(value),4.5);
+ assert.equal(C.chargeRate(-1),.25);assert.equal(C.chargeRate(11),10);assert.equal(C.chargeRate(3.26),3.25);
+ assert.equal(C.chargePower(.05,2.25),0);assert(C.chargePower(.5,2.25)>.05&&C.chargePower(.5,2.25)<.06);
+ assert(C.chargePower(.3,10)>C.chargePower(.3,4.5));assert(C.landingDistance(0)<3.1);assert(C.landingDistance(1,C.releaseHeight,18*Math.PI/180)>27);
 });
 test('the aiming arc keeps its ballistic shape and shares the landing circle endpoint',()=>{
  for(const yaw of[-1.05,0,.7])for(const power of[0,.3,1]){const shot=C.makeShot({x:1,y:1.45,z:-2},power,yaw),path=C.trajectory(shot,64,.005);assert.equal(path.points.length,64);assert.deepEqual(path.points[0],shot.origin);assert.deepEqual(path.points.at(-1),path.landing);assert.equal(path.landing.y,.005);for(let i=1;i<63;i++){const actual=C.position(shot,path.end*i/63);assert.deepEqual(path.points[i],actual);}assert(Math.abs((path.landing.x-shot.origin.x)*Math.cos(yaw)-(path.landing.z-shot.origin.z)*Math.sin(yaw))<1e-9);}
