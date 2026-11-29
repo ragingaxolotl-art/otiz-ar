@@ -10,6 +10,10 @@ test('looking higher and lower changes distance and the shot follows that same a
  const degrees=v=>v*Math.PI/180,power=.5,flat=C.landingDistance(power,C.releaseHeight,0),low=C.landingDistance(power,C.releaseHeight,degrees(-20)),high=C.landingDistance(power,C.releaseHeight,degrees(35));assert(low<flat);assert(high>flat*1.5);
  for(const elevation of[degrees(-20),0,degrees(35)]){const shot=C.makeShot({x:0,y:C.releaseHeight,z:-C.releaseForward},power,0,elevation);assert(Math.abs(Math.atan2(shot.velocity.y,-shot.velocity.z)-elevation)<1e-10);const path=C.trajectory(shot,64);assert(Math.abs(-path.landing.z-C.landingDistance(power,C.releaseHeight,elevation))<1e-9);}
 });
+test('the course side view preserves the arc shape and its fixed landing point',()=>{
+ const path=C.trajectory(C.makeShot({x:0,y:1.45,z:-.65},.5,0,.3)),view=C.angledTrajectory(path,-Math.PI/6);assert.deepEqual(view.points.at(-1),path.landing);assert(Math.abs(view.points[0].x)>.5);
+ for(let i=0;i<path.points.length;i++){const a=path.points[i],b=view.points[i];assert.equal(b.y,a.y);assert(Math.abs(Math.hypot(a.x-path.landing.x,a.z-path.landing.z)-Math.hypot(b.x-path.landing.x,b.z-path.landing.z))<1e-9);}
+});
 test('WASD strafes relative to the aim and stays within the clear practice area',()=>{
  assert(C.movePractice({x:0,z:0},1,0,0,1/60).x>0);assert(C.movePractice({x:0,z:0},0,1,0,1/60).z<0);assert(C.movePractice({x:0,z:0},1,0,Math.PI/2,1/60).z<0);
  const diagonal=C.movePractice({x:0,z:0},1,1,0,.05);assert(Math.abs(Math.hypot(diagonal.x,diagonal.z)-1.65*.05)<1e-8);assert.equal(C.movePractice({x:4.2,z:-4},1,1,0,.05).x,4.2);
