@@ -1,0 +1,19 @@
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs');
+const C=require('../chariot-assembly.js');
+test('parts cannot be fitted before collection or before their supporting parts',()=>{
+ const all=C.parts.map(p=>p.id),fitted=[];
+ assert.equal(C.canFit(all[0],[],fitted),false);
+ assert.equal(C.canFit(all[2],all,fitted),false);
+ for(const id of all){assert.equal(C.canFit(id,all,fitted),true);fitted.push(id);assert.equal(C.canFit(id,all,fitted),false);}
+ assert.equal(C.nextPart(fitted),null);
+});
+test('all six tomb collectibles refer to separate meshes in the supplied golden model',()=>{
+ const b=fs.readFileSync(new URL('../assets/egypt/models/chariot-ai.glb',`file://${__filename}`)),doc=JSON.parse(b.subarray(20,20+b.readUInt32LE(12)).toString());
+ assert.equal(doc.meshes.length,6);assert.equal(doc.nodes[0].children.length,6);
+ const defs=C.definitions();assert.equal(new Set(defs.map(p=>p.id)).size,6);
+ for(const part of defs){const n=doc.nodes.find(n=>n.name===part.node);assert.ok(n,part.node);assert.ok(n.translation);const p=doc.meshes[n.mesh].primitives[0];assert.ok(doc.accessors[p.indices].count>0);assert.ok(p.attributes.TEXCOORD_0!==undefined);}
+ assert.match(doc.asset.extras.sourceFile,/Golden_Pharaoh_Chariot/);
+ assert.deepEqual(b,fs.readFileSync(new URL('../paper-inventory/models/chariot-ai.glb',`file://${__filename}`)));
+ const assets=JSON.parse(fs.readFileSync('paper-inventory/assets.js','utf8').replace(/^window.PAPER_PREVIEW_ASSETS=/,'').trim().replace(/;$/,''));
+ for(const part of defs)assert.ok(fs.existsSync('paper-inventory/'+assets.icons[part.id]),part.name+' book artwork');
+});

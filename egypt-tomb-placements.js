@@ -334,7 +334,7 @@
         "https://www.griffith.ox.ac.uk/discoveringTut/burton5/burtoncolour.html"
       ],
       "confidence": "Documented comparison/type room; approximate teaching position",
-      "note": "Antechamber · AI chariot comparison in the southern equipment area. Burial photographs show disassembled chariots here. This assembled study copy retains generated display supports; exact chariot identity and ancient position are unverified."
+      "note": "Antechamber · teacher-supplied golden chariot in the equipment area. In the game its six teaching parts are collected separately and assembled at the outdoor workshop. Exact ancient chariot identity, part positions, details and assembly joints are unverified."
     },
     {
       "id": "lotus-ai",

@@ -1,20 +1,166 @@
 {
-  "title": "Chariot · AI reconstruction",
-  "sourceUpload": "Meshy_AI_Twin_Thrones_1123183354_texture.glb",
-  "originalFile": "chariot-ai-original.glb",
-  "originalSha256": "e765c5417d49ec28c26c1c07394764e7b70915343ef9062b2468f98a7715e789",
-  "webModel": "chariot-ai.glb",
-  "webBytes": 2099164,
-  "triangles": 39978,
-  "creator": "Teacher-supplied Meshy AI reconstruction",
-  "licenseStatus": "No Creative Commons license supplied or asserted.",
-  "provenance": "Teacher-supplied AI reconstruction of a two-wheeled chariot. It includes generated display supports; details, proportions and the exact ancient catalog match are unverified.",
-  "placement": "Antechamber · AI chariot comparison in the southern equipment area. Burial photographs show disassembled chariots here. This assembled study copy retains generated display supports; exact chariot identity and ancient position are unverified.",
-  "dateAdded": "2026-11-23",
-  "derivativeChanges": "Mesh simplified; embedded maps resized to 1024 px. Source color up to 2048 px available on approach/capture.",
-  "placementRoom": "antechamber",
-  "placementEvidence": [
-    "https://www.griffith.ox.ac.uk/discoveringTut/burton5/burtoncolour.html"
-  ],
-  "placementConfidence": "Documented comparison/type room; approximate teaching position"
+  "title": "Golden chariot \u00b7 collect and assemble",
+  "sourceUpload": "Meshy_AI_Golden_Pharaoh_Chariot_20261129_texture.glb",
+  "sourceSha256": "06740fbcbeeaea826891d243dbd31167cf0ad3307654f5d7380685020e166573",
+  "creator": "Teacher-supplied Meshy AI",
+  "licenseStatus": "User-supplied model; no Creative Commons license supplied or asserted.",
+  "dateAdded": "2026-11-29",
+  "webBytes": 7643348,
+  "sourceTriangles": 1069808,
+  "webTriangles": 177618,
+  "derivativeChanges": "Six separately named editable mesh parts. UV-aware vertex clustering; original maps resized for web delivery. No replacement geometry. Original assembled coordinates retained.",
+  "provenance": "AI-generated teaching reconstruction; precise ancient object, dimensions and details unverified. Teaching cuts and assembly order are approximate.",
+  "placement": "Antechamber equipment area, separated for this collection activity; exact ancient positions are not claimed.",
+  "parts": [
+    {
+      "id": "chariot-basket",
+      "node": "basket",
+      "name": "Passenger basket",
+      "sourceTriangles": 702295,
+      "webTriangles": 111759,
+      "vertices": 67678,
+      "center": [
+        -0.00018349289894104004,
+        0.15399828553199768,
+        0.2986604571342468
+      ],
+      "bounds": [
+        [
+          -0.3867110013961792,
+          -0.22254325449466705,
+          -0.1489480882883072
+        ],
+        [
+          0.3863440155982971,
+          0.5305398106575012,
+          0.7462689876556396
+        ]
+      ]
+    },
+    {
+      "id": "chariot-axle",
+      "node": "axle",
+      "name": "Axle",
+      "sourceTriangles": 45457,
+      "webTriangles": 9390,
+      "vertices": 6296,
+      "center": [
+        -3.814697265625e-06,
+        -0.17538975179195404,
+        0.5895229578018188
+      ],
+      "bounds": [
+        [
+          -0.8999274969100952,
+          -0.21382500231266022,
+          0.551048994064331
+        ],
+        [
+          0.899919867515564,
+          -0.13695450127124786,
+          0.6279969811439514
+        ]
+      ]
+    },
+    {
+      "id": "chariot-left-wheel",
+      "node": "left-wheel",
+      "name": "Left wheel",
+      "sourceTriangles": 122416,
+      "webTriangles": 22108,
+      "vertices": 14856,
+      "center": [
+        -0.7395461201667786,
+        -0.17068850994110107,
+        0.5939783453941345
+      ],
+      "bounds": [
+        [
+          -0.7799482345581055,
+          -0.5316945314407349,
+          0.23666174709796906
+        ],
+        [
+          -0.6991440057754517,
+          0.19031749665737152,
+          0.9512949585914612
+        ]
+      ]
+    },
+    {
+      "id": "chariot-right-wheel",
+      "node": "right-wheel",
+      "name": "Right wheel",
+      "sourceTriangles": 123256,
+      "webTriangles": 22314,
+      "vertices": 14815,
+      "center": [
+        0.7391823530197144,
+        -0.17066356539726257,
+        0.5938291549682617
+      ],
+      "bounds": [
+        [
+          0.6977279782295227,
+          -0.5314934849739075,
+          0.2364613264799118
+        ],
+        [
+          0.7806366682052612,
+          0.19016633927822113,
+          0.9511969685554504
+        ]
+      ]
+    },
+    {
+      "id": "chariot-shaft",
+      "node": "shaft",
+      "name": "Shaft",
+      "sourceTriangles": 47834,
+      "webTriangles": 9353,
+      "vertices": 6032,
+      "center": [
+        -0.0001581478863954544,
+        0.07285462319850922,
+        -0.4334610104560852
+      ],
+      "bounds": [
+        [
+          -0.05255879834294319,
+          -0.20487076044082642,
+          -0.9506970047950745
+        ],
+        [
+          0.05224250257015228,
+          0.35058000683784485,
+          0.08377499878406525
+        ]
+      ]
+    },
+    {
+      "id": "chariot-yoke",
+      "node": "yoke",
+      "name": "Harness head",
+      "sourceTriangles": 28550,
+      "webTriangles": 2694,
+      "vertices": 2508,
+      "center": [
+        -5.146116018295288e-05,
+        0.3847784996032715,
+        -0.7793510556221008
+      ],
+      "bounds": [
+        [
+          -0.1347372829914093,
+          0.29969847202301025,
+          -0.9513407945632935
+        ],
+        [
+          0.1346343606710434,
+          0.4698584973812103,
+          -0.6073613166809082
+        ]
+      ]
+    }
+  ]
 }

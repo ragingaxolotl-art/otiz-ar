@@ -21,7 +21,7 @@ let catalog=ASSETS.catalog.map(e=>({...e,...legacyById.get(e.id),id:e.id,name:e.
 
 const rooms=[['entrance','Entrance'],['antechamber','Antechamber'],['burial','Burial chamber'],['treasury','Treasury'],['annexe','Annexe'],['reference','References']];
 const ITEMS_PER_PAGE=4,ITEMS_PER_SPREAD=ITEMS_PER_PAGE*2;
-function carterLabel(item){const number=item.carterNumber||item.placement?.comparison||item.name?.match(/\bCarter\s+([0-9][0-9A-Za-z,–.\-]*)/i)?.[1];return number?'Carter '+number:'Unnumbered find';}
+function carterLabel(item){if(item.id?.startsWith("chariot-"))return item.name;const number=item.carterNumber||item.placement?.comparison||item.name?.match(/\bCarter\s+([0-9][0-9A-Za-z,–.\-]*)/i)?.[1];return number?'Carter '+number:'Unnumbered find';}
 const spreads=[{room:'explorer',name:'Your explorer',items:[]}];
 for(const [room,name]of rooms){const items=catalog.filter(e=>e.room===room).map(e=>e.id);for(let i=0;i<items.length;i+=ITEMS_PER_SPREAD)spreads.push({room,name,items:items.slice(i,i+ITEMS_PER_SPREAD),part:Math.floor(i/ITEMS_PER_SPREAD)+1});}
 const sampleIds=legacyCatalog.slice(0,7).map(e=>aliases[e.id]||e.id);
