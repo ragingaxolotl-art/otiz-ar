@@ -6,7 +6,7 @@
   {id:'middle-coffin-ai',name:'Middle coffin',node:'middle-coffin-group',lid:'middle-lid',body:'middle-hollow-case',content:'innermost-coffin'},
   {id:'inner-coffin-ai',name:'Innermost gold coffin',node:'innermost-coffin',lid:'inner-lid',body:'inner-hollow-case',content:'fully-wrapped-mummy'}
  ];
- const cardArtwork={'canopic-heads':'canopic-head-stoppers','canopic-chest':'canopic-calcite-chest','canopic-wood':'canopic-wooden-shrine'};
+ const cardArtwork={'cow-head-264-user':'cow-head-264-user','sandals-decorated-user':'sandals-decorated-user','sandals-beaded-user':'sandals-beaded-user','sandals-strapped-user':'sandals-strapped-user','carter-50-chest-user':'carter-50-chest-user','canopic-heads':'canopic-head-stoppers','canopic-chest':'canopic-calcite-chest','canopic-wood':'canopic-wooden-shrine'};
  const timingSpecs=[['cameraFadeOut','Fade out of first person',.35,.05,2,.05],['cameraFadeIn','Fade into third person',.4,.05,2,.05],['cardDelay','Delay before card appears',0,0,3,.05],['slamDuration','Pixel slam duration',.35,.05,2,.05],['collectDelay','Collect appears after slam',.25,0,3,.05],['cardHold','Extra time on collection card',2,0,5,.1],['animationDelay','Pause after clicking Collect',0,0,2,.05],['speed','Push animation speed',1,.25,2,.05],['releaseHold','Pause before lid tips',.12,0,2,.02],['stepBackDuration','Hands release / step back',.55,.1,2,.05],['tipDuration','Tip over the rim',.65,.15,2,.05],['dropDuration','Fall to the floor',.9,.2,3,.05],['fadeStart','Disappear starts into fall',.2,0,1,.05],['fadeDuration','Disappear fade duration',.35,.05,2,.05],['bottomFadeDuration','Bottom / box disappears',.35,.05,2,.05]];
  function readTiming(storage){let saved={};try{saved=JSON.parse(storage.getItem('adventurer-lid-timing-v1'))||{};}catch{}return Object.fromEntries(timingSpecs.map(([key,,value,min,max])=>[key,Number.isFinite(saved[key])?Math.max(min,Math.min(max,saved[key])):value]));}
  function visible(object){for(let o=object;o;o=o.parent)if(!o.visible)return false;return true;}
@@ -87,3 +87,4 @@
  }
  return{coffins,timingSpecs,readTiming,visible,create};
 });
+

@@ -1,0 +1,16 @@
+{
+  "source": "User-provided Meshy AI model",
+  "original_sha256": "86120334dd362f67f3fe0dcb19161ab6655c2c73e227cf18a120af13c2d14ba2",
+  "original_bytes": 83227636,
+  "runtime_bytes": 16174636,
+  "source_vertices": 1302726,
+  "runtime_vertices": 53860,
+  "runtime_triangles": 60000,
+  "relative_geometry_error": 0.0008457136573269963,
+  "processing": "Bounded-error mesh simplification with locked borders; surviving vertex attributes retained, all embedded image bytes and materials retained. Original upload unchanged.",
+  "identification": "Generated teaching comparison; exact ancient object match unverified.",
+  "original_file": "Meshy_AI_Beaded_Heritage_Sandals_20261129_texture.glb",
+  "evidence": [
+    "https://www-griffith.ames.ox.ac.uk/gri/carter/021-c021-2.html"
+  ]
+}

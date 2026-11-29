@@ -1,0 +1,17 @@
+{
+  "source": "User-provided Meshy AI model",
+  "original_sha256": "3ac2b690c7d32fb306ed4a6200a5fce4630623aa3781df0503022332b9b3024b",
+  "original_bytes": 40442324,
+  "runtime_bytes": 26041796,
+  "source_vertices": 311772,
+  "runtime_vertices": 52569,
+  "runtime_triangles": 80000,
+  "relative_geometry_error": 0.000139847572427243,
+  "processing": "Bounded-error mesh simplification with locked borders; surviving vertex attributes retained, all embedded image bytes and materials retained. Original upload unchanged.",
+  "identification": "Gilded cow\u2019s head on a black pedestal, teaching comparison for Carter 264. Generated horn shapes and surface details approximate.",
+  "original_file": "Meshy_AI_Golden_Anubis_Antelope_20261129_texture.glb",
+  "evidence": [
+    "https://www.griffith.ox.ac.uk/gri/4rostut.html",
+    "https://tutankhamun.griffith.ox.ac.uk/object-records/264"
+  ]
+}

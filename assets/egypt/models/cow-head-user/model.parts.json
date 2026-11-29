@@ -1,0 +1,34 @@
+{
+  "bytes": 26041796,
+  "sha256": "9e7f34755766c0743969dc15b9900825ac95c9e0ec00f2b911fb0bb1219c9e84",
+  "parts": [
+    {
+      "file": "part-00.bin",
+      "bytes": 4194304
+    },
+    {
+      "file": "part-01.bin",
+      "bytes": 4194304
+    },
+    {
+      "file": "part-02.bin",
+      "bytes": 4194304
+    },
+    {
+      "file": "part-03.bin",
+      "bytes": 4194304
+    },
+    {
+      "file": "part-04.bin",
+      "bytes": 4194304
+    },
+    {
+      "file": "part-05.bin",
+      "bytes": 4194304
+    },
+    {
+      "file": "part-06.bin",
+      "bytes": 875972
+    }
+  ]
+}

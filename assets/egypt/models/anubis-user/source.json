@@ -1,0 +1,11 @@
+{
+  "title": "Anubis shrine \u00b7 Carter 261 teaching comparison",
+  "source": "User-provided Meshy AI model",
+  "original_file": "Meshy_AI_Guardian_of_the_Gilded_Shrine_20261129_texture.glb",
+  "sha256": "9e9883e546d5778b91c7b3d008b5a7e74c6dd4bbbb84793e827ea5b8d26bb904",
+  "processing": "Original GLB divided into byte-exact transport pieces; no changes to geometry, UVs, textures or materials.",
+  "identification": "Anubis jackal on shrine with carrying poles. Generated teaching comparison; exact ancient dimensions and surface details unverified.",
+  "evidence": [
+    "https://www.griffith.ox.ac.uk/gri/carter/261.html"
+  ]
+}

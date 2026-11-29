@@ -137,7 +137,7 @@ let distance=4.5,defaultDistance=4.5,dragPoints=new Map(),pinchDistance=0;
 const T=window.AFRAME?.THREE;
 async function loadStudyModel(key){
  const source=ASSETS.models[key];if(!source)throw Error('Study model is unavailable: '+key);
- if(typeof source==='object'&&source.url)return new T.GLTFLoader().loadAsync(source.url);
+ if(typeof source==='object'&&source.url)return window.ArtifactModelLoader.load(new T.GLTFLoader(),source.url);
  const bytes=Uint8Array.from(atob(source),c=>c.charCodeAt(0));
  return new Promise((resolve,reject)=>new T.GLTFLoader().parse(bytes.buffer,'',resolve,reject));
 }

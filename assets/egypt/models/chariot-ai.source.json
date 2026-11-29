@@ -5,10 +5,10 @@
   "creator": "Teacher-supplied Meshy AI",
   "licenseStatus": "User-supplied model; no Creative Commons license supplied or asserted.",
   "dateAdded": "2026-11-29",
-  "webBytes": 7643348,
+  "webBytes": 7643388,
   "sourceTriangles": 1069808,
   "webTriangles": 177618,
-  "derivativeChanges": "Six separately named editable mesh parts. UV-aware vertex clustering; original maps resized for web delivery. No replacement geometry. Original assembled coordinates retained.",
+  "derivativeChanges": "Six separately named editable mesh parts. UV-aware vertex clustering; original maps resized for web delivery. No replacement geometry. Original assembled coordinates retained. Body groups basket, axle, shaft and harness without joining their editable meshes; two wheels stay separate. Three collectible assemblies.",
   "provenance": "AI-generated teaching reconstruction; precise ancient object, dimensions and details unverified. Teaching cuts and assembly order are approximate.",
   "placement": "Antechamber equipment area, separated for this collection activity; exact ancient positions are not claimed.",
   "parts": [
@@ -176,5 +176,25 @@
   "bookArtwork": {
     "creator": "PixelLab",
     "record": "assets/egypt/chariot-icons/credits.json"
-  }
+  },
+  "collectibleAssemblies": [
+    {
+      "id": "chariot-basket",
+      "node": "chariot-body",
+      "members": [
+        "basket",
+        "axle",
+        "shaft",
+        "yoke"
+      ]
+    },
+    {
+      "id": "chariot-left-wheel",
+      "node": "left-wheel"
+    },
+    {
+      "id": "chariot-right-wheel",
+      "node": "right-wheel"
+    }
+  ]
 }

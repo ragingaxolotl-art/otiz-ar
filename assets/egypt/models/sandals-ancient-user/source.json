@@ -1,0 +1,16 @@
+{
+  "source": "User-provided Meshy AI model",
+  "original_sha256": "171ca8d5e3b0909fa103517e82c60af2c9862a58a0f8d4ce3a54d5c52f3b6cbb",
+  "original_bytes": 72395480,
+  "runtime_bytes": 18402084,
+  "source_vertices": 1046585,
+  "runtime_vertices": 47593,
+  "runtime_triangles": 60000,
+  "relative_geometry_error": 0.0006755981594324112,
+  "processing": "Bounded-error mesh simplification with locked borders; surviving vertex attributes retained, all embedded image bytes and materials retained. Original upload unchanged.",
+  "identification": "Generated teaching comparison; exact ancient object match unverified.",
+  "original_file": "Meshy_AI_Ancient_Egyptian_Sandals_20261129_texture.glb",
+  "evidence": [
+    "https://www-griffith.ames.ox.ac.uk/gri/carter/021-c021-2.html"
+  ]
+}

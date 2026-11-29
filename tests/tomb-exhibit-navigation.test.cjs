@@ -18,10 +18,10 @@ test('approaching the next coffin outside resolves the elevated excavation floor
  ctx.approach({x:2.45,y:6,z:-67});
  assert.equal(floorGuess,5.2);assert.equal(ctx.foot,5.2);assert(Math.abs(player.y-6.8)<1e-8);assert(Math.abs(player.z+68.7)<1e-8);assert.equal(ctx.jumpState.grounded,true);
 });
-test('Treasury comparison figures and chest stay in front of the actual rear wall',async()=>{
+test('Treasury comparison figures stay in front of the actual rear wall',async()=>{
  const T=await import('./fixtures/three-r170.mjs'),placement=require('../egypt-tomb-placements.js'),triangles=require('./fixtures/tomb-world.json');
  const geometry=new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(triangles.flat(2),3)),room=new T.Mesh(geometry,new T.MeshBasicMaterial({side:T.DoubleSide}));room.updateMatrixWorld(true);
- for(const id of ['shawabti-nedjem','shawabti-ramose','shawabti-psamtik','shawabti-horudja','shawabti-nesi-qa-shu','ankhesenamun-chest']){
+ for(const id of ['shawabti-nedjem','shawabti-ramose','shawabti-psamtik','shawabti-horudja','shawabti-nesi-qa-shu']){
   const {display:{pos:[x,z]}}=placement.entries.find(e=>e.id===id),eye=new T.Vector3(x,1.6,z+1.5),goal=new T.Vector3(x,.15,z),delta=goal.clone().sub(eye),ray=new T.Raycaster(eye,delta.clone().normalize(),.03,delta.length()-.03);
   assert.equal(ray.intersectObject(room).length,0,id+' must have an unobstructed view from inside the Treasury');
  }

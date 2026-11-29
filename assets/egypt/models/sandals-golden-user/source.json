@@ -1,0 +1,16 @@
+{
+  "source": "User-provided Meshy AI model",
+  "original_sha256": "39b040bb7e5a694a8abd1ca49559122d363aa15bbddfd1dfb34d8af455dab830",
+  "original_bytes": 81649212,
+  "runtime_bytes": 12761300,
+  "source_vertices": 1303284,
+  "runtime_vertices": 43851,
+  "runtime_triangles": 60000,
+  "relative_geometry_error": 0.0007320604054257274,
+  "processing": "Bounded-error mesh simplification with locked borders; surviving vertex attributes retained, all embedded image bytes and materials retained. Original upload unchanged.",
+  "identification": "Generated teaching comparison; exact ancient object match unverified.",
+  "original_file": "Meshy_AI_Golden_Relic_Sandals_20261129_texture.glb",
+  "evidence": [
+    "https://www-griffith.ames.ox.ac.uk/gri/carter/021-c021-2.html"
+  ]
+}

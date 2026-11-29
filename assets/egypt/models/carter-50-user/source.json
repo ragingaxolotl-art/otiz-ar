@@ -1,0 +1,16 @@
+{
+  "source": "User-provided Meshy AI model",
+  "original_sha256": "b5b36ae4fd19175299be02773e6a84e0a92cda1c2273944f1a38187341186ad4",
+  "original_bytes": 50170996,
+  "runtime_bytes": 31741936,
+  "source_vertices": 398383,
+  "runtime_vertices": 59870,
+  "runtime_triangles": 80000,
+  "relative_geometry_error": 0.00018812085909303278,
+  "processing": "Bounded-error mesh simplification with locked borders; surviving vertex attributes retained, all embedded image bytes and materials retained. Original upload unchanged.",
+  "identification": "Hinged wooden chest, teaching comparison for Carter 50. Display fitted to Carter\u2019s measurements; generated details approximate.",
+  "original_file": "Meshy_AI_Antique_Storage_Chest_20261129_texture.glb",
+  "evidence": [
+    "https://www.griffith.ox.ac.uk/gri/carter/050-c050-1.html"
+  ]
+}

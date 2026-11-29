@@ -1,0 +1,10 @@
+{
+  "title": "Carter 21 \u00b7 opening painted chest teaching copy",
+  "original_model": "assets/egypt/walkthrough/painted-chest.glb",
+  "original_sha256": "9dc0da1089047d6931202eb030a901083ed4f04c2258ab8d12f0262c826ab1a8",
+  "processing": "Original painted surfaces separated at an approximate horizontal lid seam, preserving interpolated source texture coordinates. Added a plain wooden teaching interior and lid underside. Display fitted to Carter\u2019s 61 \u00d7 43 \u00d7 44 cm measurements. Lid lifts away; hidden construction is approximate.",
+  "evidence": [
+    "https://www.griffith.ox.ac.uk/gri/carter/021-c021-1.html",
+    "https://www.griffith.ox.ac.uk/gri/carter/021-c021-2.html"
+  ]
+}
