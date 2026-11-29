@@ -1,0 +1,22 @@
+{
+  "display": "Flat, horizontally spinning hunting throw; approximate teaching reconstruction.",
+  "sources": [
+    {
+      "title": "Australian Museum: Aboriginal boomerangs and King Tutankhamun",
+      "url": "https://publications.australian.museum/blog/science/aboriginal-boomerangs-tutankhamun/",
+      "evidence": "Modern replicas of Egyptian sticks fly generally straight, parallel to the ground."
+    },
+    {
+      "title": "John Wray (2000), Making throw-sticks, Anthropologie et Préhistoire 111, 152–155",
+      "url": "https://biblio.naturalsciences.be/associated_publications/anthropologica-prehistorica/anthropologie-et-prehistoire/ap-111/ap111_152-155.pdf",
+      "evidence": "Horizontal throw and spin in experiments; drawings include Egyptian/Tutankhamun shapes."
+    },
+    {
+      "title": "EXARC: throwing-stick experiments and Tutankhamun replica discussion",
+      "url": "https://exarc.net/issue-2015-3/ea/gaulish-throwing-stick-discovery-normandy-study-and-throwing-experimentations",
+      "evidence": "Individual geometry matters; some Tutankhamun replicas demonstrated returning flight."
+    }
+  ],
+  "limits": "The supplied AI sticks are not measured replicas of identified specimens. Exact ancient spin rate, launch angle and sound are not established. The practice game uses a straight hunting throw, adjustable elevation, a slow four-second charge and gravity for play.",
+  "sound": "Existing floraphonic swing whoosh 6 follows the same spin phase used to rotate the model, with two end-sweep pulses per revolution. User-supplied ceramic-cup shatter by freesound_community (Pixabay) plays on impact. Two user-supplied glass breaks are saved as alternatives. See the audio credits manifest."
+}

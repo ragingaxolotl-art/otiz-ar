@@ -75,7 +75,8 @@
     "originalFile": "impactWood_heavy_000.ogg",
     "license": "CC0 1.0",
     "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-    "changes": "Converted from OGG to PCM WAV for browser compatibility."
+    "changes": "Converted from OGG to PCM WAV for browser compatibility.",
+    "additionalUsage": "Layered, pitched short fragments form the practice-pot break and shard clatter."
   },
   {
     "file": "coffin-drop-1.wav",
@@ -86,7 +87,8 @@
     "originalFile": "impactWood_heavy_001.ogg",
     "license": "CC0 1.0",
     "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-    "changes": "Converted from OGG to PCM WAV for browser compatibility."
+    "changes": "Converted from OGG to PCM WAV for browser compatibility.",
+    "additionalUsage": "Layered, pitched short fragments form the practice-pot break and shard clatter."
   },
   {
     "key": "pixabay-92500",
@@ -292,7 +294,7 @@
     "creator": "floraphonic",
     "creatorUrl": "https://pixabay.com/users/floraphonic-38928062/",
     "status": "saved-for-future-use",
-    "usage": "Reserved for future throwing-stick effects. Not connected to gameplay; throwing mechanics have not been added.",
+    "usage": "Short loop in outdoor throwing-stick practice. Playback rate and gain pulses follow the model’s actual horizontal spin phase; fades with distance and stops at impact.",
     "sourceFile": "floraphonic-swing-whoosh-6-198499.mp3",
     "sourceSha256": "41fd814a5e77c4d62f8812f9ca923c847ac001cff5e736452aca1c856e267d36",
     "changes": "None; original user-supplied MP3.",
@@ -400,5 +402,47 @@
     "usage": "Background music playlist in the tomb and guided Senet activity.",
     "changes": "None; original user-supplied MP3 audio preserved.",
     "notes": "Provider and model elevenlabs-music-v2-5 derived from the supplied filename; no additional license supplied."
+  },
+  {
+    "file": "freesound_community-065361_ceramic-cup-shatters-on-tile-floor-39580.mp3",
+    "creator": "freesound_community",
+    "creatorUrl": "https://pixabay.com/users/freesound_community-46691455/",
+    "provider": "Pixabay",
+    "license": "Pixabay Content License",
+    "licenseUrl": "https://pixabay.com/service/license-summary/",
+    "attributionText": "Sound Effect by freesound_community from Pixabay",
+    "attributionUrl": "https://pixabay.com/users/freesound_community-46691455/?utm_source=link-attribution&utm_medium=referral&utm_campaign=music&utm_content=39580",
+    "usage": "Primary ceramic pot shatter, supplied by the user.",
+    "sourceFile": "freesound_community-065361_ceramic-cup-shatters-on-tile-floor-39580.mp3",
+    "bytes": 113280,
+    "sha256": "9777ce077b924301f2274da9058a0dcc5b9ea5aa346a1ed34a6caeadf660083a"
+  },
+  {
+    "file": "dragon-studio-glass-breaking-504033.mp3",
+    "creator": "DRAGON-STUDIO",
+    "creatorUrl": "https://pixabay.com/users/dragon-studio-38165424/",
+    "provider": "Pixabay",
+    "license": "Pixabay Content License",
+    "licenseUrl": "https://pixabay.com/service/license-summary/",
+    "attributionText": "Sound Effect by DRAGON-STUDIO from Pixabay",
+    "attributionUrl": "https://pixabay.com/users/dragon-studio-38165424/?utm_source=link-attribution&utm_medium=referral&utm_campaign=music&utm_content=504033",
+    "usage": "Saved alternative break sound, supplied by the user.",
+    "sourceFile": "dragon-studio-glass-breaking-504033.mp3",
+    "bytes": 99840,
+    "sha256": "b5af69b569ce12a5faa77379d2c8ef6a5539ef05b58d0746907f1c52cbca55e2"
+  },
+  {
+    "file": "universfield-broken-glass-impact-454859.mp3",
+    "creator": "Official Profile (Universfield)",
+    "creatorUrl": "https://pixabay.com/users/universfield-28281460/",
+    "provider": "Pixabay",
+    "license": "Pixabay Content License",
+    "licenseUrl": "https://pixabay.com/service/license-summary/",
+    "attributionText": "Sound Effect by Official Profile (Universfield) from Pixabay",
+    "attributionUrl": "https://pixabay.com/users/universfield-28281460/?utm_source=link-attribution&utm_medium=referral&utm_campaign=music&utm_content=454859",
+    "usage": "Saved alternative break sound, supplied by the user.",
+    "sourceFile": "universfield-broken-glass-impact-454859.mp3",
+    "bytes": 87771,
+    "sha256": "4b2e30e1eb3bbddc7ae9e037f713564ad9e26dc51f998ae0e23b08c69da1dc8e"
   }
 ]
