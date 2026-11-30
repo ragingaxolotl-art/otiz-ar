@@ -2,7 +2,7 @@ import {getLayout} from './senet-layouts.mjs?v=uniform-5';
 import {createSenetAudio} from './senet-audio.mjs';
 import {pixelTitle,PHASE_TITLES} from './senet-pixel-title.mjs';
 import {createTable,startTable,named,turnName,rollTable,selectPiece,clearSelection,beginMove,finishMove,continueTable,legalPieces,movePlan} from './senet-table-core.mjs';
-import {createTableView} from './senet-table-view.js?v=strategy-20261129-1';
+import {createTableView} from './senet-table-view.js?v=sidebar-below-2';
 const $=id=>document.getElementById(id),table=createTable();let view=null,busy=false,lastThrow='';
 const selectedLayout=getLayout(new URLSearchParams(location.search).get('layout'));$('layout-name').textContent=selectedLayout.id==='tut-345'?'Tutankhamun · Carter 345':selectedLayout.name;$('layout-note').textContent=selectedLayout.id==='tut-345'?'Original teaching surface after Carter’s drawing · reconstructed classroom rules':'Comparison layout · same reconstructed classroom rules · not a claim of ancient rules';
 const effects=createSenetAudio(document.querySelector('.table-header'));
