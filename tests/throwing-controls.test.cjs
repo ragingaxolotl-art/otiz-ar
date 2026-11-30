@@ -1,8 +1,8 @@
 const test=require('node:test'),assert=require('node:assert/strict'),C=require('../pot-game-core.js'),{spinEnvelope,spinSampleOffset}=require('../tomb-audio.js');
 test('charge speed is adjustable from 0.25x through 10x without losing short throws',()=>{
- assert.equal(C.chargeSpeed,4.5);assert(Math.abs(C.chargeDuration-.96)<1e-12);
+ assert.equal(C.chargeSpeed,8.5);assert(Math.abs(C.chargeDuration-4.32/8.5)<1e-12);
  for(let rate=.25;rate<=10;rate+=.25){assert.equal(C.chargeRate(rate),rate);assert.equal(C.chargePower(0,rate),0);assert(C.chargePower(4.32/rate,rate)>.999999999);assert(C.chargePower(2.16/rate,rate)>.23&&C.chargePower(2.16/rate,rate)<.24);assert.equal(C.chargePower(100,rate),1);}
- for(const value of [null,'',NaN,Infinity,'invalid'])assert.equal(C.chargeRate(value),4.5);
+ for(const value of [null,'',NaN,Infinity,'invalid'])assert.equal(C.chargeRate(value),8.5);
  assert.equal(C.chargeRate(-1),.25);assert.equal(C.chargeRate(11),10);assert.equal(C.chargeRate(3.26),3.25);
  assert.equal(C.chargePower(.05,2.25),0);assert(C.chargePower(.5,2.25)>.05&&C.chargePower(.5,2.25)<.06);
  assert(C.chargePower(.3,10)>C.chargePower(.3,4.5));assert(C.landingDistance(0)<3.1);assert(C.landingDistance(1,C.releaseHeight,18*Math.PI/180)>27);

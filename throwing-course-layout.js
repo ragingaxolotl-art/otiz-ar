@@ -4,11 +4,15 @@
  function box(w,h,d,x,y,z,material=wood,solid=true){const mesh=new T.Mesh(new T.BoxGeometry(w,h,d),material);mesh.position.set(origin.x+x,origin.y+y,origin.z+z);mesh.castShadow=mesh.receiveShadow=true;group.add(mesh);if(solid){solids.push(mesh);floors.push(mesh);}return mesh;}
  // A shallow visible trench makes missed jumps recoverable. There is no hidden floor hole.
  if(!integrated)box(90,.4,110,0,-1.7,-18,sand);box(11,.22,28.5,0,-.10,-10.25,sand);box(11,.22,9.8,0,-.10,-30.5,sand);
- for(const x of[-5.65,5.65])for(let z=2;z>=-33;z-=3.5){box(.13,.9,.13,x,.45,z,teal);box(.06,.07,3.5,x,.6,z-1.75,gold,false);}
+ // Rope boundaries stay visibly open; continuous collision volumes enforce the course edges.
+ const boundary=new T.MeshBasicMaterial({visible:false}),ropeMaterial=new T.MeshStandardMaterial({color:0xc6a35e,roughness:1}),ropeGeometry=new T.CylinderGeometry(.024,.024,1,6),ropeUp=new T.Vector3(0,1,0);
+ function rope(a,b){const delta=b.clone().sub(a),mesh=new T.Mesh(ropeGeometry,ropeMaterial);mesh.position.copy(a).add(b).multiplyScalar(.5).add(new T.Vector3(origin.x,origin.y,origin.z));mesh.quaternion.setFromUnitVectors(ropeUp,delta.clone().normalize());mesh.scale.y=delta.length();mesh.castShadow=true;mesh.name='Course boundary rope';group.add(mesh);}
+ for(const x of[-2.55,2.55]){const fence=box(.14,3.2,38.5,x,1.6,-16.25,boundary);fence.name='Course side boundary';for(let z=3;z>=-35.5;z-=3.5){box(.16,3.3,.16,x,1.65,z,wood,false);if(z>-35.5)for(const y of[.45,1.5,2.85]){const middle=new T.Vector3(x,y-.12,z-1.75);rope(new T.Vector3(x,y,z),middle);rope(middle,new T.Vector3(x,y,z-3.5));}}}
+ box(5.24,3.2,.14,0,1.6,-35.5,boundary);for(const y of[.45,1.5,2.85]){const middle=new T.Vector3(0,y-.15,-35.5);rope(new T.Vector3(-2.55,y,-35.5),middle);rope(middle,new T.Vector3(2.55,y,-35.5));}
  function sign(text,x,z,y=2.1){const img=document.createElement('canvas');img.width=1024;img.height=160;const ctx=img.getContext('2d');ctx.fillStyle='#17382be8';ctx.fillRect(0,0,img.width,img.height);ctx.strokeStyle='#dab970';ctx.lineWidth=5;ctx.strokeRect(3,3,img.width-6,img.height-6);ctx.font='54px Georgia';ctx.textAlign='center';ctx.fillStyle='#fff2d2';ctx.fillText(text,img.width/2,103);const sprite=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(img),depthTest:true}));sprite.position.set(origin.x+x,origin.y+y,origin.z+z);sprite.scale.set(3,.47,1);group.add(sprite);}
- sign('Hurdles · Space to jump',0,-4.2);box(4,.55,.2,0,.285,-4.3,wood);box(3.6,.75,.2,.6,.385,-7.8,wood);
+ sign('Hurdles · Space to jump',0,-4.2);box(5.1,.55,.2,0,.285,-4.3,wood);box(5.1,.75,.2,0,.385,-7.8,wood);
  sign('Low passage · C to crouch',0,-11,2.2);for(const x of[-2.3,2.3])box(.25,1.4,2.2,x,.7,-11,wood);box(4.85,.25,2.2,0,1.275,-11,wood);
- sign('Steps · keep moving',-.6,-16.1,2.3);for(let i=0;i<4;i++)box(3,.2*(i+1),.85,-.6,.1*(i+1)+.01,-14.5-i*.85,rock);for(let i=0;i<3;i++)box(3,.6-i*.2,.85,-.6,(.6-i*.2)/2+.01,-17.9-i*.85,rock);
+ sign('Steps · keep moving',-.6,-16.1,2.3);for(let i=0;i<4;i++)box(5.1,.2*(i+1),.85,0,.1*(i+1)+.01,-14.5-i*.85,rock);for(let i=0;i<3;i++)box(5.1,.6-i*.2,.85,0,(.6-i*.2)/2+.01,-17.9-i*.85,rock);
  sign('Weave · A / D',0,-21.6,2.3);box(3,1.1,.65,-2.1,.56,-20.4,wood);box(3,1.1,.65,2.1,.56,-22.4,wood);
  sign('Gap · run + Space',0,-24.3,2.25);for(const z of[-24.3,-25.8])box(11,.025,.12,0,.025,z,gold,false);
  sign('Finish · six pots to break',0,-31,2.25);box(10,.025,.14,0,.025,-30.7,teal,false);

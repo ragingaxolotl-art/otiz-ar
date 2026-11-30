@@ -27,12 +27,13 @@ async function setup({moving=true}={}){
  const key=(type,code,repeat=false)=>{for(const fn of handlers.get(type)||[])fn({code,repeat,target:canvas,preventDefault(){},stopImmediatePropagation(){}});};
  function tick(seconds=1/60){now+=seconds*1000;api.update(seconds,{outside:true});api.updateCamera(camera);}
  function guide(){let points,ring;scene.traverse(o=>{if(o.isPoints)points=o.geometry.attributes.position;if(o.geometry?.type==='RingGeometry')ring=o;});return{points:Array.from(points.array),landing:ring.position.clone()};}
- return{api,scene,camera,ids,storage,key,tick,guide,advanceTime:ms=>now+=ms};
+ const pointer=(type,options={})=>{for(const fn of canvas.events.get(type)||[])fn({pointerId:1,button:0,clientX:500,clientY:300,preventDefault(){},stopImmediatePropagation(){},...options});};
+ return{api,scene,camera,ids,storage,key,pointer,tick,guide,advanceTime:ms=>now+=ms};
 }
 
 test('looking higher keeps the arc and landing circle far away when charge starts',async()=>{
  const s=await setup(),flat=s.guide();s.key('keydown','ArrowUp');for(let i=0;i<20;i++)s.tick(.05);s.key('keyup','ArrowUp');const raised=s.guide();assert(raised.landing.z<flat.landing.z-8);
- s.key('keydown','KeyE');s.tick(.01);assert.equal(s.ids.get('throw-launch').textContent,'Release E to throw');const charging=s.guide();assert.deepEqual(charging.points,raised.points,'The preview must not snap from maximum range to zero power');assert.deepEqual(charging.landing,raised.landing);
+ s.key('keydown','KeyE');s.tick(.01);assert.equal(s.ids.get('throw-launch').textContent,'Release left-click to throw');const charging=s.guide();assert.deepEqual(charging.points,raised.points,'The preview must not snap from maximum range to zero power');assert.deepEqual(charging.landing,raised.landing);
  const end=charging.points.slice(-3);assert(Math.abs(end[0]-charging.landing.x)<1e-5);assert(Math.abs(end[2]-charging.landing.z)<1e-5);
  s.key('keydown','ArrowUp');s.tick(.05);s.key('keyup','ArrowUp');assert(s.guide().landing.z<charging.landing.z,'Look still updates during charge');s.api.cancelCharge();
 });
@@ -44,20 +45,28 @@ test('double-tapping W runs at 4.8 m/s while Space jumps and E throws independen
  s.key('keyup','KeyW');s.tick(.05);assert.equal(s.api.movement.running,false);
 });
 
-test('charge speed reaches 10x in quarter steps and persists when the course restarts',async()=>{
- const s=await setup(),slider=s.ids.get('throw-speed');assert.equal(slider.getAttribute('step'),'0.25');assert.equal(slider.getAttribute('max'),'10');assert.equal(slider.value,'4.5');
- slider.value='10';slider.oninput();assert.equal(s.ids.get('throw-speed-value').textContent,'10.00×');s.key('keydown','KeyE');for(let i=0;i<9;i++)s.tick(.05);assert.equal(s.ids.get('throw-charge').getAttribute('aria-valuenow'),'100');s.key('keyup','KeyE');
- s.api.exit();await s.api.start();assert.equal(slider.value,'10');slider.value='3.25';slider.oninput();s.api.exit();await s.api.start();assert.equal(slider.value,'3.25');
+for(const moving of [false,true])test((moving?'course':'range')+' fixes charge at 8.5x with no speed choice, including after restart',async()=>{
+ const s=await setup({moving});assert(!s.ids.has('throw-speed'));s.storage.set('tomb-throw-charge-speed-v1','0.25');s.api.exit();await s.api.start();s.pointer('pointerdown');s.tick(.25);const expected=Math.round(Pots.chargePower(.25,8.5)*100);assert.equal(Number(s.ids.get('throw-charge').getAttribute('aria-valuenow')),expected);s.tick(.3);assert.equal(s.ids.get('throw-charge').getAttribute('aria-valuenow'),'100');s.pointer('pointerup');assert.match(s.ids.get('throw-score').textContent,/1 throw$/);
 });
 
 test('a charged stick can break a pot while the player keeps running',async()=>{
  const s=await setup();s.key('keydown','KeyW');s.tick(.03);s.key('keyup','KeyW');s.advanceTime(50);s.key('keydown','KeyW');
  s.key('keydown','ArrowLeft');s.tick(.05);s.tick(.05);s.key('keyup','ArrowLeft');
- s.key('keydown','KeyE');for(let i=0;i<17;i++)s.tick(.05);const releaseZ=s.api.movement.z;s.key('keyup','KeyE');
+ s.key('keydown','KeyE');for(let i=0;i<9;i++)s.tick(.05);const releaseZ=s.api.movement.z;s.key('keyup','KeyE');
  for(let i=0;i<80&&!/^1 \/ 6/.test(s.ids.get('throw-score').textContent);i++)s.tick(.01);
  assert.match(s.ids.get('throw-score').textContent,/^1 \/ 6 pots/);assert(s.api.movement.z<releaseZ);assert.equal(s.api.movement.running,true);
 });
 
 test('the fixed practice range still charges with Space without snapping the aim',async()=>{
  const s=await setup({moving:false}),before=s.guide();s.key('keydown','Space');s.tick(.1);assert.deepEqual(s.guide().points,before.points);s.key('keyup','Space');assert.match(s.ids.get('throw-score').textContent,/1 throw$/);
+});
+
+for(const moving of [false,true])test((moving?'moving course':'regular range')+' charges on left hold, aims while held, and throws once on release',async()=>{
+ const s=await setup({moving}),before=s.guide();s.pointer('pointerdown');for(let i=0;i<10;i++)s.tick(.05);assert.match(s.ids.get('throw-score').textContent,/0 throws$/);assert(Number(s.ids.get('throw-charge').getAttribute('aria-valuenow'))>0);
+ s.pointer('pointermove',{clientY:260});s.api.updateCamera(s.camera);assert(s.guide().landing.z<before.landing.z,'look angle still changes during mouse charge');
+ s.pointer('pointerup');s.pointer('lostpointercapture');s.pointer('pointerup');assert.match(s.ids.get('throw-score').textContent,/1 throw$/);assert.match(s.ids.get('throw-stick-name').textContent,/Stick 2/);
+});
+test('right clicks and cancelled mouse capture cannot release a stick',async()=>{
+ const s=await setup();s.pointer('pointerdown',{button:2});s.tick(.5);s.pointer('pointerup',{button:2});assert.match(s.ids.get('throw-score').textContent,/0 throws$/);
+ for(const type of ['pointercancel','lostpointercapture']){s.pointer('pointerdown');s.tick(.3);s.pointer(type);s.pointer('pointerup');assert.match(s.ids.get('throw-score').textContent,/0 throws$/);}
 });
