@@ -10,7 +10,7 @@ test('Senet special squares, capture, and restricted exit throws',()=>{
  let g=ready();g.pieces[0].pos=25;g.roll=1;movePiece(g,'0-0');assert.equal(g.turn,0);assert.equal(g.pieces[0].pos,26);
  g.roll=1;movePiece(g,'0-0');assert.equal(g.pieces[0].pos,15);assert.equal(g.turn,1);
  g=ready();g.pieces[0].pos=28;g.roll=2;assert(!legalPieces(g).includes(g.pieces[0]));g.roll=3;movePiece(g,'0-0');assert(g.pieces[0].done);
- g=ready();g.pieces[0].pos=17;g.pieces[5].pos=20;g.roll=3;movePiece(g,'0-0');assert.equal(g.pieces[5].pos,15);assert.match(g.message,/opposing piece returns/);
+ g=ready();g.pieces[0].pos=17;g.pieces[5].pos=20;g.roll=3;movePiece(g,'0-0');assert.equal(g.pieces[5].pos,0);assert.match(g.message,/opposing piece returns/);
 });
 test('zero passes, invalid selections do not consume a throw, and completion wins',()=>{
  let g=ready();throwSticks(g,[0,0,0,0,0,0]);assert.equal(g.turn,1);assert.equal(g.roll,null);
@@ -33,4 +33,23 @@ test('both games can finish under the documented digital choices',()=>{
   while(g.winner===null&&n++<10000){throwSticks(g,Array.from({length:6},()=>rand()<.5));const moves=legalPieces(g);if(moves.length)movePiece(g,moves[Math.floor(rand()*moves.length)].id);}
   assert.notEqual(g.winner,null,kind+' must finish');
  }
+});
+
+test('Senet occupancy, protected pairs, blockades and free Rebirth returns',()=>{
+ let g=ready();g.roll=3;g.pieces[0].pos=5;g.pieces[1].pos=8;
+ assert(!movePiece(g,'0-0'));assert.equal(g.roll,3);
+ g.pieces[1].pos=0;g.pieces[5].pos=8;g.pieces[6].pos=9;
+ assert(!movePiece(g,'0-0'));
+ g.roll=5;assert(movePiece(g,'0-0')); // A pair may be passed.
+ g=ready();g.pieces[0].pos=5;g.pieces[5].pos=8;g.pieces[6].pos=9;g.pieces[7].pos=10;g.roll=6;
+ assert(!movePiece(g,'0-0')); // A triple may not be passed.
+ g=ready();g.pieces[0].pos=26;g.pieces[1].pos=15;g.roll=1;
+ assert(movePiece(g,'0-0'));assert.equal(g.pieces[0].pos,14);
+ g=ready();g.pieces[5].pos=3;g.roll=3;assert(movePiece(g,'0-0'));assert.equal(g.pieces[5].pos,0);
+});
+
+test('a captured Senet piece re-enters from the waiting area',()=>{
+ const g=ready();g.pieces[0].pos=17;g.pieces[5].pos=20;g.roll=3;
+ assert(movePiece(g,'0-0'));assert.equal(g.pieces[5].pos,0);assert.equal(g.pieces[5].done,false);
+ g.roll=2;assert(movePiece(g,'1-0'));assert.equal(g.pieces[5].pos,2);
 });

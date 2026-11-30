@@ -1,4 +1,4 @@
-import {createGame, throwSticks, legalPieces, movePiece} from './egypt-games-engine.mjs';
+import {createGame, throwSticks, legalPieces, movePiece, senetRebirth} from './egypt-games-engine.mjs';
 
 // A review step keeps a throw or a move from silently handing the game to the other player.
 export function createTable() {
@@ -28,11 +28,14 @@ export function movePlan(game,id) {
   const piece=legalPieces(game).find(p=>p.id===id);
   if(!piece)return null;
   const landing=piece.pos+game.roll,home=landing>30,route=[];
+  const rebirthGame={...game,pieces:game.pieces.map(p=>p.owner!==piece.owner&&!p.done&&p.pos===landing?{...p,pos:0}:p)};
+  const rebirth=landing===27?senetRebirth(rebirthGame,id):null;
   for(let n=piece.pos+1;n<=Math.min(30,landing);n++)route.push(n);
   if(home)route.push('home');
-  else if(landing===27)route.push(15);
-  return {id,from:piece.pos,landing,to:home?'home':landing===27?15:landing,home,route,
-    captures:game.pieces.filter(p=>p.owner!==piece.owner&&!p.done&&p.pos===landing&&landing>15).map(p=>p.id)};
+  else if(landing===27)route.push(rebirth||'waiting');
+  return {id,from:piece.pos,landing,to:home?'home':landing===27?rebirth:landing,home,route,
+    captureTo:0,
+    captures:game.pieces.filter(p=>p.owner!==piece.owner&&!p.done&&p.pos===landing).map(p=>p.id)};
 }
 export function selectPiece(table,id) {
   if(!['choose','confirm'].includes(table.phase))return false;

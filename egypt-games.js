@@ -74,7 +74,7 @@ if (root) {
     root.querySelector('[data-camera]').hidden = game.kind !== 'senet';
     threeView?.sync(game,legal);
   }
-  function performMove(id){const piece=game.pieces.find(p=>p.id===id);if(!piece)return;const landing=piece.pos+game.roll,capture=game.kind==='senet'&&game.pieces.some(p=>p.owner!==piece.owner&&!p.done&&p.pos===landing&&landing>15);if(!movePiece(game,id))return;effects.cue('step');if(game.winner!==null)effects.cue('win');else if(game.kind==='senet'){if(landing===27){effects.cue('water');setTimeout(()=>effects.cue('rebirth'),650);}else if(landing===26)effects.cue('bonus');else if(piece.done)effects.cue('home');else if(capture)effects.cue('capture');}}
+  function performMove(id){const piece=game.pieces.find(p=>p.id===id);if(!piece)return;const landing=piece.pos+game.roll,capture=game.kind==='senet'&&game.pieces.some(p=>p.owner!==piece.owner&&!p.done&&p.pos===landing);if(!movePiece(game,id))return;effects.cue('step');if(game.winner!==null)effects.cue('win');else if(game.kind==='senet'){if(landing===27){effects.cue('water');setTimeout(()=>effects.cue('rebirth'),650);}else if(landing===26)effects.cue('bonus');else if(piece.done)effects.cue('home');else if(capture)effects.cue('capture');}}
   function renderGuide(legal) {
     const heading=root.querySelector('[data-guide-title]'),hint=root.querySelector('[data-guide-hint]'),choices=root.querySelector('[data-move-choices]');
     if(!heading)return;

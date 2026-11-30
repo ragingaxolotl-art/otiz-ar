@@ -34,8 +34,19 @@ export function square(piece) {
 export function legalPieces(game) {
   if (game.roll === null || game.roll === 0 || game.winner !== null) return [];
   const own = game.pieces.filter(p => p.owner === game.turn && !p.done && !p.eaten);
-  if (game.kind === 'senet') return own.filter(p =>
-    (p.pos !== 28 || game.roll === 3) && (p.pos !== 29 || game.roll === 2));
+  if (game.kind === 'senet') return own.filter(p => {
+    if ((p.pos === 28 && game.roll !== 3) || (p.pos === 29 && game.roll !== 2)) return false;
+    const landing = p.pos + game.roll;
+    const occupied = n => game.pieces.find(q => !q.done && q.pos === n && n > 0);
+    const enemyAt = n => occupied(n)?.owner === 1 - p.owner;
+    for (let n = p.pos + 1; n <= Math.min(30, landing); n++) {
+      if (enemyAt(n) && enemyAt(n + 1) && enemyAt(n + 2)) return false;
+    }
+    if (landing > 30) return true;
+    const target = occupied(landing);
+    if (target?.owner === p.owner) return false;
+    return !target || !(enemyAt(landing - 1) || enemyAt(landing + 1));
+  });
   const waiting = own.filter(p => !p.lion && p.pos === 0);
   return waiting.length ? (game.roll === 1 ? waiting : []) : own;
 }
@@ -54,12 +65,12 @@ export function movePiece(game, id) {
     else {
       let captures=0;
       for (const other of game.pieces) {
-        if (other.owner !== piece.owner && !other.done && other.pos === piece.pos && other.pos > 15) {other.pos = 15;captures++;}
+        if (other.owner !== piece.owner && !other.done && other.pos === piece.pos) {other.pos = 0;captures++;}
       }
       again = piece.pos === 26;
-      if (piece.pos === 27) { piece.pos = 15; game.message = 'Waters of Chaos: return to Rebirth (15). '; }
+      if (piece.pos === 27) { piece.pos = senetRebirth(game, piece.id); game.message = `Waters of Chaos: return to ${piece.pos || 'the waiting area'}. `; }
       else game.message = `Moved to ${piece.pos}${again ? ', the House of Beauty' : ''}. `;
-      if(captures)game.message+=`${captures} opposing ${captures===1?'piece returns':'pieces return'} to Rebirth (15). `;
+      if(captures)game.message+='The opposing piece returns off the board to the waiting area and must enter again. ';
       if(piece.pos===28)game.message+='This piece needs a three on a later turn to go home. ';
       if(piece.pos===29)game.message+='This piece needs a two on a later turn to go home. ';
     }
@@ -90,4 +101,12 @@ export function movePiece(game, id) {
     game.message = game.winner === 'tie' ? 'A draw! Both lions ate the same number of counters.' : `${player(game.winner)} wins!`;
   } else nextTurn(game, again);
   return true;
+}
+
+// Keep Rebirth returns on a free square; zero denotes the off-board waiting area.
+export function senetRebirth(game, id) {
+  for (let n = 15; n > 0; n--) {
+    if (!game.pieces.some(p => p.id !== id && !p.done && p.pos === n)) return n;
+  }
+  return 0;
 }
