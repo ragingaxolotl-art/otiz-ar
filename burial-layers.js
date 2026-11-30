@@ -1,5 +1,5 @@
 /* Four Meshy shrines around the existing sarcophagus and the three-coffin assembly. */
-(function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.BurialLayers=api;})(typeof window==='object'?window:globalThis,function(){
+(function(root,factory){const api=factory(typeof module==='object'&&module.exports?require('./burial-dimensions.js'):root.BurialDimensions);if(typeof module==='object'&&module.exports)module.exports=api;else root.BurialLayers=api;})(typeof window==='object'?window:globalThis,function(Dimensions){
  'use strict';
  const layers=[
   {id:'burial-shrine-207-ai',name:'Outermost shrine',carter:'207'},
@@ -13,6 +13,7 @@
  function create({THREE:T,scene,onChange=()=>{},onReveal=()=>{},onDoors=()=>{},collectionMode=false,message=()=>{}}={}){
   const $=id=>document.getElementById(id),panel=$('burial-layer-panel'),start=$('burial-layer-start'),status=$('burial-layer-status'),next=$('burial-layer-next'),previous=$('burial-layer-previous'),reset=$('burial-layer-reset'),close=$('burial-layer-close');
   let stage=0,opened=false,ready=false,coffinsActive=false,shrines=[],stone=[],coffins=null,doors=[],doorsOpen=false,cutaway=false,removed=new Set();
+  let worldOpening=false,openingActive=false;
   const openDoors=$('burial-layer-open');
   function setDoors(value){doorsOpen=!!value;doors.forEach((d,i)=>{d.rotation.y=(i===0?-1:1)*(doorsOpen?Math.PI*.52:0);});visibility();onChange();onDoors(doorsOpen);ui();}
   function ui(){
@@ -26,9 +27,9 @@
   const clipped=new WeakSet();
   function cutFront(group,backOnly=false){if(clipped.has(group))return;clipped.add(group);group.updateWorldMatrix(true,true);const box=new T.Box3().setFromObject(group),z=(box.min.z+box.max.z)/2+(backOnly?.7:0),plane=new T.Plane(new T.Vector3(0,0,1),-z);group.traverse(o=>{if(!o.isMesh)return;const clip=m=>{const copy=m.clone();copy.clippingPlanes=[plane];copy.clipShadows=true;return copy;};o.material=Array.isArray(o.material)?o.material.map(clip):clip(o.material);});}
   function visibility(){
-   shrines.forEach((e,i)=>{e.group.visible=collectionMode?i<=stage&&!cutaway&&!removed.has(layers[i].id):i===stage||stage===0&&doorsOpen&&i===1;if(collectionMode&&i<stage)cutFront(e.group);});
-   stone.forEach(({object,visible})=>{const lid=object.userData.stoneLid===true;object.visible=visible&&!removed.has('stone-sarcophagus')&&(stage===4||collectionMode&&stage>4&&!cutaway&&!lid);});
-   if(coffins)coffins.group.visible=stage>=(collectionMode?5:4)&&!coffinsActive;
+   shrines.forEach((e,i)=>{e.group.visible=collectionMode?(i<=stage||openingActive)&&!cutaway&&!removed.has(layers[i].id):i===stage||stage===0&&doorsOpen&&i===1;if(collectionMode&&i<stage&&!worldOpening)cutFront(e.group);});
+   stone.forEach(({object,visible})=>{const lid=object.userData.stoneLid===true;object.visible=visible&&!removed.has('stone-sarcophagus')&&(openingActive||stage===4||collectionMode&&stage>4&&!cutaway&&(!lid||worldOpening));});
+   if(coffins)coffins.group.visible=(openingActive||stage>=(collectionMode?5:4))&&!coffinsActive;
   }
   function setStage(value){
    if(!ready||coffinsActive)return;
@@ -69,11 +70,11 @@
    parts.forEach(s=>{s.parent.add(s.object);stone.push(s);});
    const bottom=bounds.min.y,pivot=new T.Group();pivot.name='aligned-stone-sarcophagus';pivot.position.copy(bounds.getCenter(new T.Vector3()));scene.add(pivot);
    stone.forEach(s=>pivot.attach(s.object));pivot.rotation.y=0;pivot.updateWorldMatrix(true,true);
-   const rotated=new T.Box3().setFromObject(pivot).getSize(new T.Vector3());pivot.scale.set(1.62/rotated.x,1.48/rotated.y,2.76/rotated.z);pivot.updateWorldMatrix(true,true);
+   const rotated=new T.Box3().setFromObject(pivot).getSize(new T.Vector3());pivot.scale.set(Dimensions.stone.width/rotated.x,Dimensions.stone.height/rotated.y,Dimensions.stone.length/rotated.z);pivot.updateWorldMatrix(true,true);
    pivot.position.y+=bottom-new T.Box3().setFromObject(pivot).min.y;pivot.position.x=-3.3765;pivot.position.z=-3.3678;pivot.updateWorldMatrix(true,true);
    // The source is an open stone case. Add a separate teaching lid for the top-opening motion.
    const stoneBox=new T.Box3().setFromObject(pivot),stoneSize=stoneBox.getSize(new T.Vector3()),stoneCenter=stoneBox.getCenter(new T.Vector3()),sourceMaterial=stone.map(s=>s.object.material).flat().find(m=>m.name==='Granite_Brown'),lidMaterial=sourceMaterial.clone();lidMaterial.clippingPlanes=null;
-   const lid=new T.Mesh(new T.BoxGeometry(stoneSize.x+.06,.14,stoneSize.z+.06),lidMaterial);lid.name='stone-sarcophagus-lid';lid.userData.stoneLid=true;lid.position.set(stoneCenter.x,stoneBox.max.y+.07,stoneCenter.z);scene.add(lid);stone.push({object:lid,visible:true});
+   const lid=new T.Mesh(new T.BoxGeometry(Dimensions.stone.lidWidth,Dimensions.stone.lidThickness,Dimensions.stone.lidLength),lidMaterial);lid.name='stone-sarcophagus-lid';lid.userData.stoneLid=true;lid.position.set(stoneCenter.x,stoneBox.max.y+Dimensions.stone.lidThickness/2,stoneCenter.z);scene.add(lid);stone.push({object:lid,visible:true});
    ready=true;visibility();onChange();ui();
   }
   function open(id){if(id&&!collectionMode)setStage(stageFor(id));opened=true;ui();}
@@ -82,7 +83,7 @@
    if(opened&&(!near||coffinsActive)){opened=false;ui();}
    start.hidden=!ready||!near||opened||coffinsActive;
   }
-  return {attach,open,update,remove(id){removed.add(id);visibility();onChange();},setCutaway(value){cutaway=!!value;visibility();},openContainer(){if(stage===0)setDoors(true);setStage(stage+1);},reveal:id=>setStage(stageFor(id)),reset:()=>setStage(0),get stage(){return stage;},get doorsOpen(){return doorsOpen;},get doors(){return doors;},get coffinsVisible(){return ready&&stage===5;},get ready(){return ready;},get layers(){return layers;},get shrineObjects(){return shrines.map(s=>s.group);},get coffinObject(){return coffins?.group;},get stoneObjects(){return stone.map(s=>s.object);}};
+  return {attach,open,update,remove(id){removed.add(id);visibility();onChange();},setCutaway(value){cutaway=!!value;visibility();},setWorldOpening(value){worldOpening=!!value;visibility();},setOpeningActive(value){openingActive=!!value;visibility();},openContainer(){if(stage===0){if(worldOpening)doorsOpen=true;else setDoors(true);}setStage(stage+1);},reveal:id=>setStage(stageFor(id)),reset:()=>setStage(0),get stage(){return stage;},get doorsOpen(){return doorsOpen;},get doors(){return doors;},get coffinsVisible(){return ready&&stage===5;},get ready(){return ready;},get layers(){return layers;},get shrineObjects(){return shrines.map(s=>s.group);},get coffinObject(){return coffins?.group;},get stoneObjects(){return stone.map(s=>s.object);}};
  }
  return {layers,stageFor,create};
 });

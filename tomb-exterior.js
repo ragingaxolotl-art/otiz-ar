@@ -10,7 +10,13 @@
   function place(){if(state.phase!=='carrying'||!F.atClearing(player().x,player().z)){message('Move the packed burial assembly outside before opening.');return false;}return placeOutside();}
   function placeOutside(){const center=F.clearing,y=F.anchor.y+C.groundHeight(0,49);
    for(const [i,id]of['207','237','238','239'].entries()){const e=exhibits.find(e=>e.def.id==='burial-shrine-'+id+'-ai');e.group.position.x=center.x;e.group.position.z=center.z;e.group.position.y+=y+i*.04;e.pickBounds.setFromObject(e.group);}
-   const pivot=scene.getObjectByName('aligned-stone-sarcophagus');if(pivot){pivot.position.x=center.x;pivot.position.z=center.z;pivot.position.y+=y+.16;}
+   const pivot=scene.getObjectByName('aligned-stone-sarcophagus');if(pivot){
+    pivot.updateWorldMatrix(true,true);const before=pivot.getWorldPosition(new T.Vector3()),bottom=new T.Box3().setFromObject(pivot).min.y;
+    pivot.position.x=center.x;pivot.position.z=center.z;pivot.position.y+=y+.16-bottom;pivot.updateWorldMatrix(true,true);const delta=pivot.getWorldPosition(new T.Vector3()).sub(before);
+    // The separate lid lives outside the stone pivot. Transport it with the
+    // case, retaining their relative fit and avoiding a lid left in the tomb.
+    for(const object of stone){let inside=false;for(let p=object;p;p=p.parent)if(p===pivot)inside=true;if(inside)continue;const target=object.getWorldPosition(new T.Vector3()).add(delta);object.position.copy(object.parent?object.parent.worldToLocal(target):target);}
+   }
    assembly.group.position.x=center.x;assembly.group.position.z=center.z;assembly.group.position.y+=y+.16;assembly.pickBounds.setFromObject(assembly.group);
    setState(F.transition(state,'place',true));exhibits.find(e=>e.def.id==='burial-shrine-207-ai').group.visible=true;for(const mesh of stone)mesh.visible=false;rebuild();teleport({x:center.x,z:center.z-6.3,feet:y},{x:center.x,y:y+1.3,z:center.z});onPlaced();message('The packed burial assembly has been moved outside to the study clearing. Interact with the outermost shrine to open it.');return true;
   }
@@ -30,7 +36,7 @@
    }
   }
   return{
-   models:models.items,world,group,get state(){return state;},get inspectionGroup(){return packed;},get center(){return state.placed?F.clearing:{x:-3.3765,z:-3.3678};},
+   models:models.items,world,group,get state(){return state;},get inspectionGroup(){return packed;},get center(){return state.placed?{x:assembly.group.position.x,z:assembly.group.position.z}:{x:-3.3765,z:-3.3678};},
    openingGate:{canOpen:()=>F.canOpen(state),canTransport:()=>attached&&state.phase==='inside',transport:collect},
    replaceShrine(e){const i=['207','237','238','239'].findIndex(n=>e.def.id==='burial-shrine-'+n+'-ai');if(i<0)return null;const item=models.items[i],copy=item.group.clone(true);copy.position.set(0,-item.dimensions[1]/2,0);copy.rotation.set(0,0,0);return copy;},
    attach(all,layers,tomb){exhibits=all;stone=layers.stoneObjects;assembly=all.find(e=>e.def.id==='nested-coffins-ai');if(tomb)textureStoneFloor(tomb,layers);attached=true;ui();},
@@ -43,7 +49,7 @@
    height(x,z){const p=F.toExterior(x,z);const y=world.surfaceHeight(p.x,p.z);return F.anchor.y+(Number.isFinite(y)?y:C.groundHeight(p.x,p.z));},
    view(isOutside){outside=isOutside;group.visible=isOutside;scene.fog=isOutside?group.fog:null;},
    update(){if(state.phase==='carrying'){for(const e of exhibits.filter(e=>e.def.interaction==='burial-layer'))e.group.visible=false;for(const mesh of stone)mesh.visible=false;}if(performance.now()-lastUI>200){lastUI=performance.now();ui();}},
-   nearBurial(x,z){if(!state.placed)return Math.hypot(x+3.3765,z+3.3678)<4.8&&x<1.2;return Math.hypot(x-F.clearing.x,z-F.clearing.z)<7;}
+   nearBurial(x,z){if(!state.placed)return Math.hypot(x+3.3765,z+3.3678)<4.8&&x<1.2;return Math.hypot(x-assembly.group.position.x,z-assembly.group.position.z)<7;}
   };
  }};
 })(window);

@@ -1,8 +1,8 @@
 /* Constructed classroom reconstruction, not a scan of Tutankhamun's remains. */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.WrappedMummy=api;})(typeof window==='object'?window:globalThis,function(){
  function createInner(T,closed,crookSource,maskSource){
-  const group=new T.Group();group.name='innermost-coffin';group.position.copy(closed.position);group.quaternion.copy(closed.quaternion);group.scale.copy(closed.scale);
-  const detailed=!!closed.getObjectByName('inner-lid');
+  const group=new T.Group();group.name='innermost-coffin';if(closed.parent)closed.parent.add(group);group.position.copy(closed.position);group.quaternion.copy(closed.quaternion);group.scale.copy(closed.scale);
+  const detailed=!!closed.getObjectByName('inner-lid');let metric=false;for(let o=closed;o;o=o.parent)if(o.userData.museumScale)metric=true;
   const gold=new T.MeshStandardMaterial({color:0x9e7226,metalness:.65,roughness:.48,side:T.DoubleSide,envMapIntensity:.12});
   if(detailed){for(const child of closed.children)group.add(child.clone(true));}
   else{
@@ -27,7 +27,11 @@
   for(const side of [-1,1]){const palm=new T.Mesh(new T.SphereGeometry(1,16,12),gold);palm.name='gold-hand-'+(side<0?'left':'right');palm.scale.set(.032,.065,.018);const handX=side<0?-.135:.06,handY=side<0?.27:.25;palm.position.set(handX,handY,-.055);palm.rotation.z=side*.7;mummy.add(palm);for(let i=0;i<4;i++){const finger=new T.Mesh(new T.CapsuleGeometry(.006,.037,3,6),gold);finger.position.set(handX+(i-1.5)*.011,handY+.05,-.042);finger.rotation.z=side*.7;mummy.add(finger);}}
   if(crookSource){const root=new T.Group(),copy=crookSource.clone(true);root.add(copy);copy.rotation.x=Math.PI/2;root.updateMatrixWorld(true);const box=new T.Box3().setFromObject(root),size=box.getSize(new T.Vector3()),scale=.48/Math.max(size.x,size.y,size.z),center=box.getCenter(new T.Vector3());copy.position.sub(center);root.scale.setScalar(scale);root.position.set(.025,.24,-.025);root.name='crook-and-flail-on-wrappings';mummy.add(root);}
   if(maskSource){const root=new T.Group(),copy=maskSource.clone(true);root.add(copy);root.updateMatrixWorld(true);const box=new T.Box3().setFromObject(root),size=box.getSize(new T.Vector3()),center=box.getCenter(new T.Vector3()),scale=.43/size.y;copy.position.sub(center);root.scale.setScalar(scale);root.position.set(0,.61,-.055);root.name='gold-mask-over-wrapped-head-and-shoulders';mummy.add(root);}
-  if(detailed){mummy.scale.z=.65;mummy.position.z=.015;}
+  if(detailed&&metric){
+   // The parent now carries metric coffin scale; fit the linen body by its
+   // measured length, keeping mask, hands and staff attached to that body.
+   mummy.scale.z=.9;group.updateWorldMatrix(true,true);const bodyBounds=()=>{const box=new T.Box3();for(const name of ['linen-covered-head','wrapped-shoulders-and-torso','wrapped-legs','wrapped-feet'])box.union(new T.Box3().setFromObject(mummy.getObjectByName(name)));return box;};let b=bodyBounds();mummy.scale.multiplyScalar(1.67/b.getSize(new T.Vector3()).y);group.updateWorldMatrix(true,true);b=bodyBounds();const coffinBox=new T.Box3().setFromObject(group.getObjectByName('inner-hollow-case')).union(new T.Box3().setFromObject(group.getObjectByName('inner-lid'))),goal=b.getCenter(new T.Vector3());goal.y=coffinBox.getCenter(new T.Vector3()).y;goal.z+=coffinBox.min.z+.055-b.min.z;const current=b.getCenter(new T.Vector3());mummy.position.add(group.worldToLocal(goal).sub(group.worldToLocal(current)));group.updateWorldMatrix(true,true);mummy.userData.lengthMetres=1.67;mummy.userData.scaleNote='Fully wrapped adult teaching reconstruction; stature is approximate.';
+  }else if(detailed){mummy.scale.z=.65;mummy.position.z=.015;}
   group.userData.teachingReconstruction=true;group.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});return group;
  }
  return{createInner};

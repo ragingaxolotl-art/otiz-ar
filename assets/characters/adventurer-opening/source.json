@@ -1,0 +1,7 @@
+{
+  "source": "Existing user-provided Adventurer opening character; complete model, no mesh edits in this change.",
+  "source_file": "outputs/adventurer-hands-remade/adventurer-hands-rigged.glb",
+  "sha256": "0e0f1e85f1fc64289cc1c471a5467e2f016fca5a73c26f1771d12a841588ade6",
+  "bytes": 40361516,
+  "processing": "Byte-for-byte transport packaging only. Editable body and all individual garments retained on the shared rig."
+}
