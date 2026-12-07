@@ -11,7 +11,9 @@
    mesh.raycast=bvh.acceleratedRaycast;meshes++;triangles+=count;
   });return{meshes,triangles};}
   function configure(ray){ray.firstHitOnly=true;return ray;}
-  return{prepare,configure};
+  const point=new T.Vector3();
+  function candidates(items,ray){return items.filter(e=>{const box=e.pickBounds;if(!box||box.containsPoint(ray.ray.origin))return true;const hit=ray.ray.intersectBox(box,point);return !!hit&&ray.ray.origin.distanceToSquared(hit)<=ray.far*ray.far;});}
+  return{prepare,configure,candidates};
  }
  return{create};
 });

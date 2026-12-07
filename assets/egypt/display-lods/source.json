@@ -1,0 +1,248 @@
+{
+  "purpose": "Lighter index buffers for walking displays; original geometry and UV attributes remain available for close inspection.",
+  "generator": "meshoptimizer 0.24 simplifyWithAttributes, locked borders; index buffers only",
+  "algorithm_source": "https://github.com/zeux/meshoptimizer/blob/v0.24/js/README.md",
+  "source_credits": "Original artifact authors, source links and licenses remain in tomb.html Controls & credits and the individual source records beside these models.",
+  "sources": [
+    {
+      "path": "assets/egypt/exterior/models/shrine-207.glb",
+      "sha256": "683053dc8f886b5ecfb6ce4c92bc9e941dfb071f6ec401fb771c69276a0ed522"
+    },
+    {
+      "path": "assets/egypt/exterior/models/shrine-237.glb",
+      "sha256": "8a97d689725273992e0a8dd1db2c48aafeeeb13ca387e3c81d3876ecb1ab49e9"
+    },
+    {
+      "path": "assets/egypt/exterior/models/shrine-238.glb",
+      "sha256": "a98ac58637da0303eb9407389334922cc7fd0f1732ada71967de8aefdf586a63"
+    },
+    {
+      "path": "assets/egypt/exterior/models/shrine-239.glb",
+      "sha256": "c1ebf7e226c84fa22c98c5d8905ae366692deda23d5771f13267dd8131adb53d"
+    },
+    {
+      "path": "assets/egypt/models/403-headrest-cabinet.glb",
+      "sha256": "e3beb11bef5ae18aeb69ce098225d57483c7214229eb197cf545a8a4bdf8ff7e"
+    },
+    {
+      "path": "assets/egypt/models/403a-turquoise-glass-headrest.glb",
+      "sha256": "95367088cc38dccf2e9bcf78173218fb684fa30c536a0a2e68ad2b296d555f17"
+    },
+    {
+      "path": "assets/egypt/models/403b-dark-blue-faience-headrest.glb",
+      "sha256": "ef81fc75f86bfa020d40aa5d7ae49789eb8ebce14655e38b6657434a60e92eb3"
+    },
+    {
+      "path": "assets/egypt/models/403c-ivory-headrest-shu-and-lions.glb",
+      "sha256": "127d610cc2baa7ec4293e4a5752cca04b7db57ef30a7e1ec98dd1b2f9d9c3999"
+    },
+    {
+      "path": "assets/egypt/models/403d-folding-ivory-headrest.glb",
+      "sha256": "88c09caba87174a1b4b126bae4b1f59761d2b398f8322133347d351335db82ce"
+    },
+    {
+      "path": "assets/egypt/models/ankhesenamun-chest.glb",
+      "sha256": "f650d50149953f4a2df2a57c5e9188875b5397c5ddc478bb1c4cd0590072e1df"
+    },
+    {
+      "path": "assets/egypt/models/anubis-user/model.parts.json",
+      "sha256": "127ef235d5c8f94e9558bf874f0fc2bac7a6443028bbd2396ac397e7e1a353f5"
+    },
+    {
+      "path": "assets/egypt/models/burial-shrine-237-ai.glb",
+      "sha256": "ee808214936ca05436d5b1814c31d0a2e7f7d9dc9aca05b6f8a981942b40c7a5"
+    },
+    {
+      "path": "assets/egypt/models/burial-shrine-238-ai.glb",
+      "sha256": "6eff94c25853fe721cb0d76042a8ff3725abfa747699e168db72997676e57329"
+    },
+    {
+      "path": "assets/egypt/models/burial-shrine-239-ai.glb",
+      "sha256": "765faa0b336d4d5eac0261a3ec1a6c2cfdcdd1b83b97331fc1d8765f49af3d5f"
+    },
+    {
+      "path": "assets/egypt/models/canopic-shrine-ai.glb",
+      "sha256": "2389e44f3199e48b2d075bdf8ea629b9bb8fccd988daab1d37e6c2c9680ae33d"
+    },
+    {
+      "path": "assets/egypt/models/carter-50-user/model.parts.json",
+      "sha256": "4f092acf3347884fd99dfa94bf6d719a71636989a2a9aee57f3eb53f5a1c6a9a"
+    },
+    {
+      "path": "assets/egypt/models/chariot-ai.glb",
+      "sha256": "af9ea1b46158ac50cadd8e154c098c595a350f8bb6d155985c00136ddb4b48dc"
+    },
+    {
+      "path": "assets/egypt/models/cow-head-user/model.parts.json",
+      "sha256": "6c42234d2d5a4fc798fc1e8100dd26871744cd98652ce3fbf17619a34ca5119b"
+    },
+    {
+      "path": "assets/egypt/models/crook-staff-ai.glb",
+      "sha256": "e15eee517efaf5909890c51ab9ba6dc80a6b50260e6a337e5df5dd195720e9b3"
+    },
+    {
+      "path": "assets/egypt/models/diadem-ai.glb",
+      "sha256": "077962406bda47fe4cfb3b562db9cdc19e998cb765eb50bad45a5fc911d67530"
+    },
+    {
+      "path": "assets/egypt/models/fan-ai.glb",
+      "sha256": "956921f0f74fd26293d9a0941b3a2882d486a009154954e21c51fee0dbdf813d"
+    },
+    {
+      "path": "assets/egypt/models/funerary-bed-ai.glb",
+      "sha256": "d5eb2a07fad3d4b28628bfd73f0fbfb7870334953e30a7a82af5d6132dd7774d"
+    },
+    {
+      "path": "assets/egypt/models/guardian-khat-ai.glb",
+      "sha256": "50cb902be78a2a80db618701a376c90c59cfa1cccf2c357db118d9a4642e972e"
+    },
+    {
+      "path": "assets/egypt/models/guardian-statue-ai.glb",
+      "sha256": "481672fe7283718e47011ad6d7f7ffa723760dded0f3326214e55a70debc722d"
+    },
+    {
+      "path": "assets/egypt/models/inner-coffin-ai.glb",
+      "sha256": "7be8723e877e22a7cd1aca42abf582ef95937cede2c935a3f7266df5fafa1f4c"
+    },
+    {
+      "path": "assets/egypt/models/lotus-ai.glb",
+      "sha256": "8fc92d032b962506713a32d039e89c35cbf977418e00bb51cb7faca422e52368"
+    },
+    {
+      "path": "assets/egypt/models/middle-coffin-ai.glb",
+      "sha256": "62d610f2f680320bb3aacd4a151b7d37434c977e330947c2424a8b6003868580"
+    },
+    {
+      "path": "assets/egypt/models/model-boat-2-ai.glb",
+      "sha256": "48a597536ac82dd0df0824009fa90fdd9865a2df9dd3c33975449423914db45e"
+    },
+    {
+      "path": "assets/egypt/models/model-boat-ai.glb",
+      "sha256": "5de3fe2e917d375a28339340e8bd24606a3f77479b76c35cc6e3937859aae329"
+    },
+    {
+      "path": "assets/egypt/models/nested-coffins-ai.glb",
+      "sha256": "3f3818a17925a1803cdaa62587649d0569356bdb3aae6a49742d2be48495b38c"
+    },
+    {
+      "path": "assets/egypt/models/outer-coffin-ai.glb",
+      "sha256": "0a2a23294f71dcfe0ba68c44a0c3378245cc75d829b5e5ae1e7ab44d34b107c5"
+    },
+    {
+      "path": "assets/egypt/models/painted-chest.glb",
+      "sha256": "dd4939b23230bb57cbf1864e8aeafeaea96934c5d76154f69c55cb535dd1de54"
+    },
+    {
+      "path": "assets/egypt/models/pectoral-ai.glb",
+      "sha256": "5888da8ca6b54ae065908c547f12fd047ec95a2bbcb6f1e227a22a1d764bf203"
+    },
+    {
+      "path": "assets/egypt/models/sandals-ai.glb",
+      "sha256": "ef98347d6925151886458ad4186ea871af4bd4cfa01c4c51c0637a72f1427c62"
+    },
+    {
+      "path": "assets/egypt/models/sandals-ancient-user/model.parts.json",
+      "sha256": "b8e3cf51afe041759191a2f6f2e0f5a11abadba64688a2e709e912eaa86f4686"
+    },
+    {
+      "path": "assets/egypt/models/sandals-beaded-user/model.parts.json",
+      "sha256": "6daf13f92705174375cf189504bb7c1ccba7717880f4ebfe650c7ad83b689fe4"
+    },
+    {
+      "path": "assets/egypt/models/sandals-golden-user/model.parts.json",
+      "sha256": "262426d6a9a1f648af68bd4e12aacc54e87721c572ed4032d7c268aecc76e71b"
+    },
+    {
+      "path": "assets/egypt/models/sarcophagus-replica.glb",
+      "sha256": "f18cda36e035e0a80f20ea65e2bd5a65e755a1d9a85aa97321a37ab9bc7386d5"
+    },
+    {
+      "path": "assets/egypt/models/scarab-bracelet.glb",
+      "sha256": "81d7457601c0cc1511b2cad9842fef61e6afb00a324f2e51a59cc21e61d8ffcc"
+    },
+    {
+      "path": "assets/egypt/models/scarab-ring-ai.glb",
+      "sha256": "8b73b2f5462a2a68d951aff9965c8e9c4e90a84b1227c7f7232c9a82929192d4"
+    },
+    {
+      "path": "assets/egypt/models/shabti-khepresh-ai.glb",
+      "sha256": "8b1283e60bf694398a5cd17e6361bddf9eebb8ca4d285b842205a0cd888e82e5"
+    },
+    {
+      "path": "assets/egypt/models/shabti-nemes-ai.glb",
+      "sha256": "08e3310063166f581ee8aa322ea29d68fa76ecf8a0c362924eb25ffce152b9f7"
+    },
+    {
+      "path": "assets/egypt/models/shawabti-horudja.glb",
+      "sha256": "ca1728efdf430a2695e6bf60a5650814f7b3169d2b719b935e7a8a89a3594d1f"
+    },
+    {
+      "path": "assets/egypt/models/shawabti-nedjem.glb",
+      "sha256": "bcfd6f20e0cfd91fb1f466960dc99d3c643172294cd390e64625d2f523d27eeb"
+    },
+    {
+      "path": "assets/egypt/models/shawabti-nesi-qa-shu.glb",
+      "sha256": "a0097970ceff66ed8e03ddc9a71e3e103a6f2a617d25936b8c791eae7e6edb5d"
+    },
+    {
+      "path": "assets/egypt/models/shawabti-psamtik.glb",
+      "sha256": "11e7eb15fcba9ab8136b1eaaa7de56fe708b4f4124cf7cbe767b0d2d6eea16a8"
+    },
+    {
+      "path": "assets/egypt/models/shawabti-ramose.glb",
+      "sha256": "b80aa2be96c997d828ce4763d33cfe6712d963cf78dd160f8ae28077bf4312b9"
+    },
+    {
+      "path": "assets/egypt/models/shield-2-ai.glb",
+      "sha256": "f1a45d0f54f6c4e12d5fd75bebd7934f7912d19520ae9b49192b58f16dee8d69"
+    },
+    {
+      "path": "assets/egypt/models/shield-ai.glb",
+      "sha256": "c4e7566d9de841e0e3046c8cb102b655ca401b536775b8f74040cd32fdd6f797"
+    },
+    {
+      "path": "assets/egypt/models/silver-trumpet-core.glb",
+      "sha256": "64ce4d508c9f26bfa781928dca26fb769497281fd13bd872880d08c24b8d0835"
+    },
+    {
+      "path": "assets/egypt/models/silver-trumpet.glb",
+      "sha256": "460da66ef6efe5d4f63b46b1df911ce6c3cc7c65c7e328eacee3f09d16b76c10"
+    },
+    {
+      "path": "assets/egypt/models/throwing-sticks-ai.glb",
+      "sha256": "a09c2b7827cafc56c68608cc3cbc20b3241e3ffea47e010c84d93024179e8476"
+    },
+    {
+      "path": "assets/egypt/walkthrough/lotus-head.glb",
+      "sha256": "0fcc1e81313ac7af878d177e47206c6f4e5a8a5eebf905773ac7e9b0a95c2b07"
+    },
+    {
+      "path": "assets/egypt/walkthrough/mannequin.glb",
+      "sha256": "17f63737c2bc7ab86b835205e438d14c07db46cb1ed6b91faacb445b6d6aaec5"
+    },
+    {
+      "path": "assets/egypt/walkthrough/mask.glb",
+      "sha256": "2cb40f41453e4930043749c75cac205b0f3f39d17a545e675b0e034b062f38c5"
+    },
+    {
+      "path": "assets/egypt/walkthrough/painted-chest.glb",
+      "sha256": "9dc0da1089047d6931202eb030a901083ed4f04c2258ab8d12f0262c826ab1a8"
+    },
+    {
+      "path": "assets/egypt/walkthrough/replica-parts.glb",
+      "sha256": "68c41000fe3c79349b3ad11d30bf019ab475fcbe28568bd81585538ede28d8f2"
+    },
+    {
+      "path": "assets/egypt/walkthrough/sarcophagus.glb",
+      "sha256": "d17348ce5d29d684ab5901d51fdd73bdbbba76632c6d1c5f27e00f815bf9ee72"
+    },
+    {
+      "path": "assets/egypt/walkthrough/throne.glb",
+      "sha256": "711a2d5b93d3ba5775b27577bac27ce61084adcc278a601b7917cfe3aa2347fb"
+    },
+    {
+      "path": "assets/egypt/walkthrough/valley.glb",
+      "sha256": "5c62862e50fbd2388d300ad328e5a2739eb5c609d62a165c19063e699c0237a0"
+    }
+  ]
+}
