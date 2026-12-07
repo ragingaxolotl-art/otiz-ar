@@ -3,10 +3,11 @@
   const C=root.ExteriorCore,colliders=[],features=[];let seed=6201923;const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
   const urls=root.EXTERIOR_ASSETS?.textures||{},loader=new T.TextureLoader();
   const [limestone,gravel]=await Promise.all([loader.loadAsync(urls.limestone||'assets/egypt/exterior/textures/limestone.png'),loader.loadAsync(urls.gravel||'assets/egypt/exterior/textures/gravel.png')]);
-  for(const texture of[limestone,gravel]){texture.wrapS=texture.wrapT=T.RepeatWrapping;texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());}
+  for(const texture of[limestone,gravel]){texture.wrapS=texture.wrapT=T.RepeatWrapping;texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=Math.min(renderer.userData?.textureAnisotropy||8,renderer.capabilities.getMaxAnisotropy());}
   function strataMaterial(color=0xf4e8ce){
    const material=new T.MeshStandardMaterial({map:limestone,color,roughness:1,vertexColors:true});
-   material.onBeforeCompile=shader=>{
+   material.customProgramCacheKey=()=>renderer.userData?.graphicsQuality==='low'?'terrain-fast':'terrain-detailed';
+   material.onBeforeCompile=shader=>{if(renderer.userData?.graphicsQuality==='low')return;
     shader.uniforms.valleyGravel={value:gravel};
     shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 valleyPosition;varying vec3 valleyNormal;').replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvalleyPosition=(modelMatrix*vec4(transformed,1.0)).xyz;valleyNormal=normalize(mat3(modelMatrix)*objectNormal);');
     shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 valleyPosition;varying vec3 valleyNormal;uniform sampler2D valleyGravel;').replace('#include <map_fragment>',`

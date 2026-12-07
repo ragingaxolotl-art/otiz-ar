@@ -23,6 +23,20 @@
  }
  function createWorld(input,cellSize=1){
   const triangles=[],grid=new Map();for(const raw of input){const [a,b,c]=raw.points||raw,ab=sub(b,a),ac=sub(c,a),n=[ab[1]*ac[2]-ab[2]*ac[1],ab[2]*ac[0]-ab[0]*ac[2],ab[0]*ac[1]-ab[1]*ac[0]],length=Math.sqrt(dot(n,n));if(length<1e-9)continue;const normal=n.map(v=>v/length),t={a,b,c,normal,plane:dot(normal,a),minY:Math.min(a[1],b[1],c[1]),maxY:Math.max(a[1],b[1],c[1])},id=triangles.push(t)-1;const minX=Math.floor(Math.min(a[0],b[0],c[0])/cellSize),maxX=Math.floor(Math.max(a[0],b[0],c[0])/cellSize),minZ=Math.floor(Math.min(a[2],b[2],c[2])/cellSize),maxZ=Math.floor(Math.max(a[2],b[2],c[2])/cellSize);for(let x=minX;x<=maxX;x++)for(let z=minZ;z<=maxZ;z++){const key=x+','+z;if(!grid.has(key))grid.set(key,[]);grid.get(key).push(id)}}
+  // Reuse the same spatial index for floor support instead of raycasting the
+  // entire rendered scene at every capsule substep. Geometry stays unchanged.
+  function floorAt(x,z,ceiling,maxDrop=200){
+   if(!Number.isFinite(x)||!Number.isFinite(z)||!Number.isFinite(ceiling)||!(maxDrop>=0))return NaN;
+   let best=-Infinity;const low=ceiling-maxDrop;
+   for(const id of grid.get(Math.floor(x/cellSize)+','+Math.floor(z/cellSize))||[]){
+    const t=triangles[id];if(Math.abs(t.normal[1])<=.65||t.maxY<low-1e-7||t.minY>ceiling+1e-7)continue;
+    const y=(t.plane-t.normal[0]*x-t.normal[2]*z)/t.normal[1];if(y>ceiling+1e-7||y<low-1e-7||y<=best)continue;
+    const {a,b,c}=t,den=(b[2]-c[2])*(a[0]-c[0])+(c[0]-b[0])*(a[2]-c[2]);if(Math.abs(den)<1e-14)continue;
+    const u=((b[2]-c[2])*(x-c[0])+(c[0]-b[0])*(z-c[2]))/den,v=((c[2]-a[2])*(x-c[0])+(a[0]-c[0])*(z-c[2]))/den;
+    if(u>=-1e-7&&v>=-1e-7&&u+v<=1+1e-7)best=y;
+   }
+   return best===-Infinity?NaN:best===0?0:best;
+  }
   function clear(x,z,feet,height=1.75,radius=.24){
    const start=[x,feet+radius,z],end=[x,feet+Math.max(radius,height-radius),z],seen=new Set();for(let gx=Math.floor((x-radius)/cellSize);gx<=Math.floor((x+radius)/cellSize);gx++)for(let gz=Math.floor((z-radius)/cellSize);gz<=Math.floor((z+radius)/cellSize);gz++)for(const id of grid.get(gx+','+gz)||[]){if(seen.has(id))continue;seen.add(id);const t=triangles[id];if(t.maxY<feet-.02||t.minY>feet+height+.02)continue;
     // A sloping walking surface can touch the capsule's rounded base.
@@ -33,7 +47,7 @@
   function move(start,dx,dz,options={}){
    const radius=options.radius||.24,height=options.height||1.75,jump=options.jump||0,floorAt=options.floorAt||(()=>start.feet),stepLimit=options.stepLimit??.42,result={...start},count=Math.max(1,Math.ceil(Math.hypot(dx,dz)/(radius*.25)));for(let i=0;i<count;i++)for(const [sx,sz]of [[dx/count,0],[0,dz/count]]){if(!sx&&!sz)continue;const x=result.x+sx,z=result.z+sz,f=floorAt(x,z,result.feet);let feet=result.feet;if(!options.airborne){if(Number.isFinite(f)&&Math.abs(f-result.feet)<=stepLimit)feet=f;else if(!options.allowDrop||f>result.feet+stepLimit)continue;}if(clear(x,z,feet+jump,height,radius)){result.x=x;result.z=z;result.feet=feet}}if(options.autoCrouchHeight&&height>options.autoCrouchHeight&&Math.hypot(result.x-start.x,result.z-start.z)<.001&&Math.hypot(dx,dz)>.001){const lower=move(start,dx,dz,{...options,height:options.autoCrouchHeight,autoCrouchHeight:null});if(Math.hypot(lower.x-start.x,lower.z-start.z)>.001)return{...lower,crouched:true};}return result;
   }
-  return{clear,move,triangles:triangles.length};
+  return{clear,move,floorAt,triangles:triangles.length};
  }
  return{createWorld,pointTriangleSq,segmentSegmentSq,segmentTriangleSq};
 });

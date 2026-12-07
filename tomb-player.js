@@ -2,14 +2,14 @@
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.TombPlayer=api;})(typeof window!=='undefined'?window:this,()=>{'use strict';
  const profile={height:1.75,eye:1.60,crouch:1.0,radius:.24,visibleBodyTop:1.42};
  function motion(speed,grounded,crouched,running=null){return !grounded?'jump':speed>.08&&!crouched&&(running===true||running===null&&speed>1.4)?'run':speed>.08?'walk':'idle';}
- function create({THREE:T,scene,camera,renderer,status=()=>{},character='explorer'}){
+ function create({THREE:T,scene,camera,renderer,status=()=>{},prepareModel=()=>{},character='explorer'}){
   const pivot=new T.Group(),stance=new T.Group(),direction=new T.Vector3(),point=new T.Vector3();pivot.name='Explorer player body';pivot.add(stance);pivot.visible=false;scene.add(pivot);
   const adventurer=character==='adventurer',characterName=adventurer?'Adventurer':'Girl explorer';
   const normalize=name=>name.replace(/[^a-z0-9]/gi,'').toLowerCase();
   const cameraClearance={value:.22};
   let ready=false,enabled=true,footSamples=[],last=null,metrics=null,lastStatus='',mixer=null,actions={},currentState='idle',activeAction=null,modelRoot=null,bookModel=null,headPoint=new T.Vector3(),eyeLocal=new T.Vector3(),headBone=null,forearmLength=1,forearmAdjustments=[],runningBodies=[],runningTorsoMeshes=[],animationNames=[],selectedAnimation=null,fullCharacter=false,hiddenHeadMeshes=[];
   async function load(){try{
-   status('Loading explorer body…');const g=await new T.GLTFLoader().loadAsync(adventurer?'assets/characters/adventurer-mixamo.glb':'assets/characters/girl-explorer-restored.glb?v=1'),model=g.scene;stance.add(model);
+   status('Loading explorer body…');const g=await new T.GLTFLoader().loadAsync(adventurer?'assets/characters/adventurer-mixamo.glb':'assets/characters/girl-explorer-restored.glb?v=1'),model=g.scene;await prepareModel(model);stance.add(model);
    // Keep the source skin and rig live so the supplied gait deforms body and clothing together.
    modelRoot=model;mixer=new T.AnimationMixer(model);
    for(const [state,pattern]of Object.entries((adventurer?{idle:/^Idle_11$/i,walk:/^Walking$/i,run:/^Running$/i,jump:/^Jump_Run_inplace$/i}:{idle:/idel|idle/i,walk:/walk/i,run:/run/i,jump:/jump/i}))){const clip=g.animations.find(c=>pattern.test(c.name));if(!clip)throw Error('Explorer '+state+' clip is missing');actions[state]=mixer.clipAction(clip);}
