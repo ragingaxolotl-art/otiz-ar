@@ -1,16 +1,42 @@
 (function(root){'use strict';
- root.TombExterior={async create({T,scene,renderer,camera,player,teleport,message,rebuild,onPlaced=()=>{}}){
-  const C=root.ExteriorCore,F=root.TombTransport,group=new T.Group();group.name='Carter-era excavation approach';group.position.set(F.anchor.x,F.anchor.y,F.anchor.z);group.rotation.y=Math.PI;scene.add(group);
-  const [world,models]=await Promise.all([root.ExteriorWorld.create({THREE:T,scene:group,renderer,entranceFeatures:false}),root.ExteriorContainers.create({THREE:T,scene:new T.Group(),baseUrl:'assets/egypt/exterior/models/',includeContents:false})]);
+ root.TombExterior={async create({T,scene,interior,renderer,prepare=async()=>{},player,teleport,message,rebuild,onPlaced=()=>{}}){
+  const C=root.ExteriorCore,F=root.TombTransport,group=new T.Group();group.name='Carter-era excavation approach';group.position.set(F.anchor.x,F.anchor.y,F.anchor.z);group.rotation.y=Math.PI;
+  // The fitted shrines are shared with the burial chamber. Terrain and games
+  // stay out of the scene until the first trip through the entrance.
+  const models=await root.ExteriorContainers.create({THREE:T,scene:new T.Group(),baseUrl:'assets/egypt/exterior/models/',includeContents:false});
+  const outdoors=new T.Group();outdoors.name='Valley and outdoor activities';
+  outdoors.add(group);
+  let world=null,loading=null;
+  function loadWorld(){
+   if(!loading)loading=(async()=>{
+    const terrain=await root.ExteriorWorld.create({THREE:T,scene:group,renderer,entranceFeatures:false});
+    await prepare(group);
+    world=terrain;
+    return world;
+   })().catch(error=>{
+    group.clear();
+    loading=null;
+    throw error;
+   });
+   return loading;
+  }
   let state=F.initial(),exhibits=[],stone=[],assembly=null,packed=null,attached=false,outside=false,lastUI=0;
-  const panel=document.createElement('section');panel.id='outside-transport';panel.setAttribute('aria-label','Carry burial assembly outside');panel.innerHTML='<strong id="outside-title">Excavation approach</strong><p id="outside-message">The stair landing now opens onto the excavation approach.</p><button id="outside-place" hidden>Set down in the study clearing</button><button id="outside-guide">Face the study clearing</button><button id="outside-test-inside">Visit burial chamber</button><small id="outside-distance"></small>';document.body.append(panel);
+  const panel=document.createElement('section');panel.id='outside-transport';panel.hidden=true;panel.setAttribute('aria-label','Carry burial assembly outside');panel.innerHTML='<strong id="outside-title">Excavation approach</strong><p id="outside-message">The stair landing now opens onto the excavation approach.</p><button id="outside-place" hidden>Set down in the study clearing</button><button id="outside-guide">Face the study clearing</button><button id="outside-test-inside">Visit burial chamber</button><small id="outside-distance"></small>';document.body.append(panel);
   const $=id=>document.getElementById(id),setState=next=>{state=next;ui();};
   function ui(){const p=player(),distance=Math.hypot(p.x-F.clearing.x,p.z-F.clearing.z);panel.hidden=!F.panelVisible(state,outside,attached);$('outside-title').textContent=state.phase==='carrying'?'Take it outside to open':state.placed?'Burial assembly in the study clearing':'Excavation approach';$('outside-message').textContent=state.phase==='carrying'?'Carry the packed assembly up the stairs to the outdoor study clearing.':state.placed?'Open the layers here. The coffin recording, reveal and lid animations continue in this area.':'Walk down the stairs into the tomb, or follow the valley path outside.';$('outside-place').hidden=state.phase!=='carrying';$('outside-place').disabled=!F.atClearing(p.x,p.z);$('outside-distance').textContent='Study clearing · '+Math.round(distance)+' m';$('outside-test-inside').hidden=state.phase!=='inside';}
   function collect(){if(!attached||state.phase!=='inside')return false;state=F.transition(state,'collect');for(const e of exhibits.filter(e=>e.def.interaction==='burial-layer'))e.group.visible=false;for(const mesh of stone)mesh.visible=false;return placeOutside();}
   function place(){if(state.phase!=='carrying'||!F.atClearing(player().x,player().z)){message('Move the packed burial assembly outside before opening.');return false;}return placeOutside();}
   function placeOutside(){const center=F.clearing,y=F.anchor.y+C.groundHeight(0,49);
    for(const [i,id]of['207','237','238','239'].entries()){const e=exhibits.find(e=>e.def.id==='burial-shrine-'+id+'-ai');e.group.position.x=center.x;e.group.position.z=center.z;e.group.position.y+=y+i*.04;e.pickBounds.setFromObject(e.group);}
-   const pivot=scene.getObjectByName('aligned-stone-sarcophagus');if(pivot){
+   const pivot=(interior||scene).getObjectByName('aligned-stone-sarcophagus');
+   // Both area groups use world coordinates. Transfer the original groups,
+   // including the independent lid, so returning inside leaves the room empty.
+   if(interior){
+    for(const e of exhibits)if(e.def.interaction==='burial-layer')outdoors.add(e.group);
+    if(pivot)outdoors.add(pivot);
+    for(const object of stone)if(object.parent===interior)outdoors.add(object);
+   }
+   if(pivot){
     pivot.updateWorldMatrix(true,true);const before=pivot.getWorldPosition(new T.Vector3()),bottom=new T.Box3().setFromObject(pivot).min.y;
     pivot.position.x=center.x;pivot.position.z=center.z;pivot.position.y+=y+.16-bottom;pivot.updateWorldMatrix(true,true);const delta=pivot.getWorldPosition(new T.Vector3()).sub(before);
     // The separate lid lives outside the stone pivot. Transport it with the
@@ -25,8 +51,8 @@
   function textureStoneFloor(tomb,layers){
    let roomMaterial,stoneMaterial;
    tomb.traverse(mesh=>{if(!mesh.isMesh)return;for(const material of(Array.isArray(mesh.material)?mesh.material:[mesh.material])){if(material.name==='Stone_Brushed_Khaki'&&material.map)roomMaterial=material;if(material.name==='Granite_Brown'&&material.map)stoneMaterial=material;}});
-   const material=(roomMaterial||new T.MeshStandardMaterial({color:0xd5c8b0,roughness:1,map:world.textures.limestone})).clone();material.name='Textured burial-chamber floor';material.map=material.map.clone();material.map.wrapS=material.map.wrapT=T.RepeatWrapping;material.map.repeat.set(1.4,2.1);material.map.needsUpdate=true;material.polygonOffset=true;material.polygonOffsetFactor=-1;material.polygonOffsetUnits=-1;
-   const floor=new T.Mesh(new T.PlaneGeometry(2.15,3.25),material);floor.name='textured-floor-beneath-sarcophagus';floor.rotation.x=-Math.PI/2;floor.position.set(-3.3765,.012,-3.3678);floor.receiveShadow=true;scene.add(floor);
+   const material=(roomMaterial||new T.MeshStandardMaterial({color:0xd5c8b0,roughness:1,map:stoneMaterial?.map})).clone();material.name='Textured burial-chamber floor';if(material.map){material.map=material.map.clone();material.map.wrapS=material.map.wrapT=T.RepeatWrapping;material.map.repeat.set(1.4,2.1);material.map.needsUpdate=true;}material.polygonOffset=true;material.polygonOffsetFactor=-1;material.polygonOffsetUnits=-1;
+   const floor=new T.Mesh(new T.PlaneGeometry(2.15,3.25),material);floor.name='textured-floor-beneath-sarcophagus';floor.rotation.x=-Math.PI/2;floor.position.set(-3.3765,.012,-3.3678);floor.receiveShadow=true;(interior||scene).add(floor);
    if(stoneMaterial){
     scene.updateMatrixWorld(true);const innerMaterial=stoneMaterial.clone();innerMaterial.name='Textured plain stone interior';innerMaterial.map=innerMaterial.map.clone();innerMaterial.map.wrapS=innerMaterial.map.wrapT=T.RepeatWrapping;innerMaterial.map.needsUpdate=true;
     for(const mesh of layers.stoneObjects){if(mesh.name!=='sarcophagus-inner-surfaces')continue;const g=mesh.geometry,p=g.attributes.position,n=g.attributes.normal,uv=[];const normalMatrix=new T.Matrix3().getNormalMatrix(mesh.matrixWorld);
@@ -36,19 +62,28 @@
    }
   }
   return{
-   models:models.items,world,group,get state(){return state;},get inspectionGroup(){return packed;},get center(){return state.placed?{x:assembly.group.position.x,z:assembly.group.position.z}:{x:-3.3765,z:-3.3678};},
+   models:models.items,loadWorld,get world(){return world;},outdoors,group,get state(){return state;},get inspectionGroup(){return packed;},get center(){return state.placed?{x:assembly.group.position.x,z:assembly.group.position.z}:{x:-3.3765,z:-3.3678};},
    openingGate:{canOpen:()=>F.canOpen(state),canTransport:()=>attached&&state.phase==='inside',transport:collect},
    replaceShrine(e){const i=['207','237','238','239'].findIndex(n=>e.def.id==='burial-shrine-'+n+'-ai');if(i<0)return null;const item=models.items[i],copy=item.group.clone(true);copy.position.set(0,-item.dimensions[1]/2,0);copy.rotation.set(0,0,0);return copy;},
    attach(all,layers,tomb){exhibits=all;stone=layers.stoneObjects;assembly=all.find(e=>e.def.id==='nested-coffins-ai');if(tomb)textureStoneFloor(tomb,layers);attached=true;ui();},
    collect,place,
    isCarrying:()=>state.phase==='carrying',canOpen:()=>F.canOpen(state),
-   outside(x,z,feet){const p=F.toExterior(x,z),surface=world.surfaceHeight(p.x,p.z);return z< -21.35||Number.isFinite(feet)&&Number.isFinite(surface)&&feet>=F.anchor.y+surface-.5;},
-   inView(x,z,feet){return z< -15.7||this.outside(x,z,feet);},
-   floorHeight(x,z,maxY=Infinity){const p=F.toExterior(x,z),surface=world.surfaceHeight(p.x,p.z),y=F.anchor.y+surface;return this.valid(x,z)&&Number.isFinite(y)&&y<=maxY+.04?y:NaN;},
+   outside(x,z,feet){if(!world)return false;const p=F.toExterior(x,z),surface=world.surfaceHeight(p.x,p.z);return z< -21.35||Number.isFinite(feet)&&Number.isFinite(surface)&&feet>=F.anchor.y+surface-.5;},
+   inView(x,z,feet){return !!world&&(z< -15.68||this.outside(x,z,feet));},
+   floorHeight(x,z,maxY=Infinity){if(!world)return NaN;const p=F.toExterior(x,z),surface=world.surfaceHeight(p.x,p.z),y=F.anchor.y+surface;return this.valid(x,z)&&Number.isFinite(y)&&y<=maxY+.04?y:NaN;},
    valid(x,z){const p=F.toExterior(x,z),b=C.site.bounds;return p.x>b.minX&&p.x<b.maxX&&p.z>b.minZ&&p.z<b.maxZ;},
-   height(x,z){const p=F.toExterior(x,z);const y=world.surfaceHeight(p.x,p.z);return F.anchor.y+(Number.isFinite(y)?y:C.groundHeight(p.x,p.z));},
-   view(isOutside){outside=isOutside;group.visible=isOutside;scene.fog=isOutside?group.fog:null;},
-   update(){if(state.phase==='carrying'){for(const e of exhibits.filter(e=>e.def.interaction==='burial-layer'))e.group.visible=false;for(const mesh of stone)mesh.visible=false;}if(performance.now()-lastUI>200){lastUI=performance.now();ui();}},
+   height(x,z){const p=F.toExterior(x,z);const y=world?.surfaceHeight(p.x,p.z);return F.anchor.y+(Number.isFinite(y)?y:C.groundHeight(p.x,p.z));},
+   view(isOutside){
+    if(outside===isOutside||!world)return;
+    outside=isOutside;
+    // Detach the inactive area so it skips matrix updates as well as drawing.
+    // Its meshes and collision data remain available for return trips.
+    if(outside){interior?.removeFromParent();scene.add(outdoors);}
+    else{outdoors.removeFromParent();if(interior)scene.add(interior);}
+    scene.fog=outside?group.fog:null;
+    ui();
+   },
+   update(){if(state.phase==='carrying'){for(const e of exhibits.filter(e=>e.def.interaction==='burial-layer'))e.group.visible=false;for(const mesh of stone)mesh.visible=false;}if(outside&&performance.now()-lastUI>200){lastUI=performance.now();ui();}},
    nearBurial(x,z){if(!state.placed)return Math.hypot(x+3.3765,z+3.3678)<4.8&&x<1.2;return Math.hypot(x-assembly.group.position.x,z-assembly.group.position.z)<7;}
   };
  }};
