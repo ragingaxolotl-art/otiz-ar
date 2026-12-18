@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My tomb finds</title>
+<link rel="stylesheet" href="inventory.css?v=outdoor-games-20261128-1">
+<script src="../artifact-model-loader.js?v=antechamber-20261129-3"></script></head>
+<body class="book-layout">
+<button id="open-inventory" class="inventory-launcher" hidden>Open book · B</button>
+<div id="inventory-root" hidden>
+<header class="preview-bar"><span><b>INVENTORY STUDY</b><span class="preview-label">Separate preview · saved locally</span></span><div class="inventory-header-actions"><button id="demo-toggle" aria-expanded="false" aria-controls="demo-tools">Preview controls</button><button id="close-inventory">Close book · B</button></div></header>
+<aside id="demo-tools" hidden><p>Try a discovery without entering the game. These controls affect this preview only.</p><div><button id="find-next">Simulate next find</button><button id="sample">Show sample collection</button><button id="empty">Empty preview</button><button id="wearable-finds">Add wearable finds</button><button id="all-finds">Show all finds</button></div><small>Collected items reveal their artwork. Uncollected items remain solid dark gray. “Show all finds” is a preview shortcut.</small></aside>
+<main>
+ <div class="title-block"><span class="eyebrow">YOUR COLLECTION</span><h1>Every discovery, kept.</h1><p>Open your collection. Turn a page. Take a closer look.</p></div>
+ <section class="inventory" aria-label="Collected items">
+  <div class="book-top"><span class="collection-label">MY FINDS</span><span id="total"></span></div>
+  <details id="catalog-index"><summary id="catalog-summary">All objects · index</summary><div class="index-tools"><input id="catalog-search" type="search" placeholder="Find a chest, jar, lotus head…" aria-label="Search all objects"><select id="catalog-filter" aria-label="Filter object type"><option value="">All types</option><option>Boxes &amp; chests</option><option>Jars &amp; vessels</option><option>Jewellery</option><option>Weapons</option><option>Figures</option><option>Furniture</option></select></div><div id="catalog-results"></div><nav id="catalog-pagination" aria-label="Index pages"><button id="catalog-previous">Previous index page</button><span id="catalog-page-status"></span><button id="catalog-next">Next index page</button></nav></details>
+  <nav id="room-pages" aria-label="Collection room pages"></nav><div class="book-shell">
+   <div class="cover"></div>
+   <div id="spread" class="spread" aria-label="Inventory pages">
+    <section class="paper left-page"><div class="page-inner"><div class="page-heading"><h2 id="left-title">My finds</h2><span id="left-range"></span></div>
+
+     <div id="left-items" class="items" hidden></div><footer class="page-foot"><span id="left-footnote">Browse your finds by room.</span><b id="left-number">01</b></footer></div></section>
+    <section class="paper right-page"><div class="page-inner"><div class="page-heading"><h2 id="right-title">My finds</h2><span id="right-kicker"></span></div>
+
+     <div id="right-items" class="items" hidden></div><footer class="page-foot"><span id="right-footnote">Turn the page to browse your finds.</span><b id="right-number">02</b></footer></div></section>
+   </div>
+   <div class="binding" aria-hidden="true"></div><div id="turn-sheet" class="turn-sheet" aria-hidden="true"></div>
+   <span class="bookmark" aria-hidden="true"></span>
+  </div>
+  <nav class="page-controls" aria-label="Turn inventory pages"><button id="previous">Previous pages</button><span id="page-status" aria-live="polite"></span><button id="next">Next pages</button></nav>
+ </section>
+ <p class="bottom-note">A place for everything you discover.<span class="diamond">◆</span>Paper UI by HumblePixel</p>
+</main>
+</div>
+<div id="announcement" class="toast" role="status"></div>
+<dialog id="inspector" aria-labelledby="inspect-title">
+ <div class="inspect-header"><div><span class="eyebrow">FROM YOUR COLLECTION</span><h2 id="inspect-title"></h2></div><button id="close-inspector" autofocus>Close</button></div>
+ <div id="model-stage"><iframe id="study-frame" title="Object 3D study" hidden></iframe><img id="inspect-illustration" alt="" width="256" height="256" hidden><p id="model-status" role="status">Opening object…</p></div>
+ <div class="inspect-footer"><p id="inspect-view-hint">Drag to rotate · Scroll or pinch to zoom</p><div id="inspect-view-controls"><button id="zoom-in" aria-label="Zoom in">Zoom in</button><button id="zoom-out" aria-label="Zoom out">Zoom out</button><button id="reset-view">Reset view</button></div><p id="model-note"></p><label id="book-observation-wrap" hidden>My observations<textarea id="book-observation" rows="2" placeholder="What do you notice?"></textarea></label><p id="model-credit"></p></div>
+</dialog>
+<script src="assets.js?v=antechamber-20261129-3"></script>
+<script src="../vendor/aframe.min.js"></script>
+<!-- Generated by scripts/build-tomb-finds.cjs -->
+<script>
+'use strict';
+// The standalone preview and the embedded tomb collection have separate state.
+const GAME_MODE=!!(window.parent&&window.parent!==window&&window.location&&new URLSearchParams(window.location.search).get('tomb')==='1');
+const $ = id => document.getElementById(id);
+const ASSETS = window.PAPER_PREVIEW_ASSETS;
+for (const [name, value] of Object.entries(ASSETS.images)) document.documentElement.style.setProperty(`--${name}`, `url("${value}")`);
+
+const legacyCatalog = [
+ {id:'pectoral',name:'Winged scarab pectoral',kind:'Jewellery',model:'scarab-pectoral',icon:'scarab',credit:'Mayantique',source:'https://sketchfab.com/3d-models/ancient-egyptian-jewelry-7fc4496e06b74293b23b24afc28b46e6',license:'CC BY 4.0',note:'Artistic study copy. Its precise ancient catalogue match and findspot are unverified.'},
+ {id:'sandals',name:'Pair of sandals',kind:'Clothing',model:'sandals-ai',icon:'sandals',credit:'Teacher-supplied Meshy model',note:'AI reconstruction used in the game. This is a teaching copy.'},
+ {id:'senet',name:'Senet board',kind:'Games',model:'senet',icon:'senet',credit:'Fisherowski',source:'https://skfb.ly/6WSrP',license:'CC BY 4.0',note:'Generic reconstruction of a senet board, rather than Tutankhamun’s specific surviving board.'},
+ {id:'boat',name:'Model boat',kind:'Model boats',model:'model-boat-ai',icon:'boat',credit:'Teacher-supplied Meshy model',note:'AI teaching reconstruction. Its precise ancient identification is unverified.'},
+ {id:'fan',name:'Ceremonial fan',kind:'Ceremonial objects',model:'fan-ai',icon:'fan',credit:'Teacher-supplied Meshy model',note:'AI teaching reconstruction based on a decorated fan reference.'},
+ {id:'dagger',name:'Iron dagger & sheath',kind:'Weapons',model:'dagger',icon:'dagger',credit:'Tom_Bentkowski',source:'https://skfb.ly/6xKEs',license:'CC BY 4.0',note:'A 3D study model of the iron dagger and its gold sheath.'},
+ {id:'bracelet',name:'Scarab bracelet',kind:'Jewellery',model:'scarab-bracelet',icon:'bracelet',credit:'Marius Ciulei',source:'https://skfb.ly/pxoON',license:'CC BY 4.0',note:'Existing project study model. Its particular ancient identification, owner and findspot are unverified.'},
+ {id:'boat-2',name:'Model boat · second example',kind:'Model boats',model:'model-boat-2-ai',icon:'boat2',credit:'Teacher-supplied Meshy model',note:'Second AI teaching reconstruction. Kept separately from the first model boat.'}
+];
+const aliases={'pectoral':'scarab-pectoral','sandals':'sandals-ai','boat':'model-boat-ai','fan':'fan-ai','boat-2':'model-boat-2-ai','bracelet':'scarab-bracelet'};
+const legacyById=new Map(legacyCatalog.map(e=>[aliases[e.id]||e.id,e]));
+let catalog=ASSETS.catalog.map(e=>({...e,...legacyById.get(e.id),id:e.id,name:e.name,kind:e.kind||(e.room==='reference'?'Comparison reference':e.room==='burial'?'Burial equipment':'Artifact'),model:e.model||legacyById.get(e.id)?.model,icon:e.id,credit:legacyById.get(e.id)?.credit||e.credit||e.source_credit||'PixelLab notebook illustration',note:legacyById.get(e.id)?.note||e.note||e.audit_note,source:legacyById.get(e.id)?.source||e.source||e.source_url}));
+
+const rooms=[['entrance','Entrance'],['antechamber','Antechamber'],['burial','Burial chamber'],['treasury','Treasury'],['annexe','Annexe'],['reference','References']];
+const ITEMS_PER_PAGE=4,ITEMS_PER_SPREAD=ITEMS_PER_PAGE*2;
+function carterLabel(item){if(item.id?.startsWith("chariot-"))return item.name;const number=item.carterNumber||item.placement?.comparison||item.name?.match(/\bCarter\s+([0-9][0-9A-Za-z,–.\-]*)/i)?.[1];return number?'Carter '+number:'Unnumbered find';}
+const spreads=[];
+for(const [room,name]of rooms){const items=catalog.filter(e=>e.room===room).map(e=>e.id);for(let i=0;i<items.length;i+=ITEMS_PER_SPREAD)spreads.push({room,name,items:items.slice(i,i+ITEMS_PER_SPREAD),part:Math.floor(i/ITEMS_PER_SPREAD)+1});}
+const sampleIds=legacyCatalog.slice(0,7).map(e=>aliases[e.id]||e.id);
+const byId = new Map(catalog.map(item => [item.id, item]));
+if(GAME_MODE){catalog=[];spreads.splice(0);}
+
+const wearableItems={
+ 'diadem-ai':{slot:'head',label:'Royal diadem'},
+ 'scarab-pectoral':{slot:'neck',label:'Winged scarab pectoral'},
+ 'pectoral-ai':{slot:'neck',label:'Scarab pectoral, alternate'},
+ 'scarab-bracelet':{slot:'wrist',label:'Scarab bracelet'}
+};
+function itemCategory(item){const n=(item.name+' '+item.kind).toLowerCase();return /chest|cabinet|shrine|enclosure/.test(n)?'Boxes & chests':/vase|jar|vessel|stopper|calcite chest lid/.test(n)?'Jars & vessels':wearableItems[item.id]||/\b(?:mask|pectoral|diadem|bracelet|ring)\b/.test(n)?'Jewellery':/dagger|stick|shield|crook|flail/.test(n)?'Weapons':/shabti|shawabti|head emerging|bust|guardian|ankhesenamun/.test(n)?'Figures':/headrest|couch|throne|bed/.test(n)?'Furniture':'Other';}
+
+const STORAGE = GAME_MODE?'tomb-finds-book:v1':'paper-inventory-preview:v1';
+let state;
+try { state = JSON.parse(localStorage.getItem(STORAGE)); } catch (_) {}
+if (!state || !Array.isArray(state.found)) state = {found:GAME_MODE?[]:sampleIds,seen:[],spread:0};
+if(GAME_MODE)state.found=[];
+state.found = [...new Set(state.found.map(id=>aliases[id]||id))].filter(id=>byId.has(id));
+state.seen = Array.isArray(state.seen) ? state.seen.map(id=>aliases[id]||id).filter(id=>byId.has(id)) : [];
+
+state.spread = 0;
+
+let LAST_SPREAD = spreads.length-1;
+let turning = false;
+const save = () => { try { localStorage.setItem(STORAGE, JSON.stringify(state)); } catch (_) {} };
+
+// Every collectible must have its own audited PixelLab PNG; no silent draft fallback.
+function icon(id) {
+ if(!ASSETS.icons[id])throw new Error('Missing inventory artwork: '+id);
+ return `<img class="item-icon" src="${ASSETS.icons[id]}" width="128" height="128" alt="">`;
+}
+
+function render() {
+ const spread=spreads[state.spread];
+ if(!spread)return;
+ $('left-items').hidden=$('right-items').hidden=false;
+ $('left-title').textContent=$('right-title').textContent=spread.name;
+ $('right-kicker').textContent='DISCOVERED / UNDISCOVERED';
+ $('left-footnote').textContent='Dark gray silhouettes are waiting to be found.';
+ $('right-footnote').textContent='Collect an item to reveal its colors.';
+ const roomItems=catalog.filter(e=>e.room===spread.room),found=roomItems.filter(e=>state.found.includes(e.id)).length;
+ $('room-pages').replaceChildren();
+ for(const [room,name]of rooms){const page=spreads.findIndex(s=>s.room===room);if(page<0)continue;const items=catalog.filter(e=>e.room===room),button=document.createElement('button');button.type='button';button.textContent=name+(` ${items.filter(e=>state.found.includes(e.id)).length}/${items.length}`);button.setAttribute('aria-pressed',String(spread.room===room));button.onclick=()=>{if(turning)return;state.spread=page;render();};$('room-pages').append(button);}
+ for(const [side,offset]of [['left',0],['right',ITEMS_PER_PAGE]]){
+  const target=$(`${side}-items`);target.replaceChildren();
+  for(let i=0;i<ITEMS_PER_PAGE;i++){
+   const item=byId.get(spread.items[offset+i]);if(!item){const slot=document.createElement('div');slot.className='empty-slot';slot.innerHTML='<span>End of this room’s page</span>';target.append(slot);continue;}
+   const collected=state.found.includes(item.id),button=document.createElement('button');button.className='find-card'+(collected?'':' is-locked');button.dataset.item=item.id;button.disabled=!collected;
+   button.setAttribute('aria-label',`${collected?item.name:carterLabel(item)}, ${collected?('collected, inspect'):'not collected'}`);
+   const hasModel=!!ASSETS.models[item.model]||!!item.studyUrl||!!item.gameSource;
+   button.innerHTML=`<span class="icon-wrap">${icon(item.icon)}</span><span><h3>${carterLabel(item)}</h3><span class="inspect-hint">${collected?(hasModel?'Inspect in 3D':'Examine'):'Not found'}</span>${collected&&!state.seen.includes(item.id)?'<span class="new-tag">NEW</span>':''}</span>`;
+   button.onclick=()=>{if(state.found.includes(item.id)){openInspector(item);}};target.append(button);
+  }
+ }
+ $('total').textContent=`${state.found.length} / ${catalog.length} objects collected`;
+ $('left-range').textContent=`${found}/${roomItems.length} FOUND · PART ${spread.part}`;
+ $('left-number').textContent=String(state.spread*2+1).padStart(2,'0');$('right-number').textContent=String(state.spread*2+2).padStart(2,'0');
+ $('page-status').textContent=`PAGES ${state.spread*2+1}–${state.spread*2+2} / ${spreads.length*2}`;
+ $('previous').disabled=turning||state.spread===0;$('next').disabled=turning||state.spread===LAST_SPREAD;$('find-next').disabled=state.found.length===catalog.length;
+ renderCatalogIndex();save();
+}
+function turn(direction) {
+ if(turning||state.spread+direction<0||state.spread+direction>LAST_SPREAD)return;
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches) {state.spread+=direction;render();return;}
+ turning=true;render();$('turn-sheet').className=`turn-sheet ${direction>0?'forward':'backward'}`;
+ setTimeout(()=>{state.spread+=direction;render();},310);
+ setTimeout(()=>{turning=false;$('turn-sheet').className='turn-sheet';render();},630);
+}
+let toastTimer;
+function announce(text){clearTimeout(toastTimer);$('announcement').textContent=text;$('announcement').classList.add('show');toastTimer=setTimeout(()=>$('announcement').classList.remove('show'),3500);}
+function recordDiscovery(id) {
+ if(GAME_MODE)return false;
+ id=aliases[id]||id;if(!byId.has(id)||state.found.includes(id))return false;
+ state.found.push(id);state.spread=spreads.findIndex(s=>s.items.includes(id));render();announce(`${byId.get(id).name} added to your collection.`);return true;
+}
+$('previous').onclick=()=>turn(-1);$('next').onclick=()=>turn(1);
+$('demo-toggle').onclick=()=>{const open=$('demo-tools').hidden;$('demo-tools').hidden=!open;$('demo-toggle').setAttribute('aria-expanded',String(open));};
+$('find-next').onclick=()=>recordDiscovery(catalog.find(x=>!state.found.includes(x.id))?.id);
+$('sample').onclick=()=>{state={found:sampleIds,seen:[],spread:0};render();announce('Sample collection restored.');};
+$('empty').onclick=()=>{state={found:[],seen:[],spread:0};render();announce('Preview emptied. Simulate a find to start collecting.');};
+document.addEventListener('keydown',e=>{if($('inventory-root').hidden||$('inspector').open||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;if(e.key==='ArrowRight'){e.preventDefault();turn(1);}if(e.key==='ArrowLeft'){e.preventDefault();turn(-1);}});
+
+let indexPage=0;
+function renderCatalogIndex(){
+ const query=$('catalog-search').value?.toLowerCase().trim()||'',category=$('catalog-filter').value||'',holder=$('catalog-results');holder.replaceChildren();
+ const entries=catalog.filter(item=>(!category||itemCategory(item)===category)&&(!query||`${carterLabel(item)} ${state.found.includes(item.id)?item.name:''}`.toLowerCase().includes(query)));
+ $('catalog-summary').textContent=`All ${catalog.length} objects · index`;
+ const pageCount=Math.max(1,Math.ceil(entries.length/6));indexPage=Math.min(indexPage,pageCount-1);
+ $('catalog-page-status').textContent=(indexPage+1)+' / '+pageCount;$('catalog-previous').disabled=indexPage===0;$('catalog-next').disabled=indexPage===pageCount-1;
+ for(const item of entries.slice(indexPage*6,indexPage*6+6)){const b=document.createElement('button'),found=state.found.includes(item.id);b.className='index-entry';b.dataset.reveal=item.id;b.innerHTML=`<span>${found?item.name:carterLabel(item)}<small>${rooms.find(([id])=>id===item.room)?.[1]||item.room}</small></span><span>${found?'Collected':'Not found'}</span>`;b.onclick=()=>{state.spread=spreads.findIndex(s=>s.items.includes(item.id));$('catalog-index').open=false;render();document.querySelector(`[data-item="${item.id}"]`)?.focus({preventScroll:true});};holder.append(b);}
+ if(!entries.length)holder.textContent='No matching objects.';
+}
+$('catalog-search').oninput=()=>{indexPage=0;renderCatalogIndex();};$('catalog-filter').onchange=()=>{indexPage=0;renderCatalogIndex();};$('catalog-previous').onclick=()=>{indexPage=Math.max(0,indexPage-1);renderCatalogIndex();};$('catalog-next').onclick=()=>{indexPage++;renderCatalogIndex();};
+
+$('all-finds').onclick=()=>{state.found=catalog.map(e=>e.id);render();announce('All objects revealed in this preview.');};
+
+let renderer,scene,camera,group,modelRoot,raf,loadToken=0,lastButton;
+let distance=4.5,defaultDistance=4.5,dragPoints=new Map(),pinchDistance=0;
+const T=window.AFRAME?.THREE;
+async function loadStudyModel(key){
+ const source=ASSETS.models[key];if(!source)throw Error('Study model is unavailable: '+key);
+ if(typeof source==='object'&&source.url)return window.ArtifactModelLoader.load(new T.GLTFLoader(),source.url);
+ const bytes=Uint8Array.from(atob(source),c=>c.charCodeAt(0));
+ return new Promise((resolve,reject)=>new T.GLTFLoader().parse(bytes.buffer,'',resolve,reject));
+}
+function initializeViewer() {
+ if(renderer)return;
+ if(!T)throw new Error('The 3D renderer is unavailable.');
+ renderer=new T.WebGLRenderer({antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+ if(T.SRGBColorSpace)renderer.outputColorSpace=T.SRGBColorSpace;else renderer.outputEncoding=T.sRGBEncoding;
+ renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.3;
+ scene=new T.Scene();camera=new T.PerspectiveCamera(35,1,.01,100);group=new T.Group();scene.add(group);
+ scene.add(new T.HemisphereLight(0xfff3d4,0x638b78,2));
+ for(const [color,intensity,x,y,z] of [[0xfff5d9,3,3,5,5],[0xb7dfd6,2,-4,2,1],[0xffd48d,2,0,3,-4]]){const l=new T.DirectionalLight(color,intensity);l.position.set(x,y,z);scene.add(l);}
+ const canvas=renderer.domElement;canvas.setAttribute('aria-label','Rotatable 3D model of the selected object');$('model-stage').append(canvas);
+ canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);dragPoints.set(e.pointerId,{x:e.clientX,y:e.clientY});pinchDistance=0;});
+ canvas.addEventListener('pointermove',e=>{
+  const prev=dragPoints.get(e.pointerId);if(!prev)return;
+  if(dragPoints.size===1){group.rotation.y+=(e.clientX-prev.x)*.012;group.rotation.x=Math.max(-Math.PI,Math.min(Math.PI,group.rotation.x+(e.clientY-prev.y)*.012));}
+  dragPoints.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(dragPoints.size===2){const [a,b]=[...dragPoints.values()],d=Math.hypot(a.x-b.x,a.y-b.y);if(pinchDistance)zoom(pinchDistance/d);pinchDistance=d;}
+ });
+ const end=e=>{dragPoints.delete(e.pointerId);pinchDistance=0;};canvas.addEventListener('pointerup',end);canvas.addEventListener('pointercancel',end);
+ canvas.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(e.deltaY*.001));},{passive:false});
+ new ResizeObserver(resizeViewer).observe($('model-stage'));
+}
+function resizeViewer(){if(!renderer||!$('inspector').open)return;const {width,height}=$('model-stage').getBoundingClientRect();renderer.setSize(width,height,false);camera.aspect=width/height;camera.updateProjectionMatrix();}
+function zoom(factor){distance=Math.max(defaultDistance*.45,Math.min(defaultDistance*2.3,distance*factor));}
+function resetView(){if(group)group.rotation.set(0,0,0);distance=defaultDistance;}
+function disposeModel(){if(!modelRoot)return;group.remove(modelRoot);const textures=new Set(),materials=new Set();modelRoot.traverse(o=>{if(!o.isMesh)return;o.geometry.dispose();for(const m of(Array.isArray(o.material)?o.material:[o.material])){materials.add(m);for(const value of Object.values(m))if(value?.isTexture)textures.add(value);}});textures.forEach(x=>x.dispose());materials.forEach(x=>x.dispose());modelRoot=null;}
+function draw(){if(!$('inspector').open)return;camera.position.set(0,0,distance);camera.lookAt(0,0,0);renderer.render(scene,camera);raf=requestAnimationFrame(draw);}
+async function openInspector(item) {
+ if(!state.found.includes(item.id))return;
+ lastButton=document.activeElement;const token=++loadToken;
+ state.seen=[...new Set([...state.seen,item.id])];save();
+ $('book-observation-wrap').hidden=!GAME_MODE;if(GAME_MODE){$('book-observation').value=localStorage.getItem('tomb-observation:'+item.id)||'';$('book-observation').oninput=e=>{try{localStorage.setItem('tomb-observation:'+item.id,e.target.value);}catch{}};}
+ $('inspect-title').textContent=item.name;$('model-note').textContent=item.note;
+ $('model-credit').replaceChildren(document.createTextNode(`3D model: ${item.credit||'Field Lab teaching reconstruction'}`));
+ if(item.source){const a=document.createElement('a');a.href=item.source;a.target='_blank';a.rel='noopener';a.textContent=` · Source${item.license?` · ${item.license}`:''}`;$('model-credit').append(a);}
+ $('model-status').hidden=false;$('model-status').textContent='Opening object…';$('inspector').showModal();
+ const illustration=$('inspect-illustration');illustration.hidden=true;$('study-frame').hidden=true;
+ if(item.studyUrl&&!item.gameSource){cancelAnimationFrame(raf);disposeModel();if(renderer)renderer.domElement.hidden=true;const frame=$('study-frame');frame.hidden=false;frame.src=item.studyUrl;$('inspect-view-controls').hidden=false;$('inspect-view-hint').hidden=false;return;}
+ if(renderer)renderer.domElement.hidden=false;
+ const hasModel=!!ASSETS.models[item.model]||!!item.studyUrl||!!item.gameSource;$('inspect-view-controls').hidden=!hasModel;$('inspect-view-hint').hidden=!hasModel;
+ if(!hasModel){cancelAnimationFrame(raf);disposeModel();if(renderer)renderer.domElement.hidden=true;illustration.src=ASSETS.icons[item.id];illustration.alt=item.name;illustration.hidden=false;$('model-status').hidden=true;return;}
+
+ try {
+  initializeViewer();cancelAnimationFrame(raf);disposeModel();resizeViewer();draw();
+  // Yield a frame so the opening state paints before decoding the embedded GLB.
+  await new Promise(resolve=>requestAnimationFrame(resolve));
+  const gltf=item.gameSource?{scene:cloneCollectedModel(item.id)}:await loadStudyModel(item.model);
+  if(token!==loadToken||!$('inspector').open){gltf.scene.traverse(o=>{if(o.isMesh)o.geometry.dispose();});return;}
+  modelRoot=new T.Group();let object=gltf.scene;object.updateMatrixWorld(true);
+  if(item.part&&!item.gameSource){const part=new T.Group(),meshes=[];object.traverse(o=>{if(o.isMesh&&o.name.startsWith(item.part))meshes.push(o);});meshes.forEach(o=>part.attach(o));object=part;}
+  object.traverse(o=>o.layers.set(0));
+  if(item.gameSource&&Array.isArray(item.analysisRotation))object.quaternion.premultiply(new T.Quaternion().setFromEuler(new T.Euler(...item.analysisRotation)));
+  const box=new T.Box3().setFromObject(object),size=box.getSize(new T.Vector3()),center=box.getCenter(new T.Vector3());
+  const scale=2/Math.max(size.x,size.y,size.z);object.scale.multiplyScalar(scale);object.position.sub(center.multiplyScalar(scale));modelRoot.add(object);group.add(modelRoot);
+  defaultDistance=3.8/Math.min(1,camera.aspect);resetView();$('model-status').hidden=true;
+ }catch(error){$('model-status').textContent='This model could not be opened. Close the viewer and try again.';console.error(error);}
+}
+$('close-inspector').onclick=()=>$('inspector').close();
+$('inspector').addEventListener('close',()=>{$('study-frame').src='about:blank';$('study-frame').hidden=true;++loadToken;cancelAnimationFrame(raf);dragPoints.clear();disposeModel();const id=lastButton?.dataset.item;render();if(id)document.querySelector(`[data-item="${id}"]`)?.focus();});
+function studyCommand(command){const frame=$('study-frame');if(!frame.hidden){frame.contentWindow.postMessage({kind:'book-study-command',command},'*');return;}if(command==='zoom-in')zoom(.85);else if(command==='zoom-out')zoom(1.18);else resetView();}
+$('zoom-in').onclick=()=>studyCommand('zoom-in');$('zoom-out').onclick=()=>studyCommand('zoom-out');$('reset-view').onclick=()=>studyCommand('reset');
+window.addEventListener('message',e=>{if(e.source!==$('study-frame').contentWindow||!$('inspector').open)return;if(e.data?.kind==='book-study-ready')$('model-status').hidden=true;if(e.data?.kind==='book-study-close')$('inspector').close();if(e.data?.kind==='book-study-error'){$('model-status').hidden=false;$('model-status').textContent='This model could not be opened.';}});
+// Shared book API. Tomb discoveries arrive only from the parent collection.
+window.paperInventoryPreview={recordDiscovery,getCollection:()=>[...state.found]};
+
+function showBook(show){
+ if(GAME_MODE&&!show){window.parent.postMessage({kind:'tomb-book-close'},window.location.origin);return;}
+ if(!show&&$('inspector').open)$('inspector').close();
+ $('inventory-root').hidden=!show;$('open-inventory').hidden=show;
+ if(show){render();$('close-inventory').focus({preventScroll:true});}
+ else{$('open-inventory').focus({preventScroll:true});}
+}
+$('close-inventory').onclick=()=>showBook(false);
+$('open-inventory').onclick=()=>showBook(true);
+document.addEventListener('keydown',e=>{
+ if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||$('inspector').open||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
+ if(e.code==='KeyB'){e.preventDefault();showBook($('inventory-root').hidden);}
+ else if(e.code==='Escape'&&!$('inventory-root').hidden){e.preventDefault();showBook(false);}
+});
+window.paperInventoryPreview.openBook=()=>showBook(true);
+window.paperInventoryPreview.closeBook=()=>showBook(false);
+
+// A viewer owns its resources: disposing it must never dispose the live tomb model.
+function cloneCollectedModel(id){
+ const source=window.parent.TombBookBridge.getSource(id);if(!source)throw Error('Collected model unavailable: '+id);
+ const copy=source.clone(true),geometries=new Map(),materials=new Map(),textures=new Map();
+ // WebGL checks typed-array constructors in its own window. Re-home buffers from
+ // the parent window as well as cloning them, including indices and morph data.
+ const arrayTypes={Float32Array,Float64Array,Int8Array,Uint8Array,Uint8ClampedArray,Int16Array,Uint16Array,Int32Array,Uint32Array};
+ const rehome=attribute=>{if(attribute.isInterleavedBufferAttribute){const data=attribute.data;data.array=new arrayTypes[data.array.constructor.name](data.array);}else attribute.array=new arrayTypes[attribute.array.constructor.name](attribute.array);};
+ const cloneGeometry=geometry=>{const c=geometry.clone();for(const a of Object.values(c.attributes))rehome(a);if(c.index)rehome(c.index);for(const attributes of Object.values(c.morphAttributes))for(const a of attributes)rehome(a);return c;};
+ const cloneMaterial=m=>{if(!materials.has(m)){const c=m.clone();for(const [key,value]of Object.entries(m))if(value?.isTexture){if(!textures.has(value))textures.set(value,value.clone());c[key]=textures.get(value);}materials.set(m,c);}return materials.get(m);};
+ copy.traverse(o=>{o.layers.set(0);if(!o.isMesh)return;if(!geometries.has(o.geometry))geometries.set(o.geometry,cloneGeometry(o.geometry));o.geometry=geometries.get(o.geometry);o.material=Array.isArray(o.material)?o.material.map(cloneMaterial):cloneMaterial(o.material);});
+ return copy;
+}
+function syncTombCollection(entries){
+ if(!GAME_MODE||!Array.isArray(entries))return;
+ const base=new Map(ASSETS.catalog.map(e=>[e.id,e]));
+ const mapped={'canopic-heads':'canopic-head-stoppers','canopic-chest':'canopic-calcite-chest','canopic-wood':'canopic-wooden-shrine'};
+ catalog=entries.map(e=>{const id=mapped[e.id]||e.id,original=byId.get(id)||base.get(id)||{};return {...original,...e,credit:e.credit||original.credit||'Field Lab teaching reconstruction',source:e.source||original.source,license:e.license||original.license,icon:id,kind:original.kind||'Burial equipment',gameSource:!!e.collected};});
+ for(const item of catalog)byId.set(item.id,item);
+ spreads.splice(0);for(const [room,name]of rooms){const items=catalog.filter(e=>e.room===room).map(e=>e.id);for(let i=0;i<items.length;i+=ITEMS_PER_SPREAD)spreads.push({room,name,items:items.slice(i,i+ITEMS_PER_SPREAD),part:Math.floor(i/ITEMS_PER_SPREAD)+1});}
+ LAST_SPREAD=spreads.length-1;state.found=catalog.filter(e=>e.collected).map(e=>e.id);state.spread=Math.min(state.spread,LAST_SPREAD);render();
+}
+if(GAME_MODE){
+ document.body.classList.add('tomb-book');$('demo-toggle').hidden=true;$('demo-tools').hidden=true;
+ document.querySelector('.preview-bar b').textContent='MY TOMB FINDS';document.querySelector('.preview-label').textContent='Collected in the tomb';
+ for(const id of ['find-next','sample','empty','wearable-finds','all-finds'])$(id).onclick=null;
+ // The native stone sarcophagus has no separate model-file illustration in the preview.
+ // This small pixel drawing is explicitly game UI, not a substituted coffin model.
+ ASSETS.icons['stone-sarcophagus']='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" shape-rendering="crispEdges"><path fill="#57452e" d="M12 42h96v58H12z"/><path fill="#ad8960" d="m12 42 26-20h78l-8 20z"/><path fill="#d8b78b" d="M12 42h76v58H12z"/><path fill="#98764e" d="m88 42 28-20v58l-28 20z"/><path fill="#705437" d="M20 50h60v6H20zm0 34h60v7H20zM28 60h6v20h-6zm18 0h6v20h-6zm18 0h6v20h-6z"/><path fill="#ead2a5" d="M12 38h76v8H12z"/></svg>');
+ window.addEventListener('message',e=>{
+  if(e.source!==window.parent||e.origin!==window.location.origin)return;
+  if(e.data?.kind==='tomb-book-sync')syncTombCollection(e.data.entries);
+  if(e.data?.kind==='tomb-book-open'){showBook(true);const item=byId.get(e.data.id);if(item&&catalog.some(x=>x.id===item.id)){state.spread=spreads.findIndex(s=>s.items.includes(item.id));render();if(state.found.includes(item.id))openInspector(item);}}
+  if(e.data?.kind==='tomb-book-hide'){if($('inspector').open)$('inspector').close();$('inventory-root').hidden=true;}
+ });
+ window.parent.postMessage({kind:'tomb-book-ready'},window.location.origin);
+}
+render();
+
+</script>
+</body></html>

@@ -52,11 +52,24 @@
    placeStone(room);
    rebuild();
   }
+  function placeLayer(e,offset){
+   if(e.group.parent===outdoors)return;
+   const center=F.clearing,y=F.anchor.y+C.groundHeight(0,49);
+   e.group.position.set(center.x,e.group.position.y+y+offset,center.z);
+   if(interior)outdoors.add(e.group);
+   e.pickBounds.setFromObject(e.group);
+  }
+  function placeContents(){
+   if(assembly.deferred&&!F.canOpen(state))throw Error('Bring the outer shrine outside first');
+   for(const [i,id]of ['237','238','239'].entries()){
+    placeLayer(exhibits.find(e=>e.def.id==='burial-shrine-'+id+'-ai'),(i+1)*.04);
+   }
+   placeLayer(assembly,.16);
+  }
+  function placedCenter(){return assembly.deferred?F.clearing:assembly.group.position;}
   function placeOutside(){const center=F.clearing,y=F.anchor.y+C.groundHeight(0,49);
-   for(const [i,id]of['207','237','238','239'].entries()){const e=exhibits.find(e=>e.def.id==='burial-shrine-'+id+'-ai');e.group.position.x=center.x;e.group.position.z=center.z;e.group.position.y+=y+i*.04;e.pickBounds.setFromObject(e.group);}
-   if(interior)for(const e of exhibits)if(e.def.interaction==='burial-layer')outdoors.add(e.group);
-   placeStone(interior||scene);
-   assembly.group.position.x=center.x;assembly.group.position.z=center.z;assembly.group.position.y+=y+.16;assembly.pickBounds.setFromObject(assembly.group);
+   placeLayer(exhibits.find(e=>e.def.id==='burial-shrine-207-ai'),0);
+   if(!assembly.deferred){placeContents();placeStone(interior||scene);}
    setState(F.transition(state,'place',true));exhibits.find(e=>e.def.id==='burial-shrine-207-ai').group.visible=true;for(const mesh of stone)mesh.visible=false;rebuild();teleport({x:center.x,z:center.z-6.3,feet:y},{x:center.x,y:y+1.3,z:center.z});onPlaced();message('The packed burial assembly has been moved outside to the study clearing. Interact with the outermost shrine to open it.');return true;
   }
   $('outside-place').onclick=place;$('outside-guide').onclick=()=>{const p=player(),goal=state.placed?{x:F.clearing.x,z:F.clearing.z+5}:F.clearing;teleport(null,{x:goal.x,y:F.anchor.y+1,z:goal.z});message(state.phase==='carrying'?'Follow the route up the stairs, then continue to the study clearing.':'The study clearing is ahead.');};
@@ -76,8 +89,8 @@
     }
   }
   return{
-   attachStone,
-   get models(){return models?.items;},loadShrines,loadWorld,get world(){return world;},outdoors,group,get state(){return state;},get inspectionGroup(){return packed;},get center(){return state.placed?{x:assembly.group.position.x,z:assembly.group.position.z}:{x:-3.3765,z:-3.3678};},
+   attachStone,placeContents,
+   get models(){return models?.items;},loadShrines,loadWorld,get world(){return world;},outdoors,group,get state(){return state;},get inspectionGroup(){return packed;},get center(){const p=state.placed?placedCenter():{x:-3.3765,z:-3.3678};return {x:p.x,z:p.z};},
    openingGate:{canOpen:()=>F.canOpen(state),canTransport:()=>attached&&state.phase==='inside',transport:collect},
    replaceShrine(e){const i=['207','237','238','239'].findIndex(n=>e.def.id==='burial-shrine-'+n+'-ai');if(i<0||!models)return null;const item=models.items[i],copy=item.group.clone(true);copy.position.set(0,-item.dimensions[1]/2,0);copy.rotation.set(0,0,0);return copy;},
    attach(all,layers,tomb,room){exhibits=all;stone=layers.stoneObjects;assembly=all.find(e=>e.def.id==='nested-coffins-ai');if(tomb)textureStoneFloor(tomb,layers,room);attached=true;ui();},
@@ -99,7 +112,7 @@
     ui();
    },
    update(){if(state.phase==='carrying'){for(const e of exhibits.filter(e=>e.def.interaction==='burial-layer'))e.group.visible=false;for(const mesh of stone)mesh.visible=false;}if(outside&&performance.now()-lastUI>200){lastUI=performance.now();ui();}},
-   nearBurial(x,z){if(!state.placed)return Math.hypot(x+3.3765,z+3.3678)<4.8&&x<1.2;return Math.hypot(x-assembly.group.position.x,z-assembly.group.position.z)<7;}
+   nearBurial(x,z){if(!state.placed)return Math.hypot(x+3.3765,z+3.3678)<4.8&&x<1.2;const p=placedCenter();return Math.hypot(x-p.x,z-p.z)<7;}
   };
  }};
 })(window);
