@@ -207,11 +207,31 @@
  postScene.add(new T.Mesh(new T.PlaneGeometry(2,2),lensMat));
  const picking=window.TombPicking.create({THREE:T,bvh:window.MeshBVHLib});
  const ray=picking.configure(new T.Raycaster()),floorRay=new T.Raycaster(),v3=new T.Vector3(),down=new T.Vector3(0,-1,0),normal=new T.Vector3(),normalMatrix=new T.Matrix3();
- let inspectionDetail;
+ let inspectionDetail,selectedHeadrest;
  const detail={
-  clear(){inspectionDetail?.clear();},
+  clear(){
+   const previous=selectedHeadrest;
+   selectedHeadrest=null;
+   previous?.releaseOriginal?.();
+   inspectionDetail?.clear();
+   $('detail-status').textContent='';
+  },
   focus(item){
-   if(!item)return inspectionDetail?.focus(null);
+   if(!item)return this.clear();
+   // These GLBs already include their inspection maps. Fetching the desktop
+   // texture again would replace them with a much larger copy.
+   if(walk.hasDetail(item.def.id)){
+    if(!walk.isHeadrest(item.def.id)||selectedHeadrest===item)return;
+    this.clear();
+    selectedHeadrest=item;
+    const current=()=>selectedHeadrest===item;
+    $('detail-status').textContent='Loading headrest…';
+    return walk.inspect(item,current).then(()=>{
+     if(current())$('detail-status').textContent='Headrest ready';
+    }).catch(()=>{
+     if(current())$('detail-status').textContent='Showing the preview. Select again to retry.';
+    });
+   }
    if(!inspectionDetail){
     const detailManifest=fetch('assets/egypt/detail/manifest.json?v=shabti-pair-1').then(r=>{if(!r.ok)throw Error('Detail manifest unavailable');return r.json();});
     inspectionDetail=window.ArtifactDetail.create({manifest:detailManifest,loadTexture:url=>new T.TextureLoader().loadAsync(url),anisotropy:Math.min(graphics.settings.anisotropy,renderer.capabilities.getMaxAnisotropy()),onStatus:message=>$('detail-status').textContent=message});
@@ -386,7 +406,8 @@
   else if(e.def.id==='painted-chest'){e.cabinet=window.HeadrestCabinet.create({THREE:T,loader:walk,baseUrl:'',contents:window.PaintedChestContents.items,boxFile:'assets/egypt/models/painted-chest-opening.glb',boxId:'painted-chest',boxName:'Carter 21 · Painted chest',lidNode:'removable-lid',lidMotion:'lift',onChange:()=>{cabinetUI();containerCollectionUI();},onStatus:message=>{if(held===e)toast(message);}});await e.cabinet.init();e.model=normalize(e.cabinet.root,e.def.size);}
   else if(e.def.id==='headrest-cabinet'){e.cabinet=window.HeadrestCabinet.create({THREE:T,loader:walk,onChange:()=>{cabinetUI();containerCollectionUI();},onStatus:message=>{if(held===e)toast(message);}});await e.cabinet.init();e.model=normalize(e.cabinet.root,e.def.size);}
   else{
-   const assetUrl=e.def.src||'assets/egypt/walkthrough/'+e.def.file+'.glb';
+   const assetUrl=e.def.id==='nested-coffins-ai'?'assets/egypt/walkthrough/study-coffins.glb?v=chrome-1':
+    e.def.src||'assets/egypt/walkthrough/'+e.def.file+'.glb';
    const gltf=await (e.def.id==='nested-coffins-ai'?window.ArtifactModelLoader.load(loader,assetUrl):walk.loadAsync(assetUrl)),source=e.def.node?gltf.scene.getObjectByName(e.def.node):gltf.scene;if(!source)throw new Error('Missing replica component '+e.def.node);
    const restingSource=new T.Group();const instance=source.clone(true);
    if(e.def.id==='nested-coffins-ai'){

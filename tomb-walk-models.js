@@ -1,9 +1,24 @@
-/* Lightweight GLBs keep the source hierarchy and primitive order. Only the
-   inspected object borrows original geometry and materials. */
+/* The Chromebook has a walking copy and a separate inspection budget.
+   Both preserve node order so a lid, hinge or selected item keeps its pose. */
 (function(root){
  'use strict';
  root.TombWalkModels={create({T,loader,sourceLoader}){
   const base='assets/egypt/walk-models/';
+  const chrome='assets/egypt/chrome-v1/';
+  const models='assets/egypt/models/';
+  const inspections=new Map([
+   [models+'funerary-bed-ai.glb','funerary-bed-ai'],
+   [models+'diadem-ai.glb','diadem-ai'],
+   [models+'anubis-user/model.parts.json','anubis-replica'],
+   [models+'403-headrest-cabinet.glb','headrest-cabinet']
+  ]);
+  const previews=new Map();
+  for(const {id,file} of root.HeadrestCabinet?.items||[]){
+   previews.set(models+file,id);
+   inspections.set(models+file,id);
+  }
+  const embedded=new Set(inspections.values());
+  const selectable=new Set(previews.values());
   const cache=new Map();
   let manifest;
   function meshes(scene){
@@ -16,10 +31,12 @@
      return r.json();
     }).catch(error=>{manifest=null;throw error;});
     const task=manifest.then(async files=>{
-     const file=files[url.split('?')[0]];
-     if(!file)return root.ArtifactModelLoader.load(loader,url);
-     const result=await loader.loadAsync(base+file.name+'?v=rooms-1');
-     meshes(result.scene).forEach((o,index)=>{o.userData.walkSource={url,index};});
+     const key=url.split('?')[0],file=files[key],preview=previews.get(key);
+     if(!file&&!preview)return root.ArtifactModelLoader.load(loader,url);
+     const result=await loader.loadAsync(preview?chrome+preview+'-preview.glb':base+file.name+'?v=rooms-1');
+     const target=inspections.get(key);
+     const inspectURL=target?chrome+target+'.glb':url;
+     meshes(result.scene).forEach((o,index)=>{o.userData.walkSource={url:inspectURL,index,preview:!!preview};});
      return result;
     });
     cache.set(url,task.catch(error=>{cache.delete(url);throw error;}));
@@ -38,7 +55,13 @@
    for(const r of resources)r.dispose();
   }
   async function inspect(item,current){
-   const display=meshes(item.model).filter(o=>o.userData.walkSource);
+   // The floating previews stay small, including on subsequent pickups.
+   // Only the separate copy of the selected headrest gets upgraded.
+   const selected=selectable.has(item.def?.id);
+   const display=meshes(item.model||item.group).filter(o=>{
+    const source=o.userData.walkSource;
+    return source&&!!source.preview===selected;
+   });
    if(!display.length)return;
    const urls=[...new Set(display.map(o=>o.userData.walkSource.url))],sources=new Map();
    try{
@@ -63,6 +86,6 @@
     };
    }finally{if(!item.releaseOriginal||!current())dispose(sources.values());}
   }
-  return {loadAsync,inspect,parse:(...args)=>loader.parse(...args)};
+  return {loadAsync,inspect,hasDetail:id=>embedded.has(id),isHeadrest:id=>selectable.has(id),parse:(...args)=>loader.parse(...args)};
  }};
 })(window);
