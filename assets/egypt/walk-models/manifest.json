@@ -1,0 +1,289 @@
+{
+  "assets/egypt/models/canopic-chest-opening.glb": {
+    "name": "canopic-chest-opening.glb",
+    "before": 31271,
+    "after": 9679,
+    "originalBytes": 1599860,
+    "bytes": 438352
+  },
+  "assets/egypt/exterior/models/shrine-207.glb": {
+    "name": "shrine-207.glb",
+    "before": 39992,
+    "after": 33654,
+    "originalBytes": 2222808,
+    "bytes": 1511496
+  },
+  "assets/egypt/models/throwing-sticks-ai.glb": {
+    "name": "throwing-sticks-ai.glb",
+    "before": 24998,
+    "after": 3500,
+    "originalBytes": 1755408,
+    "bytes": 274644
+  },
+  "assets/egypt/models/403-headrest-cabinet.glb": {
+    "name": "403-headrest-cabinet.glb",
+    "before": 542629,
+    "after": 13042,
+    "originalBytes": 25568704,
+    "bytes": 677688
+  },
+  "assets/egypt/models/fan-ai.glb": {
+    "name": "fan-ai.glb",
+    "before": 40000,
+    "after": 5850,
+    "originalBytes": 2615048,
+    "bytes": 499712
+  },
+  "assets/egypt/models/senet.glb": {
+    "name": "senet.glb",
+    "before": 7478,
+    "after": 4665,
+    "originalBytes": 3658728,
+    "bytes": 573612
+  },
+  "assets/egypt/models/painted-chest-opening.glb": {
+    "name": "painted-chest-opening.glb",
+    "before": 46676,
+    "after": 46676,
+    "originalBytes": 6222400,
+    "bytes": 1193140
+  },
+  "assets/egypt/models/chariot-ai.glb": {
+    "name": "chariot-ai.glb",
+    "before": 177618,
+    "after": 14224,
+    "originalBytes": 7643388,
+    "bytes": 676852
+  },
+  "assets/egypt/models/scarab-bracelet.glb": {
+    "name": "scarab-bracelet.glb",
+    "before": 149990,
+    "after": 5000,
+    "originalBytes": 5027616,
+    "bytes": 288620
+  },
+  "assets/egypt/models/scarab-ring-ai.glb": {
+    "name": "scarab-ring-ai.glb",
+    "before": 91842,
+    "after": 12097,
+    "originalBytes": 11074796,
+    "bytes": 750024
+  },
+  "assets/egypt/models/silver-trumpet.glb": {
+    "name": "silver-trumpet.glb",
+    "before": 52224,
+    "after": 5931,
+    "originalBytes": 7211640,
+    "bytes": 216860
+  },
+  "assets/egypt/models/silver-trumpet-core.glb": {
+    "name": "silver-trumpet-core.glb",
+    "before": 23296,
+    "after": 3481,
+    "originalBytes": 6817440,
+    "bytes": 250136
+  },
+  "assets/egypt/models/shawabti-nedjem.glb": {
+    "name": "shawabti-nedjem.glb",
+    "before": 53850,
+    "after": 8135,
+    "originalBytes": 2327324,
+    "bytes": 282764
+  },
+  "assets/egypt/models/shawabti-ramose.glb": {
+    "name": "shawabti-ramose.glb",
+    "before": 16174,
+    "after": 2938,
+    "originalBytes": 1046676,
+    "bytes": 154756
+  },
+  "assets/egypt/models/shawabti-psamtik.glb": {
+    "name": "shawabti-psamtik.glb",
+    "before": 53664,
+    "after": 7463,
+    "originalBytes": 2309916,
+    "bytes": 286668
+  },
+  "assets/egypt/models/shawabti-horudja.glb": {
+    "name": "shawabti-horudja.glb",
+    "before": 53623,
+    "after": 7484,
+    "originalBytes": 2379472,
+    "bytes": 292664
+  },
+  "assets/egypt/models/shawabti-nesi-qa-shu.glb": {
+    "name": "shawabti-nesi-qa-shu.glb",
+    "before": 8951,
+    "after": 1673,
+    "originalBytes": 1402276,
+    "bytes": 114144
+  },
+  "assets/egypt/models/shabti-nemes-ai.glb": {
+    "name": "shabti-nemes-ai.glb",
+    "before": 60000,
+    "after": 5000,
+    "originalBytes": 2872472,
+    "bytes": 284164
+  },
+  "assets/egypt/models/shabti-khepresh-ai.glb": {
+    "name": "shabti-khepresh-ai.glb",
+    "before": 60000,
+    "after": 5000,
+    "originalBytes": 2738836,
+    "bytes": 250584
+  },
+  "assets/egypt/models/diadem-ai.glb": {
+    "name": "diadem-ai.glb",
+    "before": 781122,
+    "after": 5000,
+    "originalBytes": 26417020,
+    "bytes": 336744
+  },
+  "assets/egypt/models/ankhesenamun-chest.glb": {
+    "name": "ankhesenamun-chest.glb",
+    "before": 52481,
+    "after": 15777,
+    "originalBytes": 2182464,
+    "bytes": 839020
+  },
+  "assets/egypt/models/guardian-statue-ai.glb": {
+    "name": "guardian-statue-ai.glb",
+    "before": 39996,
+    "after": 4998,
+    "originalBytes": 4401252,
+    "bytes": 329668
+  },
+  "assets/egypt/models/guardian-khat-ai.glb": {
+    "name": "guardian-khat-ai.glb",
+    "before": 40000,
+    "after": 5000,
+    "originalBytes": 4276496,
+    "bytes": 321764
+  },
+  "assets/egypt/walkthrough/dagger.glb": {
+    "name": "dagger.glb",
+    "before": 2215,
+    "after": 399,
+    "originalBytes": 1128460,
+    "bytes": 144936
+  },
+  "assets/egypt/walkthrough/throne.glb": {
+    "name": "throne.glb",
+    "before": 34867,
+    "after": 4881,
+    "originalBytes": 1743436,
+    "bytes": 268116
+  },
+  "assets/egypt/models/canopic-shrine-ai.glb": {
+    "name": "canopic-shrine-ai.glb",
+    "before": 159986,
+    "after": 28524,
+    "originalBytes": 12589148,
+    "bytes": 1551512
+  },
+  "assets/egypt/models/anubis-user/model.parts.json": {
+    "name": "anubis-user.glb",
+    "before": 653312,
+    "after": 5000,
+    "originalBytes": 51164448,
+    "bytes": 266084
+  },
+  "assets/egypt/models/scarab-pectoral.glb": {
+    "name": "scarab-pectoral.glb",
+    "before": 1016,
+    "after": 1016,
+    "originalBytes": 753464,
+    "bytes": 179912
+  },
+  "assets/egypt/walkthrough/lotus-head.glb": {
+    "name": "lotus-head.glb",
+    "before": 44971,
+    "after": 7611,
+    "originalBytes": 2157264,
+    "bytes": 312972
+  },
+  "assets/egypt/walkthrough/mannequin.glb": {
+    "name": "mannequin.glb",
+    "before": 35000,
+    "after": 4900,
+    "originalBytes": 2057956,
+    "bytes": 301884
+  },
+  "assets/egypt/walkthrough/funerary-bed.glb": {
+    "name": "funerary-bed.glb",
+    "before": 45014,
+    "after": 6325,
+    "originalBytes": 3307876,
+    "bytes": 387644
+  },
+  "assets/egypt/models/funerary-bed-ai.glb": {
+    "name": "funerary-bed-ai.glb",
+    "before": 1079950,
+    "after": 5000,
+    "originalBytes": 34260204,
+    "bytes": 299932
+  },
+  "assets/egypt/models/lotus-ai.glb": {
+    "name": "lotus-ai.glb",
+    "before": 39998,
+    "after": 5398,
+    "originalBytes": 2167752,
+    "bytes": 377104
+  },
+  "assets/egypt/models/sandals-ai.glb": {
+    "name": "sandals-ai.glb",
+    "before": 29998,
+    "after": 4446,
+    "originalBytes": 1499940,
+    "bytes": 268044
+  },
+  "assets/egypt/models/model-boat-ai.glb": {
+    "name": "model-boat-ai.glb",
+    "before": 40000,
+    "after": 7619,
+    "originalBytes": 2165184,
+    "bytes": 511964
+  },
+  "assets/egypt/models/model-boat-2-ai.glb": {
+    "name": "model-boat-2-ai.glb",
+    "before": 39994,
+    "after": 4999,
+    "originalBytes": 2200084,
+    "bytes": 408352
+  },
+  "assets/egypt/models/pectoral-ai.glb": {
+    "name": "pectoral-ai.glb",
+    "before": 40000,
+    "after": 6184,
+    "originalBytes": 2279576,
+    "bytes": 469868
+  },
+  "assets/egypt/models/shield-ai.glb": {
+    "name": "shield-ai.glb",
+    "before": 39998,
+    "after": 4999,
+    "originalBytes": 2147296,
+    "bytes": 369848
+  },
+  "assets/egypt/models/shield-2-ai.glb": {
+    "name": "shield-2-ai.glb",
+    "before": 40000,
+    "after": 5029,
+    "originalBytes": 2033916,
+    "bytes": 342480
+  },
+  "assets/egypt/models/carter-50-user/model.parts.json": {
+    "name": "carter-50-user.glb",
+    "before": 80000,
+    "after": 5000,
+    "originalBytes": 31741936,
+    "bytes": 312652
+  },
+  "assets/egypt/models/cow-head-user/model.parts.json": {
+    "name": "cow-head-user.glb",
+    "before": 80000,
+    "after": 5000,
+    "originalBytes": 26041796,
+    "bytes": 229352
+  }
+}
