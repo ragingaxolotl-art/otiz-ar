@@ -19,7 +19,7 @@
   for(const [key,label,,min,max,step]of timingSpecs){const row=document.createElement('label'),out=document.createElement('output'),input=document.createElement('input');input.type='range';input.min=min;input.max=max;input.step=step;input.value=timing[key];input.id='collection-timing-'+key;row.htmlFor=input.id;row.append(label+' ',out);const display=()=>out.textContent=key==='fadeStart'?Math.round(timing[key]*100)+'%':timing[key].toFixed(2)+(key==='speed'?'×':'s');display();input.oninput=()=>{timing[key]=Number(input.value);display();try{localStorage.setItem('adventurer-lid-timing-v1',JSON.stringify(timing));}catch{}};$('timings').append(row,input);}
   let exhibits=[],assembly=null,items=[],index=0,state='idle',time=0,ready=false,near=false,enabled=false,current=null,lastCollected=null,lastCollectedName='',push=null,actorData=null,actorLoading=null,bodyFade=null,revealDuration=0;
   const ray=new T.Raycaster(),center=new T.Vector2(),cameraHome=new T.Vector3();let third=false,aimed=null;
-  const api={attach,attachCoffins,update,interact,open:()=>{if(!ready)return;host.hidden=false;refresh();},get busy(){return state!=='idle'&&state!=='done';},get thirdPerson(){return third;},get aimedItem(){return aimed;},get ready(){return ready;},get stage(){return index;},collectArtifact(entry,node,onDone=()=>{},options={}){if(api.busy||collected.has(entry.id))return false;snapshot(entry.id,node);startCard({...entry,node,kind:'artifact',onDone,autoConfirm:!!options.autoConfirm});return true;},preloadActor:cacheActor,prepareActor:loadActor,get collected(){return [...collected];},get state(){return state;}};
+  const api={attach,attachCoffins,warmOuterLid,update,interact,open:()=>{if(!ready)return;host.hidden=false;refresh();},get busy(){return state!=='idle'&&state!=='done';},get thirdPerson(){return third;},get aimedItem(){return aimed;},get ready(){return ready;},get stage(){return index;},collectArtifact(entry,node,onDone=()=>{},options={}){if(api.busy||collected.has(entry.id))return false;snapshot(entry.id,node);startCard({...entry,node,kind:'artifact',onDone,autoConfirm:!!options.autoConfirm});return true;},preloadActor:cacheActor,prepareActor:loadActor,get collected(){return [...collected];},get state(){return state;}};
   function status(text){$('status').textContent=text;}
   function snapshot(id,node,exclude=[]){const copy=node.clone(true);copy.visible=true;copy.position.set(0,0,0);copy.quaternion.copy(node.quaternion);copy.scale.copy(node.getWorldScale(new T.Vector3()));for(const name of exclude)copy.getObjectByName(name)?.removeFromParent();snapshots.set(id,copy);return copy;}
   function add(entry){if(collected.has(entry.id))return;collected.add(entry.id);const source=snapshots.get(entry.id);notebook.add({...entry,...(entry.kind==='artifact'?{}:{room:'burial'}),analysisRotation:entry.analysisRotation||(entry.restRotation?new T.Euler().setFromQuaternion(new T.Quaternion().setFromEuler(new T.Euler(...entry.restRotation)).invert()).toArray().slice(0,3):[0,0,0]),source:()=>source});lastCollected=entry.id;lastCollectedName=entry.name;$('analyze').hidden=false;}
@@ -41,8 +41,57 @@
    const duplicate=exhibits.find(e=>e.def.id==='mask');if(duplicate)duplicate.group.visible=false;
    // The book copies include their complete decoration. Draw the contents in
    // the scene only when the lid above them starts to slide.
-   for(const c of coffins)assembly.model.getObjectByName(c.content).visible=false;
+   for(const c of coffins){
+    assembly.model.getObjectByName(c.content).visible=false;
+    const lid=assembly.model.getObjectByName(c.lid);
+    lidFades.set(lid,makeLidFade(lid));
+   }
    assembly.deferred=false;
+  }
+  // Use one blend and depth configuration for the whole opening. Switching
+  // from opaque to double-sided blending on the first falling frame can
+  // stall a driver even if it has already linked the shaders.
+  const lidFades=new WeakMap();
+  function makeLidFade(lid){
+   const materials=[];
+   function copy(source){
+    const m=source.clone();
+    m.transparent=true;
+    m.forceSinglePass=true;
+    materials.push({m,opacity:m.opacity});
+    return m;
+   }
+   lid.traverse(mesh=>{
+    if(mesh.isMesh)mesh.material=Array.isArray(mesh.material)?mesh.material.map(copy):copy(mesh.material);
+   });
+   return alpha=>{
+    lid.visible=alpha>0;
+    for(const {m,opacity}of materials)m.opacity=opacity*alpha;
+   };
+  }
+  // Render the exact fading lid and the newly exposed middle coffin under
+  // the loading screen. Keep the cloned fade materials for the real push,
+  // separate from the intact snapshots used by the book.
+  function warmOuterLid(draw){
+   const outer=coffins[0],lid=assembly.model.getObjectByName(outer.lid);
+   const inside=assembly.model.getObjectByName(outer.content);
+   const lidVisible=lid.visible,insideVisible=inside.visible;
+   // An occluded draw can leave the first visible pixels for the driver to
+   // process later. Uncover the lid for this one frame behind the loading UI.
+   const covers=burialLayers.layers.slice(0,4).map(layer=>exhibits.find(e=>e.def.id===layer.id).group);
+   const blockers=[...covers,...burialLayers.stoneObjects].filter(o=>o.visible);
+   const outerFade=lidFades.get(lid);
+   try{
+    for(const object of blockers)object.visible=false;
+    outerFade(.5);
+    inside.visible=true;
+    draw();
+   }finally{
+    outerFade(1);
+    lid.visible=lidVisible;
+    inside.visible=insideVisible;
+    for(const object of blockers)object.visible=true;
+   }
   }
   function entry(){return index<5?burialLayers.layers[index]:coffins[index-5]||null;}
   // Credit only the completed layer. Snapshots were taken before the doors
@@ -158,7 +207,8 @@
    a.pose(contact);
    const start=a.handCenter(),home=actor.position.clone(),lidStart=lid.getWorldPosition(new T.Vector3()),travel=(box.max.x-box.min.x)/2+.025;
    a.pose(a.clip.duration);const nativeTravel=a.handCenter().x-start.x;if(nativeTravel<travel)throw Error('Push cannot reach the rim');let low=contact,high=a.clip.duration;for(let i=0;i<24;i++){const mid=(low+high)/2;a.pose(mid);if(a.handCenter().x-start.x<travel)low=mid;else high=mid;}
-   const p={e,lid,bottom,home,start,lidStart,travel,releaseTime:high,elapsed:0,rimX:Math.max(bodyBox.max.x,box.max.x)+.025,rimY:Math.max(box.min.y,bodyBox.max.y+.025),center,fadeLid:makeFade(lid),pivot:null,fallOrigin:null,
+   const fadeLid=lidFades.get(lid);
+   const p={e,lid,bottom,home,start,lidStart,travel,releaseTime:high,elapsed:0,rimX:Math.max(bodyBox.max.x,box.max.x)+.025,rimY:Math.max(box.min.y,bodyBox.max.y+.025),center,fadeLid,pivot:null,fallOrigin:null,
     floor,stance,contact,contents:assembly.model.getObjectByName(e.content)};
    posePush(0,p);actor.visible=false;return p;
   }

@@ -75,7 +75,7 @@
  let renderer;try{renderer=new T.WebGLRenderer({antialias:initialGraphics.id!=='low',powerPreference:'high-performance'});}catch{fail('This browser could not start 3D graphics. Try Safari on the iPhone or a recent desktop browser.');return}
  renderer.localClippingEnabled=true;renderer.setPixelRatio(window.TombPerformance.pixelRatio(initialGraphics,innerWidth,innerHeight,devicePixelRatio||1));renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.0;
  const canvas=renderer.domElement;canvas.tabIndex=0;canvas.setAttribute('aria-label','Tomb view. Drag to look; WASD to move; E to pick up an artifact.');$('viewport').append(canvas);
- let exteriorLink=null,outdoorGames=null,chariotWorkshop=null,chariotPhysics=null,burialFinds=null;const inspectionLighting=window.ArtifactInspection.create({THREE:T});const scene=new T.Scene();
+ let exteriorLink=null,outdoorGames=null,chariotWorkshop=null,chariotPhysics=null,burialFinds=null;const scene=new T.Scene();
  const interior=new T.Group();interior.name='Tomb interior';scene.add(interior);
  const Rooms=window.TombRooms,areas=Rooms.create(T,interior);
  const stairs=new T.Group();stairs.name='Entrance stairs';scene.add(stairs,...areas.thresholds);
@@ -210,15 +210,16 @@
  const flashlight=new T.SpotLight(0xffefd2,24,15,.48,.6,2);flashlight.position.set(.1,-.12,0);const beamTarget=new T.Object3D();beamTarget.position.set(0,-.08,-8);camera.add(beamTarget);flashlight.target=beamTarget;camera.add(flashlight);
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;flashlight.castShadow=true;flashlight.shadow.mapSize.set(1024,1024);flashlight.shadow.camera.near=.12;flashlight.shadow.camera.far=15;flashlight.shadow.bias=-.0003;flashlight.shadow.normalBias=.015;
  const modelLOD=window.TombModelLOD.create({THREE:T,enabled:initialGraphics.id==='low'});
- const graphics=window.TombPerformance.create({renderer,scene,device:graphicsDevice,storage:localStorage,search:location.search,prepareGeometry:root=>modelLOD.prepare(root),onChange:state=>{modelLOD.set(state.id==='low');modelLOD.prepare(scene);$('graphics-quality').value=state.mode;$('graphics-quality').querySelector('option[value="high"]').disabled=state.restricted;$('graphics-status').textContent=state.id==='low'?'Faster graphics active · 30 fps cap · reduced resolution, texture size and shadows.':'Detailed graphics active.';}});
+ const graphics=window.TombPerformance.create({renderer,scene,device:graphicsDevice,storage:localStorage,search:location.search,prepareGeometry:root=>modelLOD.prepare(root),onChange:state=>{modelLOD.set(state.id==='low');modelLOD.prepare(scene);$('graphics-quality').value=state.mode;$('graphics-quality').querySelector('option[value="high"]').disabled=state.restricted;$('graphics-status').textContent=state.id==='low'?'Chromebook graphics · 30 fps · 90% in the tomb and study clearing · 100% outdoors and inspecting.':'Detailed graphics active.';}});
  const lightModes=[...window.TombFlashlight.modes,{id:'off',label:'Off'}];
  let flashlightMode=2;
  function setFlashlightMode(index){
   flashlightMode=index;
   const mode=lightModes[index],button=$('flashlight-toggle');
   if(mode.id==='off'){
+   // Keep the spotlight in the scene. Removing a light recompiles lit
+   // materials on the first frame after a change.
    flashlight.intensity=0;
-   flashlight.visible=false;
   }else window.TombFlashlight.apply(flashlight,index);
   button.textContent='Light: '+mode.label+' · L';
   button.dataset.lightMode=mode.id;
@@ -227,7 +228,8 @@
  function cycleFlashlight(){setFlashlightMode((flashlightMode+1)%lightModes.length);}
  $('flashlight-toggle').onclick=cycleFlashlight;
  setFlashlightMode(flashlightMode);
- scene.traverse(o=>{if(o.isLight)o.layers.enable(3)});flashlight.layers.disable(3);const inspectLight=new T.HemisphereLight(0xfff3df,0x64778a,2.0);inspectLight.layers.set(3);scene.add(inspectLight);const inspectKey=new T.DirectionalLight(0xfff4df,1.6);inspectKey.position.set(2,3,3);inspectKey.layers.set(3);camera.add(inspectKey);
+ // The beam and world lights stay on layer 0, outside the item pass.
+ const inspectionLighting=window.TombDisplay.createInspection(T,camera);
  const stereo=new T.StereoCamera();stereo.eyeSep=.064;const targetRT=new T.WebGLRenderTarget(1,1),postScene=new T.Scene(),postCamera=new T.OrthographicCamera(-1,1,1,-1,0,1);
  const lensMat=new T.ShaderMaterial({uniforms:{image:{value:targetRT.texture},strength:{value:.12},swap:{value:false},verticalShift:{value:0},horizontalShift:{value:0},verticalBalance:{value:0},fitTest:{value:0},eyeAspect:{value:1},hudImage:{value:null}},vertexShader:'varying vec2 uvOut;void main(){uvOut=uv;gl_Position=vec4(position.xy,0.0,1.0);}',fragmentShader:`
  uniform sampler2D image,hudImage;uniform float strength,verticalShift,horizontalShift,verticalBalance,fitTest,eyeAspect;uniform bool swap;varying vec2 uvOut;
@@ -582,6 +584,7 @@
    burialLayers.setOpeningActive(true);
    try{
     render();
+    collection.warmOuterLid(render);
     // Compile against daylight without putting the explorer in the scene.
     await renderer.compileAsync(actor.model,camera,scene);
    }catch(error){console.warn('Opening graphics will finish on first use',error);}
@@ -674,19 +677,36 @@
  function onOrientation(e){if(e.alpha===null||e.beta===null||e.gamma===null)return;sensorData={alpha:e.alpha,beta:e.beta,gamma:e.gamma};sensorSeen=true}
  async function setMode(next){viewerFit.close();clearInput();cancelSpace();releaseMouse();if(next==='cardboard'){if(window.DeviceOrientationEvent){try{if(typeof DeviceOrientationEvent.requestPermission==='function'){const result=await DeviceOrientationEvent.requestPermission();sensorEnabled=result==='granted'}else sensorEnabled=true;if(sensorEnabled)window.addEventListener('deviceorientation',onOrientation);}catch{sensorEnabled=false}}mode=next;document.body.classList.add('cardboard');$('vr-controls').hidden=false;recenter();if(!sensorEnabled)toast('Head tracking is unavailable. The right stick still controls your view.');else setTimeout(()=>{if(mode==='cardboard'&&!sensorSeen)toast('No phone motion received. Use the right stick or exit Cardboard and retry motion access.');},4000);}else{mode='landscape';document.body.classList.remove('cardboard');$('vr-controls').hidden=true;sensorEnabled=false}started=true;screenTools.start();$('welcome').hidden=true;$('hud').hidden=false;$('touch-controls').hidden=false;resize();try{await navigator.wakeLock?.request('screen')}catch{}canvas.focus({preventScroll:true})}
  function updateCamera(){if(burialOpening?.active)return;if(outdoorGames?.active){exteriorLink?.view(true);scene.background=exteriorBackground;outdoorGames.updateCamera(camera);return;}const outside=exteriorLink?.inView(player.x,player.z,foot)||false;exteriorLink?.view(outside);$('go-outside').hidden=outside;scene.background=outside?exteriorBackground:interiorBackground;camera.position.copy(player);camera.position.y+=firstSettings.cameraHeight-1.6+runMotion.y;camera.position.x+=Math.cos(yaw)*runMotion.x;camera.position.z-=Math.sin(yaw)*runMotion.x;camera.position.x+=Math.sin(yaw)*firstSettings.cameraZ;camera.position.z+=Math.cos(yaw)*firstSettings.cameraZ;if(mode==='cardboard'&&sensorEnabled&&sensorData){const rad=Math.PI/180,angle=(screen.orientation?.angle??window.orientation??0)*rad;sensorEuler.set(sensorData.beta*rad,sensorData.alpha*rad,-sensorData.gamma*rad,'YXZ');orientation.setFromEuler(sensorEuler).multiply(sensorAdjust);screenQ.setFromAxisAngle(new T.Vector3(0,0,1),-angle);orientation.multiply(screenQ);const rawYaw=new T.Euler().setFromQuaternion(orientation,'YXZ').y;if(sensorBase===null)sensorBase=rawYaw;camera.quaternion.setFromAxisAngle(new T.Vector3(0,1,0),yaw-sensorBase+headYawOffset).multiply(orientation).multiply(manualPitchQ.setFromAxisAngle(pitchAxis,pitch));}else{camera.rotation.set(pitch,yaw,runMotion.roll,'YXZ');const fov=landscapeFov+runMotion.fov;if(Math.abs(camera.fov-fov)>.001){camera.fov=fov;camera.updateProjectionMatrix();}}camera.updateMatrixWorld(true)}
- let width=innerWidth,height=innerHeight;function resize(){width=innerWidth;height=innerHeight;if(testRun?.ratio)renderer.setPixelRatio(testRun.ratio);else graphics.resize(width,height);renderer.setSize(width,height);camera.aspect=(mode==='cardboard'?width/2:width)/height;camera.fov=mode==='cardboard'?fitSettings.fov:landscapeFov;camera.updateProjectionMatrix();targetRT.setSize(Math.round(width*renderer.getPixelRatio()),Math.round(height*renderer.getPixelRatio()));lensMat.uniforms.eyeAspect.value=width/2/height;$('rotate-hint').hidden=!(mode==='cardboard'&&height>width)}
+ let width=innerWidth,height=innerHeight,recoveryScale=false;
+ function studentScale(){
+  if(testRun?.ratio)return testRun.ratio;
+  if(graphics.settings.id!=='low'||mode==='cardboard'||recoveryScale)return null;
+  const outside=areas.active==='outside';
+  const clearing=outside&&exteriorLink?.canOpen()&&
+   (burialOpening.active||collection.busy||exteriorLink.nearBurial(player.x,player.z));
+  return window.TombDisplay.scale(outside,clearing,!!held,!!outdoorGames?.active);
+ }
+ function applyScale(resizing=false){
+  const ratio=studentScale();
+  if(ratio===null){if(resizing)graphics.resize(width,height);return;}
+  // Three.js reallocates its drawing buffer on setPixelRatio, even for an
+  // identical value. Only change it when we enter a different activity.
+  if(renderer.getPixelRatio()!==ratio)renderer.setPixelRatio(ratio);
+ }
+ function resize(){width=innerWidth;height=innerHeight;applyScale(true);renderer.setSize(width,height);camera.aspect=(mode==='cardboard'?width/2:width)/height;camera.fov=mode==='cardboard'?fitSettings.fov:landscapeFov;camera.updateProjectionMatrix();targetRT.setSize(Math.round(width*renderer.getPixelRatio()),Math.round(height*renderer.getPixelRatio()));lensMat.uniforms.eyeAspect.value=width/2/height;$('rotate-hint').hidden=!(mode==='cardboard'&&height>width)}
  function renderEye(eye){
-  renderer.render(scene,eye);const objects=[held?.group,exteriorLink?.inspectionGroup,outdoorGames?.inspectionGroup].filter(Boolean);if(!objects.length)return;
-  const previousMask=eye.layers.mask,previousClear=renderer.autoClear,previousBackground=scene.background;
-  renderer.autoClear=false;scene.background=null;renderer.clearDepth();eye.layers.set(3);
-  try{inspectionLighting.render(renderer,scene,eye,objects,()=>renderer.render(scene,eye));}
-  finally{eye.layers.mask=previousMask;scene.background=previousBackground;renderer.autoClear=previousClear;}
+  renderer.render(scene,eye);
+  const objects=[held?.group,exteriorLink?.inspectionGroup,outdoorGames?.inspectionGroup].filter(Boolean);
+  if(objects.length)inspectionLighting.render(renderer,scene,eye,objects);
  }
  function render(){
   // Count both the world and the held-object pass in the opt-in test.
   if(testRun)renderer.info.reset();
-  // Ease the beam in daylight at arm's length so the gold relief stays visible.
-  if(flashlight.visible){
+  applyScale();
+  // Suppress the bright spot behind a held artifact. Keep the student's
+  // chosen mode so returning or collecting it restores the beam.
+  if(held||lightModes[flashlightMode].id==='off')flashlight.intensity=0;
+  else{
    const study=areas.active==='outside'&&exteriorLink?.canOpen()&&collection.stage>=5;
    const distance=study?Math.hypot(camera.position.x-exteriorLink.center.x,camera.position.z-exteriorLink.center.z):3;
    flashlight.intensity=lightModes[flashlightMode].intensity*T.MathUtils.lerp(.1,1,T.MathUtils.smoothstep(distance,1.4,3));
@@ -721,7 +741,7 @@
   for(const group of Object.values(areas.groups))if(!group.parent)graphics.prepare(group);
   resize();
  }
- $('graphics-quality').onchange=e=>{setGraphics(e.target.value);detail.clear();};
+ $('graphics-quality').onchange=e=>{recoveryScale=false;setGraphics(e.target.value);detail.clear();};
  window.addEventListener('resize',resize);window.addEventListener('orientationchange',()=>setTimeout(resize,200));
  window.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||document.querySelector('dialog[open]')||(['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName)||(e.target.tagName==='BUTTON'&&e.key===' ')))return;const k=e.key.length===1?e.key.toLowerCase():e.key;if(['w','a','s','d','e','q','r','c','z','x','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','l',' ','Shift'].includes(k)){e.preventDefault();if(!started||suspended||travel)return;lastInput='keyboard';keys.add(k);if(k===' '){if(!e.repeat)handleSpace('down');return}if(!e.repeat){if(k==='l')cycleFlashlight();if(k==='e')primaryAction();if(k==='c')toggleCrouch();if(k==='q')putBack();if(k==='z'&&held)held.group.rotation.y-=Math.PI/6;if(k==='x'&&held)held.group.rotation.y+=Math.PI/6;if(k==='r')startOutside()}}});
  window.addEventListener('keyup',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;keys.delete(k);if(k===' '&&spacePress){e.preventDefault();if(started&&!suspended&&!document.querySelector('dialog[open]'))handleSpace('up');else cancelSpace();}});
@@ -788,7 +808,7 @@
  $('canopic-collect').onclick=()=>{const e=held,a=e?.canopic,target=a?.collectTarget();if(!target)return;collection.collectArtifact({id:target.id,name:target.name,room:'treasury'},target.source,()=>{a.collect(target.key);if(a.complete)e.group.visible=false;});};
  containerCollectionUI();
  document.querySelectorAll('[data-headrest]').forEach(b=>b.onclick=()=>chooseHeadrest(b.dataset.headrest));
- const deviceCheck=testRun||window.TombDeviceCheck.create({canvas,settings:()=>graphics.settings});const graphicsRecovery=window.TombGraphicsRecovery.create({canvas,pause:()=>{const previous=suspended;suspended=true;clearInput();releaseMouse();return previous;},restore:previous=>{scene.environment=null;setGraphics('low');suspended=previous;lastTime=performance.now();},show:(visible,message)=>{$('graphics-recovery').hidden=!visible;$('graphics-recovery-message').textContent=message;}});$('graphics-reload').onclick=()=>location.reload();resize();requestAnimationFrame(frame);load();
+ const deviceCheck=testRun||window.TombDeviceCheck.create({canvas,settings:()=>graphics.settings});const graphicsRecovery=window.TombGraphicsRecovery.create({canvas,pause:()=>{const previous=suspended;suspended=true;clearInput();releaseMouse();return previous;},restore:previous=>{scene.environment=null;recoveryScale=true;setGraphics('low');suspended=previous;lastTime=performance.now();},show:(visible,message)=>{$('graphics-recovery').hidden=!visible;$('graphics-recovery-message').textContent=message;}});$('graphics-reload').onclick=()=>location.reload();resize();requestAnimationFrame(frame);load();
 })();
 
 
