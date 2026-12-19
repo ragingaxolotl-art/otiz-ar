@@ -1,5 +1,5 @@
 (function(root){'use strict';
- root.TombExterior={async create({T,scene,interior,renderer,prepare=async()=>{},player,teleport,message,rebuild,visitBurial,deferModels=false,onPlaced=()=>{}}){
+ root.TombExterior={async create({T,scene,interior,renderer,prepare=async()=>{},player,teleport,message,rebuild,deferModels=false,onPlaced=()=>{}}){
   const C=root.ExteriorCore,F=root.TombTransport,group=new T.Group();group.name='Carter-era excavation approach';group.position.set(F.anchor.x,F.anchor.y,F.anchor.z);group.rotation.y=Math.PI;
   // The student build requests the fitted, opening shrines only in the clearing.
   let models,shrines;
@@ -25,9 +25,25 @@
    return loading;
   }
   let state=F.initial(),exhibits=[],stone=[],assembly=null,packed=null,attached=false,outside=false,lastUI=0;
-  const panel=document.createElement('section');panel.id='outside-transport';panel.hidden=true;panel.setAttribute('aria-label','Carry burial assembly outside');panel.innerHTML='<strong id="outside-title">Excavation approach</strong><p id="outside-message">The stair landing now opens onto the excavation approach.</p><button id="outside-place" hidden>Set down in the study clearing</button><button id="outside-guide">Face the study clearing</button><button id="outside-test-inside">Visit burial chamber</button><small id="outside-distance"></small>';document.body.append(panel);
+  const panel=document.createElement('section');
+  panel.id='outside-transport';
+  panel.hidden=true;
+  panel.setAttribute('aria-label','Outdoor activities');
+  panel.innerHTML='<div id="outside-study" hidden><strong id="outside-title"></strong><p id="outside-message"></p><button id="outside-place" hidden>Set down in the study clearing</button><button id="outside-guide">Face the study clearing</button><small id="outside-distance"></small></div>';
+  document.body.append(panel);
   const $=id=>document.getElementById(id),setState=next=>{state=next;ui();};
-  function ui(){const p=player(),distance=Math.hypot(p.x-F.clearing.x,p.z-F.clearing.z);panel.hidden=!F.panelVisible(state,outside,attached||deferModels);$('outside-title').textContent=state.phase==='carrying'?'Take it outside to open':state.placed?'Burial assembly in the study clearing':'Excavation approach';$('outside-message').textContent=state.phase==='carrying'?'Carry the packed assembly up the stairs to the outdoor study clearing.':state.placed?'Open the layers here. The coffin recording, reveal and lid animations continue in this area.':'Walk down the stairs into the tomb, or follow the valley path outside.';$('outside-place').hidden=state.phase!=='carrying';$('outside-place').disabled=!F.atClearing(p.x,p.z);$('outside-distance').textContent='Study clearing · '+Math.round(distance)+' m';$('outside-test-inside').hidden=state.phase!=='inside';}
+  function ui(){
+   panel.hidden=!F.panelVisible(state,outside,attached||deferModels);
+   const carrying=state.phase==='carrying';
+   $('outside-study').hidden=!carrying&&!state.placed;
+   if(panel.hidden||(!carrying&&!state.placed))return;
+   const p=player(),distance=Math.hypot(p.x-F.clearing.x,p.z-F.clearing.z);
+   $('outside-title').textContent=carrying?'Take it outside to open':'Burial assembly in the study clearing';
+   $('outside-message').textContent=carrying?'Carry the packed assembly up the stairs to the outdoor study clearing.':'Open the layers here. The coffin recording, reveal and lid animations continue in this area.';
+   $('outside-place').hidden=!carrying;
+   $('outside-place').disabled=!F.atClearing(p.x,p.z);
+   $('outside-distance').textContent='Study clearing · '+Math.round(distance)+' m';
+  }
   function collect(){if(!attached||state.phase!=='inside')return false;state=F.transition(state,'collect');for(const e of exhibits.filter(e=>e.def.interaction==='burial-layer'))e.group.visible=false;for(const mesh of stone)mesh.visible=false;return placeOutside();}
   function place(){if(state.phase!=='carrying'||!F.atClearing(player().x,player().z)){message('Move the packed burial assembly outside before opening.');return false;}return placeOutside();}
   function placeStone(room){
@@ -73,7 +89,6 @@
    setState(F.transition(state,'place',true));exhibits.find(e=>e.def.id==='burial-shrine-207-ai').group.visible=true;for(const mesh of stone)mesh.visible=false;rebuild();teleport({x:center.x,z:center.z-6.3,feet:y},{x:center.x,y:y+1.3,z:center.z});onPlaced();message('The packed burial assembly has been moved outside to the study clearing. Interact with the outermost shrine to open it.');return true;
   }
   $('outside-place').onclick=place;$('outside-guide').onclick=()=>{const p=player(),goal=state.placed?{x:F.clearing.x,z:F.clearing.z+5}:F.clearing;teleport(null,{x:goal.x,y:F.anchor.y+1,z:goal.z});message(state.phase==='carrying'?'Follow the route up the stairs, then continue to the study clearing.':'The study clearing is ahead.');};
-  $('outside-test-inside').onclick=visitBurial||(()=>teleport({x:.35,z:-4.35,feet:.6},{x:-3.3765,y:1.3,z:-3.3678}));
   function textureStoneFloor(tomb,layers,room){
    let roomMaterial,stoneMaterial;
    tomb.traverse(mesh=>{if(!mesh.isMesh)return;for(const material of(Array.isArray(mesh.material)?mesh.material:[mesh.material])){if(material.name==='Stone_Brushed_Khaki'&&material.map)roomMaterial=material;if(material.name==='Granite_Brown'&&material.map)stoneMaterial=material;}});
