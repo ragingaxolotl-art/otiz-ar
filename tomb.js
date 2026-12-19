@@ -618,12 +618,22 @@
  if(testRun){
   await setMode('landscape');
   testRun.ready({
-   renderer,settings:graphics.settings,collection,opening:burialOpening,
+   renderer,settings:graphics.settings,collection,opening:burialOpening,notebook,
+   get chariot(){return chariotWorkshop;},games:outdoorGames,visitExhibit,pickup,putBack,collectHeld,lookBy,
+   jump,toggleCrouch,cycleFlashlight,openSenetGame,chooseHeadrest,
+   get practice(){return practiceLoad;},
+   get held(){return held;},get movingRoom(){return !!travel;},
+   get light(){return lightModes[flashlightMode].id;},
+   get motion(){return {running:currentRunning,crouched,jumping:!jumpState.grounded};},
+   zoom(delta){if(!held?.cabinet?.zoom(delta))constrainInspection(delta);},
    get room(){return areas.active;},
    get placed(){return exteriorLink.canOpen()&&burialLayers.ready;},
    visit:name=>transition(name,()=>arriveRoom(name)),
    position:()=>[player.x,player.z,foot,yaw,pitch],reset:resetPosition,
-   steer(heading,tilt,forward){yaw=heading;pitch=tilt;touch.forward=forward;}
+   steer(heading,tilt,forward,side=0,run=false){
+    yaw=heading;pitch=tilt;touch.forward=forward;touch.right=side;
+    if(run)keys.add('Shift');else keys.delete('Shift');
+   }
   });
   return;
  }
@@ -664,7 +674,7 @@
  function onOrientation(e){if(e.alpha===null||e.beta===null||e.gamma===null)return;sensorData={alpha:e.alpha,beta:e.beta,gamma:e.gamma};sensorSeen=true}
  async function setMode(next){viewerFit.close();clearInput();cancelSpace();releaseMouse();if(next==='cardboard'){if(window.DeviceOrientationEvent){try{if(typeof DeviceOrientationEvent.requestPermission==='function'){const result=await DeviceOrientationEvent.requestPermission();sensorEnabled=result==='granted'}else sensorEnabled=true;if(sensorEnabled)window.addEventListener('deviceorientation',onOrientation);}catch{sensorEnabled=false}}mode=next;document.body.classList.add('cardboard');$('vr-controls').hidden=false;recenter();if(!sensorEnabled)toast('Head tracking is unavailable. The right stick still controls your view.');else setTimeout(()=>{if(mode==='cardboard'&&!sensorSeen)toast('No phone motion received. Use the right stick or exit Cardboard and retry motion access.');},4000);}else{mode='landscape';document.body.classList.remove('cardboard');$('vr-controls').hidden=true;sensorEnabled=false}started=true;screenTools.start();$('welcome').hidden=true;$('hud').hidden=false;$('touch-controls').hidden=false;resize();try{await navigator.wakeLock?.request('screen')}catch{}canvas.focus({preventScroll:true})}
  function updateCamera(){if(burialOpening?.active)return;if(outdoorGames?.active){exteriorLink?.view(true);scene.background=exteriorBackground;outdoorGames.updateCamera(camera);return;}const outside=exteriorLink?.inView(player.x,player.z,foot)||false;exteriorLink?.view(outside);$('go-outside').hidden=outside;scene.background=outside?exteriorBackground:interiorBackground;camera.position.copy(player);camera.position.y+=firstSettings.cameraHeight-1.6+runMotion.y;camera.position.x+=Math.cos(yaw)*runMotion.x;camera.position.z-=Math.sin(yaw)*runMotion.x;camera.position.x+=Math.sin(yaw)*firstSettings.cameraZ;camera.position.z+=Math.cos(yaw)*firstSettings.cameraZ;if(mode==='cardboard'&&sensorEnabled&&sensorData){const rad=Math.PI/180,angle=(screen.orientation?.angle??window.orientation??0)*rad;sensorEuler.set(sensorData.beta*rad,sensorData.alpha*rad,-sensorData.gamma*rad,'YXZ');orientation.setFromEuler(sensorEuler).multiply(sensorAdjust);screenQ.setFromAxisAngle(new T.Vector3(0,0,1),-angle);orientation.multiply(screenQ);const rawYaw=new T.Euler().setFromQuaternion(orientation,'YXZ').y;if(sensorBase===null)sensorBase=rawYaw;camera.quaternion.setFromAxisAngle(new T.Vector3(0,1,0),yaw-sensorBase+headYawOffset).multiply(orientation).multiply(manualPitchQ.setFromAxisAngle(pitchAxis,pitch));}else{camera.rotation.set(pitch,yaw,runMotion.roll,'YXZ');const fov=landscapeFov+runMotion.fov;if(Math.abs(camera.fov-fov)>.001){camera.fov=fov;camera.updateProjectionMatrix();}}camera.updateMatrixWorld(true)}
- let width=innerWidth,height=innerHeight;function resize(){width=innerWidth;height=innerHeight;graphics.resize(width,height);renderer.setSize(width,height);camera.aspect=(mode==='cardboard'?width/2:width)/height;camera.fov=mode==='cardboard'?fitSettings.fov:landscapeFov;camera.updateProjectionMatrix();targetRT.setSize(Math.round(width*renderer.getPixelRatio()),Math.round(height*renderer.getPixelRatio()));lensMat.uniforms.eyeAspect.value=width/2/height;$('rotate-hint').hidden=!(mode==='cardboard'&&height>width)}
+ let width=innerWidth,height=innerHeight;function resize(){width=innerWidth;height=innerHeight;if(testRun?.ratio)renderer.setPixelRatio(testRun.ratio);else graphics.resize(width,height);renderer.setSize(width,height);camera.aspect=(mode==='cardboard'?width/2:width)/height;camera.fov=mode==='cardboard'?fitSettings.fov:landscapeFov;camera.updateProjectionMatrix();targetRT.setSize(Math.round(width*renderer.getPixelRatio()),Math.round(height*renderer.getPixelRatio()));lensMat.uniforms.eyeAspect.value=width/2/height;$('rotate-hint').hidden=!(mode==='cardboard'&&height>width)}
  function renderEye(eye){
   renderer.render(scene,eye);const objects=[held?.group,exteriorLink?.inspectionGroup,outdoorGames?.inspectionGroup].filter(Boolean);if(!objects.length)return;
   const previousMask=eye.layers.mask,previousClear=renderer.autoClear,previousBackground=scene.background;
@@ -673,6 +683,8 @@
   finally{eye.layers.mask=previousMask;scene.background=previousBackground;renderer.autoClear=previousClear;}
  }
  function render(){
+  // Count both the world and the held-object pass in the opt-in test.
+  if(testRun)renderer.info.reset();
   // Ease the beam in daylight at arm's length so the gold relief stays visible.
   if(flashlight.visible){
    const study=areas.active==='outside'&&exteriorLink?.canOpen()&&collection.stage>=5;

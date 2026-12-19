@@ -41,7 +41,7 @@ iframe{pointer-events:none;display:block;background:#000}
 progress{width:100%;height:6px;grid-column:1/-1;accent-color:var(--gold);border:0}
 progress::-webkit-progress-bar{background:#405357}
 progress::-webkit-progress-value{background:var(--gold)}
-#results{width:min(830px,94%);margin:auto;padding:30px 0}
+#results{width:min(870px,94%);margin:auto;padding:30px 0}
 #results h2{font-size:clamp(32px,4.3vw,48px);margin:8px 0}
 #summary{color:#e3eae3}
 .actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:18px 0 6px}
@@ -68,13 +68,13 @@ textarea{display:block;width:100%;height:18em;color:#fff;background:#08191e;resi
 }
 @media(max-width:640px){
  #intro{gap:14px}.kicker{font-size:11px}
- th,td{font-size:12px;padding:7px 2px}small{font-size:10px}
+ th,td{font-size:12px;padding:7px 2px}th:first-child{width:32%}small{font-size:10px}
  #strip{padding:10px 12px;gap:8px}
  #stats,.note{font-size:13px}#phase{font-size:15px}
  button{font-size:14px;padding:10px 12px}
 }
 </style>
-<script defer src="chrome/tomb-test.js?v=school-check-1"></script>
+<script defer src="chrome/tomb-test.js?v=school-check-2"></script>
 </head>
 <body>
 <main>
@@ -82,13 +82,13 @@ textarea{display:block;width:100%;height:18em;color:#fff;background:#08191e;resi
   <div class="emblem"><img src="assets/egypt/notebook/scarab-pectoral.png" alt=""></div>
   <p class="kicker">Field Lab &nbsp; / &nbsp; Tut’s Tomb</p>
   <h1>Tomb performance test</h1>
-  <p class="intro-copy">The game will walk through the valley and tomb, try four resolutions, and open the coffins. Leave this tab in front for about 4–6 minutes.</p>
+  <p class="intro-copy">Test 80%, 85%, 90% and 100% resolution. The game will move, rotate artifacts, open the coffins and try the activities automatically. Keep this tab in front for about 13–16 minutes.</p>
   <button id="start" class="main" type="button"><svg aria-hidden="true" width="14" height="16" viewBox="0 0 14 16"><path fill="currentColor" d="M1 1L13 8L1 15Z"/></svg>Start</button>
   <p class="note">One report at the end. It stays on this device until you share it.</p>
   <noscript>Turn on JavaScript to run this test.</noscript>
  </section>
  <section id="running" hidden aria-label="Test in progress">
-  <div id="starting"><h2>Loading the valley…</h2><p class="note">The first visit may take a minute.</p></div>
+  <div id="starting"><h2>Loading the valley…</h2><p class="note">Each resolution starts with a fresh game. Loading may take a minute.</p></div>
   <div id="strip">
    <div><p id="phase" role="status"></p><p id="stats"></p></div>
    <button type="button" id="stop">Stop test</button>
