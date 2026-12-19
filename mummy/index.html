@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<base href="../">
+<title>Mummy Chase · Throwing sticks</title>
+<link rel="stylesheet" href="mummy/games.css">
+<link rel="stylesheet" href="mummy/menu.css">
+<script defer src="vendor/aframe.min.js"></script>
+<script defer src="mummy/games.js"></script>
+<script defer src="mummy/play.js"></script>
+</head>
+<body>
+<main id="view"></main>
+<section id="menu" aria-labelledby="heading">
+<div class="choices">
+<div class="kicker"><i></i> FIELD LAB &nbsp; / &nbsp; EGYPT</div>
+<h1 id="heading">Mummy Chase</h1>
+<p class="intro">Pick a throwing-stick challenge.</p>
+<h2>Left range</h2>
+<button data-game="0" disabled><kbd>1</kbd><span><strong>Pot practice</strong>Knock down six pots.</span></button>
+<button data-game="1" disabled><kbd>2</kbd><span><strong>Moving mummy</strong>Hit the mummy three times as he speeds up.</span></button>
+<h2>Right course</h2>
+<button data-game="2" disabled><kbd>3</kbd><span><strong>Pot speed run</strong>Clear six pots and race to the finish.</span></button>
+<button data-game="3" disabled><kbd>4</kbd><span><strong>Stop the mummy</strong>Stop the runner three times before he escapes.</span></button>
+<p id="ready" role="status">Loading the range…</p>
+</div>
+</section>
+<div hidden id="outside-transport"></div><button hidden id="tomb-sound">Sound on</button>
+<noscript>Turn on JavaScript to play.</noscript>
+</body></html>
