@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b2025">
+<meta name="robots" content="noindex">
+<title>Tomb performance test · Field Lab</title>
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+:root{color-scheme:dark;--gold:#f1c379;--ivory:#fff3da;--soft:#bed0cd;--line:#ffffff23}
+body{margin:0;background:#0b2025 radial-gradient(ellipse at 50% 30%,#1b4142,transparent 72%) fixed;color:var(--ivory);font:16px/1.5 system-ui,sans-serif}
+body:not(.testing){position:relative;min-height:100svh}
+body:not(.testing):before,body:not(.testing):after{content:"";display:block;position:absolute;pointer-events:none;left:0;right:0;height:6px;background:repeating-linear-gradient(90deg,#c49753 0 32px,#305961 32px 36px,#c49753 36px 40px,#305961 40px 72px,#c49753 72px 76px,#305961 76px 80px);opacity:.72}
+body:before{top:0}body:after{bottom:0}
+h1,p,h2{margin:0}
+h1,h2{font:normal clamp(36px,5.2vw,68px)/1.08 Georgia,serif;letter-spacing:-.035em}
+button{font:600 15px/1.35 system-ui;cursor:pointer;border:1px solid #ffffff54;border-radius:9px;padding:11px 18px;background:#10292e;color:var(--ivory)}
+button:hover{background:#244449}
+button:focus-visible,summary:focus-visible,textarea:focus-visible{outline:3px solid #96e1db;outline-offset:4px}
+button.main{background:var(--gold);color:#1c2927;border-color:var(--gold)}
+button.main:hover{background:#ffdaa0}
+.kicker{font-size:12px;font-weight:700;color:var(--gold);letter-spacing:.2em;text-transform:uppercase}
+#intro{min-height:100svh;display:grid;justify-items:center;align-content:center;text-align:center;gap:18px;padding:32px 20px}
+.emblem{display:flex;align-items:center;justify-content:center;gap:22px;width:min(100%,420px)}
+.emblem:before,.emblem:after{content:"";width:30%;height:5px;border-block:1px solid #d9a95780}
+.emblem img{width:clamp(68px,16vh,110px);height:auto;image-rendering:pixelated}
+.intro-copy{max-width:505px;color:#e3eae3;font-size:clamp(16px,2vw,18px)}
+#start{min-width:min(235px,90%);font-size:19px;padding:15px 26px;margin-top:5px;box-shadow:0 8px 32px #0002}
+#start svg{vertical-align:-1px;margin-right:10px}
+.note{color:var(--soft);font-size:14px}
+#running,iframe{position:fixed;inset:0;width:100%;height:100%;border:0}
+iframe{pointer-events:none;display:block;background:#000}
+#running{display:grid;place-items:center}
+#starting{text-align:center;max-width:90%;margin-top:70px}
+#starting h2{font-size:34px;margin-bottom:12px}
+#strip{position:absolute;z-index:2;top:14px;left:50%;transform:translateX(-50%);display:grid;grid-template-columns:1fr auto;gap:9px 18px;align-items:center;border:1px solid #ffffff40;border-radius:12px;background:#0b2025f5;width:min(630px,95%);padding:12px 16px;box-shadow:0 6px 24px #0003}
+#phase{font-size:17px;font-weight:620}
+#stats{color:var(--soft);font-size:14px;font-variant-numeric:tabular-nums}
+progress{width:100%;height:6px;grid-column:1/-1;accent-color:var(--gold);border:0}
+progress::-webkit-progress-bar{background:#405357}
+progress::-webkit-progress-value{background:var(--gold)}
+#results{width:min(830px,94%);margin:auto;padding:30px 0}
+#results h2{font-size:clamp(32px,4.3vw,48px);margin:8px 0}
+#summary{color:#e3eae3}
+.actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:18px 0 6px}
+#feedback{color:var(--gold);font-size:14px}
+table{width:100%;border-spacing:0;border-collapse:collapse;font-variant-numeric:tabular-nums;margin:16px 0 8px}
+th,td{text-align:right;border-bottom:1px solid var(--line);padding:7px 12px;line-height:1.35}
+th{color:#f6dfb6;font-weight:550}
+tr>:first-child{text-align:left}
+thead{background:#0003;font-size:14px}
+.selected{background:#6fc5b71b;color:#aef0e0;font-weight:650}
+small{display:block;font-size:11px;color:var(--soft);font-weight:400}
+details{margin-top:18px;padding-top:12px;border-top:1px solid var(--line)}
+summary{cursor:pointer;color:var(--gold)}
+textarea{display:block;width:100%;height:18em;color:#fff;background:#08191e;resize:vertical;border:1px solid #ffffff60;padding:12px;margin-top:10px;font:13px/1.5 monospace}
+@media(min-width:800px) and (max-height:780px){
+ #results{padding:16px 0}
+ #results h2{font-size:32px;margin:3px 0}
+ .actions{margin:10px 0}
+ #results button{padding:9px 15px}
+ #scores{margin:8px 0;font-size:14px}
+ th,td{padding:3px 8px}
+ #caption,#feedback{font-size:13px}
+ details{margin-top:8px;padding-top:6px}
+}
+@media(max-width:640px){
+ #intro{gap:14px}.kicker{font-size:11px}
+ th,td{font-size:12px;padding:7px 2px}small{font-size:10px}
+ #strip{padding:10px 12px;gap:8px}
+ #stats,.note{font-size:13px}#phase{font-size:15px}
+ button{font-size:14px;padding:10px 12px}
+}
+</style>
+<script defer src="chrome/tomb-test.js?v=school-check-1"></script>
+</head>
+<body>
+<main>
+ <section id="intro">
+  <div class="emblem"><img src="assets/egypt/notebook/scarab-pectoral.png" alt=""></div>
+  <p class="kicker">Field Lab &nbsp; / &nbsp; Tut’s Tomb</p>
+  <h1>Tomb performance test</h1>
+  <p class="intro-copy">The game will walk through the valley and tomb, try four resolutions, and open the coffins. Leave this tab in front for about 4–6 minutes.</p>
+  <button id="start" class="main" type="button"><svg aria-hidden="true" width="14" height="16" viewBox="0 0 14 16"><path fill="currentColor" d="M1 1L13 8L1 15Z"/></svg>Start</button>
+  <p class="note">One report at the end. It stays on this device until you share it.</p>
+  <noscript>Turn on JavaScript to run this test.</noscript>
+ </section>
+ <section id="running" hidden aria-label="Test in progress">
+  <div id="starting"><h2>Loading the valley…</h2><p class="note">The first visit may take a minute.</p></div>
+  <div id="strip">
+   <div><p id="phase" role="status"></p><p id="stats"></p></div>
+   <button type="button" id="stop">Stop test</button>
+   <progress id="progress" aria-label="Test progress" max="100"></progress>
+  </div>
+ </section>
+ <section id="results" hidden aria-labelledby="outcome">
+  <p class="kicker">Field Lab &nbsp; / &nbsp; Tut’s Tomb</p>
+  <h2 id="outcome" role="status"></h2>
+  <p id="summary"></p>
+  <div class="actions">
+   <button id="copy" type="button" class="main">Copy report</button>
+   <button id="save" type="button">Save text file</button>
+   <button id="again" type="button">Run again</button>
+  </div>
+  <p id="feedback" role="status">Paste the report into your chat to share the results.</p>
+  <table id="scores" aria-label="Average frames per second by area and render size"></table>
+  <p id="caption" class="note"></p>
+  <details id="details"><summary>Full performance report</summary><textarea aria-label="Performance report" id="report" readonly spellcheck="false"></textarea></details>
+ </section>
+</main>
+</body>
+</html>

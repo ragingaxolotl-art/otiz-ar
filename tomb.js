@@ -2,6 +2,9 @@
 (function(){'use strict';
  if(window.__fieldLabTombStarted)return;window.__fieldLabTombStarted=true;
  const $=id=>document.getElementById(id),C=window.TombCore,Collision=window.TombCollision,T=window.AFRAME?.THREE,PLAYER={height:1.75,eye:1.60,crouch:1.0,radius:.24};
+ // Only the same-origin test page supplies a driver. Normal sessions do
+ // not expose controls, load test code or change graphics preferences.
+ const testRun=window.frameElement?.tombTest&&new URLSearchParams(location.search).get('benchmark')==='1'?window.frameElement.tombTest:null;
  const firstSettings={cameraHeight:1.36,cameraZ:-.32};try{const saved=JSON.parse(localStorage.getItem('adventurer-preview-settings-v1'));for(const k of Object.keys(firstSettings))if(Number.isFinite(saved?.[k]))firstSettings[k]=saved[k];}catch{}
  const defs=[
   {id:'scarab-bracelet',name:'Scarab bracelet · comparison',src:'assets/egypt/models/scarab-bracelet.glb',room:'treasury',pos:[-6.5,-8.5],size:.22,floor:0,stand:false,credit:'Marius Ciulei',url:'https://skfb.ly/pxoON',license:'CC BY 4.0',licenseUrl:'https://creativecommons.org/licenses/by/4.0/',note:'Treasury · licensed scarab-bracelet comparison model. Its particular ancient owner, excavation findspot and identification as a Tutankhamun object are unverified. This floor display is an approximate teaching position. Collect it to examine the bracelet in your pixel book.'},
@@ -65,7 +68,7 @@
  for(const d of defs){const option=document.createElement('option');option.value=d.id;option.textContent=d.name;$('exhibit-select').append(option)}
  const credits=[{name:'Tomb reconstruction',credit:'akurtulus',url:'https://skfb.ly/ouRUN',license:'CC BY 4.0',licenseUrl:'https://creativecommons.org/licenses/by/4.0/'},{name:'Adventurer · burial opening cutscenes',credit:'User-provided Meshy/Mixamo character',url:'assets/characters/adventurer-mixamo.source.json',license:'User-provided model record',licenseUrl:'assets/characters/adventurer-mixamo.source.json'},...defs];
  for(const d of credits){const li=document.createElement('li'),a=document.createElement('a'),l=document.createElement('a');a.href=d.url;a.textContent=d.name;a.target='_blank';a.rel='noopener';l.href=d.licenseUrl;l.textContent=d.license;l.target='_blank';l.rel='noopener';li.append(a,document.createTextNode(' — '+d.credit+' · '),l);$('credits').append(li)}
- function fail(message){$('load-message').textContent=message;$('retry').hidden=false;$('retry').onclick=()=>location.reload()}
+ function fail(message){testRun?.fail(message);$('load-message').textContent=message;$('retry').hidden=false;$('retry').onclick=()=>location.reload()}
  if(!T){fail('The 3D engine could not load. Refresh the page to try again.');return}
  const graphicsDevice={userAgent:navigator.userAgent,deviceMemory:navigator.deviceMemory,devicePixelRatio:window.devicePixelRatio||1},graphicsChoice=window.TombPerformance.preference(localStorage,location.search),initialGraphics=window.TombPerformance.profile(graphicsChoice,graphicsDevice);
  window.TombTextureBudget.create({THREE:T,enabled:()=>renderer?.userData?.graphicsQuality?renderer.userData.graphicsQuality==='low':initialGraphics.id==='low',maxSize:512}).install();
@@ -148,6 +151,7 @@
     }catch(error){
      if(!active())return;
      console.warn(error);
+     testRun?.fail(failure);
      $('room-destination').textContent=failure;
      $('room-progress').hidden=true;
      $('room-step').textContent='Check your connection and try again.';
@@ -611,6 +615,18 @@
  startOutside(false);
  await graphics.prepare(stairs);
  $('loading').hidden=true;$('welcome').hidden=false;resize();
+ if(testRun){
+  await setMode('landscape');
+  testRun.ready({
+   renderer,settings:graphics.settings,collection,opening:burialOpening,
+   get room(){return areas.active;},
+   get placed(){return exteriorLink.canOpen()&&burialLayers.ready;},
+   visit:name=>transition(name,()=>arriveRoom(name)),
+   position:()=>[player.x,player.z,foot,yaw,pitch],reset:resetPosition,
+   steer(heading,tilt,forward){yaw=heading;pitch=tilt;touch.forward=forward;}
+  });
+  return;
+ }
  const requested=new URLSearchParams(location.search).get('exhibit');
  if(requested&&exhibits.some(e=>e.def.id===requested)){await setMode('landscape');visitExhibit(requested);}
  }catch(error){console.error(error);fail('The valley could not load. Check your connection and try again.')}}
@@ -676,7 +692,7 @@
 
  let lastReadout=0,lastSelection=-Infinity;function frame(time){
  // The modal owns the screen until the destination has drawn its first frame.
- if(travel||$('field-notebook').open||$('senet-game-dialog').open){
+ if(travel||testRun?.paused||$('field-notebook').open||$('senet-game-dialog').open){
   lastTime=time;requestAnimationFrame(frame);return;
  }
  if(!window.TombPerformance.frameDue(lastTime,time,graphics.settings.maxFPS)){requestAnimationFrame(frame);return;}if(graphicsRecovery?.lost){requestAnimationFrame(frame);lastTime=time;return;}exteriorLink?.update();const nearBurial=exteriorLink?.canOpen()?areas.active==='outside'&&exteriorLink.nearBurial(player.x,player.z):areas.active==='burial'&&exteriorLink?.nearBurial(player.x,player.z);burialLayers.update(false,false);if(time-lastReadout>300){$('position-readout').textContent='Position '+player.x.toFixed(2)+', '+player.z.toFixed(2)+' · floor '+foot.toFixed(2)+' · height '+jumpState.height.toFixed(2)+' · '+(crouched?'crouched':'standing')+' · '+mode;lastReadout=time;}requestAnimationFrame(frame);const dt=Math.min((time-lastTime)/1000||0,.05);lastTime=time;const movementStart={x:player.x,z:player.z};burialFinds?.update(dt,suspended||!!document.querySelector('dialog[open]'));chariotPhysics?.update(dt,areas.active!=='antechamber'||suspended||collection.busy||!!document.querySelector('dialog[open]'));outdoorGames?.update(dt,{outside:exteriorLink?.inView(player.x,player.z,foot)||false,paused:!!document.querySelector('dialog[open]')});chariotWorkshop?.update(dt,{outside:exteriorLink?.inView(player.x,player.z,foot)||false,paused:suspended||collection.busy||!!document.querySelector('dialog[open]')});for(const exhibit of exhibits){if(exhibit.inactive)continue;exhibit.cabinet?.update(time,dt);exhibit.canopic?.update(time,dt);}let pads=[];try{pads=Array.from(navigator.getGamepads?.()||[])}catch{}const pad=pads.find(p=>p?.connected);let p=C.input(pad,pickButton);if(pad){$('controller-status').textContent='Controller connected · '+pad.id;if(learning){const pressed=pad.buttons.findIndex(b=>b.pressed);if(pressed>=0){pickButton=pressed;localStorage.setItem('tomb-pick-button',String(pressed));$('mapping-status').textContent='Pick up is mapped to button '+pressed+'.';learning=false;lastPad={...p,pick:true};p=C.input(pad,pickButton)}}}else{if($('controller-status').textContent!=='Keyboard & mouse ready · controller optional')$('controller-status').textContent='Keyboard & mouse ready · controller optional';lastPad={}}
@@ -760,7 +776,7 @@
  $('canopic-collect').onclick=()=>{const e=held,a=e?.canopic,target=a?.collectTarget();if(!target)return;collection.collectArtifact({id:target.id,name:target.name,room:'treasury'},target.source,()=>{a.collect(target.key);if(a.complete)e.group.visible=false;});};
  containerCollectionUI();
  document.querySelectorAll('[data-headrest]').forEach(b=>b.onclick=()=>chooseHeadrest(b.dataset.headrest));
- const deviceCheck=window.TombDeviceCheck.create({canvas,settings:()=>graphics.settings});const graphicsRecovery=window.TombGraphicsRecovery.create({canvas,pause:()=>{const previous=suspended;suspended=true;clearInput();releaseMouse();return previous;},restore:previous=>{scene.environment=null;setGraphics('low');suspended=previous;lastTime=performance.now();},show:(visible,message)=>{$('graphics-recovery').hidden=!visible;$('graphics-recovery-message').textContent=message;}});$('graphics-reload').onclick=()=>location.reload();resize();requestAnimationFrame(frame);load();
+ const deviceCheck=testRun||window.TombDeviceCheck.create({canvas,settings:()=>graphics.settings});const graphicsRecovery=window.TombGraphicsRecovery.create({canvas,pause:()=>{const previous=suspended;suspended=true;clearInput();releaseMouse();return previous;},restore:previous=>{scene.environment=null;setGraphics('low');suspended=previous;lastTime=performance.now();},show:(visible,message)=>{$('graphics-recovery').hidden=!visible;$('graphics-recovery-message').textContent=message;}});$('graphics-reload').onclick=()=>location.reload();resize();requestAnimationFrame(frame);load();
 })();
 
 
