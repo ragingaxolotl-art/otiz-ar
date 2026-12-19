@@ -56,7 +56,7 @@
  ];
  window.EgyptTombPlacements.apply(defs);
  const oldHeadrest=defs.findIndex(d=>d.id==='headrest-ai');
- const cabinetDef={id:'headrest-cabinet',name:'Carter 403 · Table-shaped box for four headrests',src:'assets/egypt/models/403-headrest-cabinet.glb',pos:[5.15,.25],size:.7,floor:-.34,stand:false,credit:'Teacher-supplied Meshy models',url:'assets/egypt/models/403-headrest-cabinet.source.json',license:'Model record',licenseUrl:'assets/egypt/models/403-headrest-cabinet.source.json',note:'Annexe · Carter recorded box 403 above miscellanea in the centre of the chamber. This accessible position represents that central group; exact ancient height and coordinates are approximate. Select the box to open it, then select a floating headrest.'};
+ const cabinetDef={id:'headrest-cabinet',inspectRotation:[.34,-.38,0],name:'Carter 403 · Table-shaped box for four headrests',src:'assets/egypt/models/403-headrest-cabinet.glb',pos:[5.15,.25],size:.7,floor:-.34,stand:false,credit:'Teacher-supplied Meshy models',url:'assets/egypt/models/403-headrest-cabinet.source.json',license:'Model record',licenseUrl:'assets/egypt/models/403-headrest-cabinet.source.json',note:'Annexe · Carter recorded box 403 above miscellanea in the centre of the chamber. This accessible position represents that central group; exact ancient height and coordinates are approximate. Open the box and examine the four headrests in turn.'};
  if(oldHeadrest>=0)defs.splice(oldHeadrest,1,cabinetDef);else defs.push(cabinetDef);
  window.EgyptCatalog.apply(defs);
  const bracelet=defs.find(d=>d.id==='scarab-bracelet');
@@ -379,7 +379,10 @@
  // while preserving depth between the copy's own surfaces in both eye views.
  function inspectLayer(item){modelLOD.inspect(item.model,true);item.home.layers=[];item.group.traverse(o=>{item.home.layers.push({object:o,mask:o.layers.mask});o.layers.set(3);});}
  function restoreLayer(item){detail.clear();item.releaseOriginal?.();modelLOD.inspect(item.model,false);for(const entry of item.home.layers||[])entry.object.layers.mask=entry.mask;inspectionLighting.release();}
- function cabinetUI(){const panel=$('headrest-contents');if(!panel)return;const activity=held?.cabinet;panel.hidden=!activity;if(!activity)return;const painted=held.def.id==='painted-chest';panel.setAttribute('aria-label',painted?'Painted chest contents':'Headrest cabinet contents');let record=panel.querySelector('[data-chest-record]');if(!record){record=document.createElement('details');record.dataset.chestRecord='';const summary=document.createElement('summary');summary.textContent='Recorded contents';const text=document.createElement('p');text.textContent='Carter listed decorated clothing, a gilded wooden headrest, sandals, a glove, two necklaces and small beadwork objects. This display contains three generated footwear comparisons.';const link=document.createElement('a');link.href='https://www-griffith.ames.ox.ac.uk/gri/carter/021-c021-2.html';link.target='_blank';link.rel='noopener';link.textContent='Carter’s contents card';record.append(summary,text,link);panel.append(record);}record.hidden=!painted;$('headrest-main-name').textContent=playLabel(activity.selectedName);panel.querySelector('p:not(#headrest-main-name)').textContent='Choose a floating item or select below. Collect the contents before their box.';if(panel.dataset.containerId!==held.def.id){panel.dataset.containerId=held.def.id;const buttons=panel.querySelector('div');buttons.replaceChildren();for(const item of [{id:'box',name:'Box'},...activity.items]){const b=document.createElement('button');b.dataset.headrest=item.id;b.textContent=playLabel(item.name);b.onclick=()=>chooseHeadrest(item.id);buttons.append(b);}}for(const button of panel.querySelectorAll('[data-headrest]')){const id=button.dataset.headrest;button.disabled=id!=='box'&&(!activity.items.find(i=>i.id===id)?.ready||activity.items.find(i=>i.id===id)?.collected);button.setAttribute('aria-pressed',String(activity.state.selected===id));}}
+ function cabinetUI(){const panel=$('headrest-contents');if(!panel)return;const activity=isHeadrestBox(held)?null:held?.cabinet;panel.hidden=!activity;if(!activity)return;const painted=held.def.id==='painted-chest';panel.setAttribute('aria-label',painted?'Painted chest contents':'Headrest cabinet contents');let record=panel.querySelector('[data-chest-record]');if(!record){record=document.createElement('details');record.dataset.chestRecord='';const summary=document.createElement('summary');summary.textContent='Recorded contents';const text=document.createElement('p');text.textContent='Carter listed decorated clothing, a gilded wooden headrest, sandals, a glove, two necklaces and small beadwork objects. This display contains three generated footwear comparisons.';const link=document.createElement('a');link.href='https://www-griffith.ames.ox.ac.uk/gri/carter/021-c021-2.html';link.target='_blank';link.rel='noopener';link.textContent='Carter’s contents card';record.append(summary,text,link);panel.append(record);}record.hidden=!painted;$('headrest-main-name').textContent=playLabel(activity.selectedName);panel.querySelector('p:not(#headrest-main-name)').textContent='Choose a floating item or select below. Collect the contents before their box.';if(panel.dataset.containerId!==held.def.id){panel.dataset.containerId=held.def.id;const buttons=panel.querySelector('div');buttons.replaceChildren();for(const item of [{id:'box',name:'Box'},...activity.items]){const b=document.createElement('button');b.dataset.headrest=item.id;b.textContent=playLabel(item.name);b.onclick=()=>chooseHeadrest(item.id);buttons.append(b);}}for(const button of panel.querySelectorAll('[data-headrest]')){const id=button.dataset.headrest;button.disabled=id!=='box'&&(!activity.items.find(i=>i.id===id)?.ready||activity.items.find(i=>i.id===id)?.collected);button.setAttribute('aria-pressed',String(activity.state.selected===id));}}
+ function isHeadrestBox(item){
+  return item?.def.id==='headrest-cabinet'&&mode==='landscape';
+ }
  function chooseHeadrest(id){
   if(!held?.cabinet)return;
   detail.clear();
@@ -410,19 +413,19 @@
   }
   inspectLayer(item);upgradeHeld(item);
   camera.add(group);positionHeld();
-  item.cabinet?.open();
+  if(!isHeadrestBox(item))item.cabinet?.open();
   item.canopic?.open();
   cabinetUI();containerCollectionUI();
   $('put-back').disabled=false;
   $('collect-held').hidden=true;
   focus=null;
-  if(mode==='landscape'&&!item.cabinet&&!item.canopic){openStudy();return;}
+  if(isHeadrestBox(item)||(mode==='landscape'&&!item.cabinet&&!item.canopic)){openStudy();return;}
   canvas.focus({preventScroll:true});
   toast('Holding '+(item.canopic?.selectedName||item.cabinet?.selectedName||item.def.name)+'. Drag to turn or tilt · scroll to zoom · right-click to return.');
  }
  function positionHeld(){
   // Leave room for the open lid and floating contents of containers.
-  const single=mode==='landscape'&&!held.cabinet&&!held.canopic;
+  const single=mode==='landscape'&&(!held.cabinet||held.def.id==='headrest-cabinet')&&!held.canopic;
   const span=single?Math.min(.78,1.03*2*Math.tan(camera.fov*Math.PI/360)*Math.min(1,camera.aspect)*.53):.63;
   held.group.position.set(0,single?0:-.16,-1.03);
   held.group.rotation.set(...(held.def.inspectRotation||[0,0,0]));
@@ -475,6 +478,8 @@
   item.group.scale.copy(item.home.scale);
   item.cabinet?.close();
   item.canopic?.close();
+  // A new pickup can arrive before the next world render after Close.
+  item.group.updateWorldMatrix(true,true);
  }
  function finishInspection(item){
   returnToPlace(item);
@@ -499,8 +504,10 @@
   }
   canvas.focus({preventScroll:true});
  }
- function collectHeld(){
-  if(!held||held.cabinet||held.canopic||collection.busy)return;
+ function collectHeld(event){
+  if(!held||collection.busy||(headrestRun&&event?.detail>1))return;
+  if(isHeadrestBox(held)||headrestRun){advanceHeadrests();return;}
+  if(held.cabinet||held.canopic)return;
   const item=held,instant=studyDialog.open;
   if(instant&&item.loadingDetail)return;
   if(collection.collectArtifact(item.def,item.model,()=>{
@@ -514,7 +521,7 @@
   }
  }
  function putBack(){
-  if(!held)return;
+  if(!held||headrestRun)return;
   const name=held.def.name;
   finishInspection(held);
   toast('Returned '+name+'.');
@@ -526,14 +533,98 @@
  const study=window.TombInspector.mount(studyDialog,{
   collect:collectHeld,close:putBack,zoom:constrainInspection,reset:resetStudy
  });
+ // Keep the modal and its canvas open as the four contents change. The
+ // painted chest still uses the floating menu shared with the original game.
+ let headrestRun=null;
+ const studyAction=$('study-collect'),studyClose=$('close-inspector');
+ const studyProgress=document.createElement('p');
+ studyProgress.id='headrest-progress';
+ studyProgress.setAttribute('role','status');
+ studyProgress.hidden=true;
+ studyAction.before(studyProgress);
+ function studyControls(){
+  const box=isHeadrestBox(held);
+  studyClose.hidden=!!headrestRun;
+  studyProgress.hidden=!box&&!headrestRun;
+  if(box){
+   studyAction.textContent='Open box';
+   studyProgress.textContent='Open to collect the box, then examine all four headrests.';
+  }else if(headrestRun){
+   const items=headrestRun.box.cabinet.items;
+   const number=items.findIndex(item=>item.id===held.def.id)+1;
+   studyProgress.textContent='Box collected · Headrest '+number+' of '+items.length;
+   studyAction.textContent=number===items.length?'Collect item & resume':'Collect item';
+  }else{
+   studyAction.textContent='Collect item';
+   studyProgress.textContent='';
+  }
+ }
+ function startHeadrests(box){
+  const start=performance.now();
+  // The cabinet normally animates in the room. Its clock stops in a dialog.
+  box.cabinet.update(start,0);
+  if(!box.cabinet.open())return;
+  headrestRun={box,start,opening:true};
+  studyClose.hidden=true;
+  studyAction.disabled=true;
+  studyAction.textContent='Opening…';
+  studyProgress.textContent='Preparing the four headrests…';
+  resetStudy();
+ }
+ function retryHeadrests(){
+  headrestRun=null;
+  held.cabinet.close();
+  resetStudy();
+  studyClose.hidden=false;
+  studyAction.disabled=false;
+  studyAction.textContent='Retry opening';
+  studyProgress.textContent='Some headrests could not load. Try again or close the box.';
+ }
+ function updateHeadrests(time,dt){
+  const {box,start}=headrestRun;
+  // Pause before the floating menu would appear. Wait for all lightweight
+  // previews before committing the box so a failed download is recoverable.
+  box.cabinet.update(Math.min(time,start+1100),dt);
+  box.clipQuaternion=null;
+  if(time-start<900)return;
+  const items=box.cabinet.items;
+  if(!items.every(item=>item.ready)){
+   if(time-start>30000)retryHeadrests();
+   return;
+  }
+  headrestRun.opening=false;
+  collection.collectArtifact(box.def,box.cabinet.sourceBox(),()=>chooseHeadrest(items[0].id),{instant:true});
+ }
+ function advanceHeadrests(){
+  if(held.loadingDetail||studyAction.disabled||headrestRun?.opening)return;
+  if(!headrestRun){startHeadrests(held);return;}
+  const {box}=headrestRun,item=held;
+  if(item.container!==box)return;
+  collection.collectArtifact(item.def,item.model,()=>{
+   const next=box.cabinet.items.find(i=>!i.collected&&i.id!==item.def.id);
+   if(next){
+    returnToPlace(item);
+    box.cabinet.collect(item.def.id);
+    held=box;
+    chooseHeadrest(next.id);
+   }else{
+    finishInspection(item);
+    box.cabinet.collect(item.def.id);
+    box.group.visible=false;
+    headrestRun=null;
+    toast('Box and four headrests added to your Pixel book.');
+   }
+  },{instant:true});
+ }
  function openStudy(){
   clearInput();releaseMouse();
-  renderer.getClearColor(walkColor);
+  if(!studyDialog.open)renderer.getClearColor(walkColor);
   study.describe({...held.def,room:held.def.placement?.room||held.def.room||held.room});
+  studyControls();
   study.loading(held.loadingDetail);
-  study.stage.append(canvas);
+  if(!studyDialog.open)study.stage.append(canvas);
   canvas.setAttribute('aria-label','Rotate '+playLabel(held.def.name)+' by dragging. Scroll to zoom.');
-  studyDialog.showModal();
+  if(!studyDialog.open)studyDialog.showModal();
   sizeStudy();
   canvas.focus({preventScroll:true});
   drawStudy();
@@ -547,6 +638,11 @@
   group.scale.setScalar(.78*Math.min(1,camera.aspect)/def.size);
   const required=window.TombInspector.fitDistance(T,group,model,camera);
   if(required>1.03)group.scale.multiplyScalar(1.03/required);
+  if(headrestRun?.opening){
+   // Keep space for the extended lid above the box.
+   group.position.y=-.08;
+   group.scale.multiplyScalar(.70);
+  }
   held.clipQuaternion=null;
  }
  function sizeStudy(){
@@ -674,7 +770,11 @@
   }
   else if(e.def.id==='canopic'){e.canopic=window.CanopicAssembly.create({THREE:T,loader:walk,message:toast,onChange:()=>{if(held?.canopic)held.clipQuaternion=null;containerCollectionUI();}});await e.canopic.init();e.model=normalize(e.canopic.root,e.def.size);}
   else if(e.def.id==='painted-chest'){e.cabinet=window.HeadrestCabinet.create({THREE:T,loader:walk,baseUrl:'',contents:window.PaintedChestContents.items,boxFile:'assets/egypt/models/painted-chest-opening.glb',boxId:'painted-chest',boxName:'Carter 21 · Painted chest',lidNode:'removable-lid',lidMotion:'lift',onChange:()=>{cabinetUI();containerCollectionUI();},onStatus:message=>{if(held===e)toast(message);}});await e.cabinet.init();window.TombDisplay.fitPaintedLining(e.cabinet.root);e.model=normalize(e.cabinet.root,e.def.size);}
-  else if(e.def.id==='headrest-cabinet'){e.cabinet=window.HeadrestCabinet.create({THREE:T,loader:walk,onChange:()=>{cabinetUI();containerCollectionUI();},onStatus:message=>{if(held===e)toast(message);}});await e.cabinet.init();e.model=normalize(e.cabinet.root,e.def.size);}
+  else if(e.def.id==='headrest-cabinet'){e.cabinet=window.HeadrestCabinet.create({THREE:T,loader:walk,onStatus:message=>{
+   if(held!==e)return;
+   if(headrestRun?.opening&&message.includes('could not load'))retryHeadrests();
+   else toast(message);
+  }});await e.cabinet.init();e.model=normalize(e.cabinet.root,e.def.size);}
   else{
    const assetUrl=e.def.id==='nested-coffins-ai'?'assets/egypt/walkthrough/study-coffins.glb?v=chrome-1':
     e.def.src||'assets/egypt/walkthrough/'+e.def.file+'.glb';
@@ -945,6 +1045,8 @@
   requestAnimationFrame(frame);
   const dt=Math.min((time-lastTime)/1000,.05);
   lastTime=time;
+  if(headrestRun?.opening)updateHeadrests(time,dt);
+  else if(isHeadrestBox(held))held.cabinet.update(time,dt);
   const p=C.input(connectedPad(),pickButton);
   held.group.rotation.y+=((p.turn||0)+(p.spinRight?1:0)-(p.spinLeft?1:0))*dt*1.5;
   held.group.rotation.x+=p.look*dt;

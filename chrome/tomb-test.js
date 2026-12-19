@@ -322,8 +322,19 @@
   }
   async inspect(id,area){
    const g=this.game,item=await this.pick(id,area);
-   if(item.cabinet){
-    const key=id==='painted-chest'?'sandals-decorated-user':'headrest-folding';
+   const box=id==='headrest-cabinet';
+   if(box){
+    const action=this.doc.getElementById('study-collect');
+    this.check('closed headrest box',!item.cabinet.state.open&&action.textContent==='Open box');
+    action.click();
+    const contents=item.cabinet.items;
+    for(const part of contents){
+     await this.frames(()=>g.held?.def.id===part.id&&!g.held.loadingDetail,45000);
+     this.check(part.id+' selected',item.cabinet.state.selected===part.id&&g.collection.collected.includes(id));
+     if(part!==contents.at(-1))action.click();
+    }
+   }else if(item.cabinet){
+    const key='sandals-decorated-user';
     const start=this.clock();
     await this.frames(time=>time-start>=1350&&item.cabinet.items.some(e=>e.id===key&&e.ready),30000);
     g.chooseHeadrest(key);
@@ -354,7 +365,10 @@
    this.check(area+' turn/zoom',turn>2.6&&zoomed);
    if(item.canopic)this.check('canopic layers',item.canopic.stage===3);
    const parent=item.home.parent;
-   g.putBack();
+   if(box){
+    this.doc.getElementById('study-collect').click();
+    this.check('headrests collected',item.cabinet.empty&&item.cabinet.items.every(e=>g.collection.collected.includes(e.id)));
+   }else g.putBack();
    if(g.held||item.group.parent!==parent)throw Error('Could not return '+area);
   }
   async collect(id,label){
