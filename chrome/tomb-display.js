@@ -11,6 +11,10 @@
  }
 
  function linkDetailMaps(manifest){
+  // This image is absent from the shared site directory. Use the student
+  // copy and leave the Mac game's manifest and downloads untouched.
+  const throne=manifest.artifacts.throne?.materials?.['material-0']?.map;
+  if(throne)throne.url='assets/egypt/chrome-v1/throne-color.jpg';
   // The exporter labels a single unnamed material "material-0". GLTFLoader
   // keeps the name empty. Link both keys to the same image on those finds.
   for(const {materials} of Object.values(manifest.artifacts)){
