@@ -1,5 +1,5 @@
-/* World coordinates in metres. Each doorway has a black threshold.
-   Keep the collision shell intact and submit only the active room for display. */
+/* The hall, antechamber and burial chamber share an open floor.
+   Only the valley and side rooms use black loading thresholds. */
 (function(root,factory){
  const api=factory();
  if(typeof module==='object'&&module.exports)module.exports=api;
@@ -12,10 +12,6 @@
  const doors=[
   {axis:'z',at:-15.68,min:1.58,max:3.32,bottom:1.65,top:5.45,
    low:['outside',2.45,-16.42],high:['corridor',2.45,-14.95]},
-  {axis:'z',at:-7.02,min:1.79,max:3.24,bottom:.54,top:2.80,
-   low:['corridor',2.45,-7.93],high:['antechamber',2.45,-6.08]},
-  {axis:'x',at:-1.16,returnAt:1.26,min:-6.50,max:-2.28,bottom:-.05,top:3.56,
-   low:['burial',.25,-4.35],high:['antechamber',-.14,-4.35]},
   {axis:'z',at:-6.77,min:-5.16,max:-3.95,bottom:-.05,top:1.46,
    low:['treasury',-4.55,-7.5],high:['burial',.25,-4.35]},
   {axis:'z',at:-2.26,min:5.30,max:6.28,bottom:-.38,top:2.16,
@@ -34,9 +30,15 @@
   if(z< -7.02)return z< -15.68?'outside':'corridor';
   return 'antechamber';
  }
- // Give students a landing in front of the packed shrine when looking in.
- function threshold(d,room){
-  return room===d.low[0]&&d.returnAt!==undefined?d.returnAt:d.at;
+ const main=['corridor','antechamber','burial'];
+ function connected(room){return main.includes(room)?main:[room];}
+ function walkRoom(room,x,z){
+  if(!main.includes(room))return room;
+  if(z< -7.02&&x>1.5)return 'corridor';
+  // The shrine fills the chamber up to the ramp. Include the landing in
+  // the interaction area so it is reachable while the shrine is packed.
+  if(x< -1.16||x<1.2&&z>=-6.50&&z<=-2.28)return 'burial';
+  return 'antechamber';
  }
  // The shrine and the raised floor leave less clearance than the player
  // capsule. While packed, begin the Treasury crossing at the passage mouth.
@@ -51,7 +53,7 @@
    const across=to[d.axis==='x'?'z':'x'];
    if(across<d.min+.08||across>d.max-.08)continue;
    if(room==='outside'&&from.feet>3)continue; // above the tunnel, on the valley floor
-   const distance=sign*(threshold(d,room)-to[d.axis]);
+   const distance=sign*(d.at-to[d.axis]);
    if(distance<-.05||distance>1.35)continue;
    const [name,x,z]=sign>0?d.high:d.low;
    return {name,x,z,passage:d===passage,enter:distance<=(d.axis==='x'?.53:.43)};
@@ -74,20 +76,23 @@
   }
   let active=null;
   function show(name,packed=true){
-   if(active===name)return;
-   groups[active]?.removeFromParent();
+   const visible=connected(name);
    active=name;
-   if(groups[name])interior.add(groups[name]);
+   for(const [room,group] of Object.entries(groups)){
+    if(visible.includes(room)){
+     if(group.parent!==interior)interior.add(group);
+    }else group.removeFromParent();
+   }
    for(const [i,pane]of thresholds.entries()){
     const d=allDoors[i];
-    pane.visible=d===passage?packed&&name==='burial':d.low[0]===name||d.high[0]===name;
-    pane.position[d.axis]=threshold(d,name);
+    pane.visible=d===passage?packed&&visible.includes('burial'):visible.includes(d.low[0])||visible.includes(d.high[0]);
    }
   }
-  // Index the original attributes without duplicating their vertex buffers.
-  // Wall triangles spanning a boundary are kept on both sides to avoid cracks.
+  // Reuse the original vertex buffers. Each triangle in the connected
+  // rooms needs just one draw, even if it crosses a room boundary.
   function shell(tomb){
    tomb.updateWorldMatrix(true,true);
+   const mainTriangles=new WeakMap();
    for(const [name,region]of Object.entries(bounds)){
     if(walls[name]){
      walls[name].removeFromParent();
@@ -97,8 +102,14 @@
     const [xmin,xmax,zmin,zmax]=region,point=new T.Vector3();
     tomb.traverseVisible(o=>{
      if(!o.isMesh)return;
+     let drawn;
+     if(main.includes(name)){
+      if(!mainTriangles.has(o))mainTriangles.set(o,new Set());
+      drawn=mainTriangles.get(o);
+     }
      const src=o.geometry,p=src.attributes.position,ix=src.index,ids=[];
      for(let i=0;i<(ix?.count??p.count);i+=3){
+      if(drawn?.has(i))continue;
       let left=Infinity,right=-Infinity,front=Infinity,back=-Infinity;
       for(let k=i;k<i+3;k++){
        point.fromBufferAttribute(p,ix?ix.getX(k):k).applyMatrix4(o.matrixWorld);
@@ -106,6 +117,7 @@
        front=Math.min(front,point.z);back=Math.max(back,point.z);
       }
       if(right<xmin||left>xmax||back<zmin||front>zmax)continue;
+      drawn?.add(i);
       for(let k=i;k<i+3;k++)ids.push(ix?ix.getX(k):k);
      }
      if(!ids.length)return;
@@ -119,5 +131,5 @@
   }
   return {groups,thresholds,shell,show,get active(){return active;}};
  }
- return {create,labels,doors,roomAt,approach,loadingLabel};
+ return {create,labels,doors,roomAt,walkRoom,connected,approach,loadingLabel};
 });

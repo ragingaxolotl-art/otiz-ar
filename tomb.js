@@ -90,8 +90,9 @@
  function showRoom(name){
   areas.show(name,!exteriorLink?.canOpen());
   stairs.visible=name==='outside';
+  const visible=Rooms.connected(name);
   for(const e of exhibits){
-   e.inactive=(e.def.interaction==='burial-layer'&&exteriorLink?.canOpen()?'outside':e.room)!==name;
+   e.inactive=!visible.includes(e.def.interaction==='burial-layer'&&exteriorLink?.canOpen()?'outside':e.room);
    if(e.inactive)e.text.visible=false;
   }
   if(name!=='outside')exteriorLink?.view(false);
@@ -111,7 +112,7 @@
   putBack();clearInput();releaseMouse();
   const trip=++travelId;
   travel=trip;suspended=true;
-  const entrance=areas.active==='outside'&&name==='corridor';
+  const entrance=areas.active==='outside'&&name!=='outside';
   $('room-destination').textContent=Rooms.loadingLabel(areas.active,name);
   $('room-hint').textContent='The first visit may take a minute.';
   $('room-retry').hidden=true;
@@ -124,9 +125,9 @@
    await paint();
    if(trip!==travelId)return;
    const readable=new Promise(resolve=>setTimeout(resolve,700));
-   // The entrance covers the first walk through the corridor. The side rooms
-   // and the fitted burial assembly have their own, later loading points.
-   for(const room of entrance?['corridor','antechamber']:[name]){
+   // The open route needs only the closed, lightweight shrine. Side rooms
+   // and the full opening sequence keep their separate loading points.
+   for(const room of Rooms.connected(name)){
     travelTarget=room;
     if(room==='outside'){if(!await ensureOutside())throw Error('Valley unavailable');}
     else await loadRoom(room);
@@ -181,7 +182,22 @@
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;flashlight.castShadow=true;flashlight.shadow.mapSize.set(1024,1024);flashlight.shadow.camera.near=.12;flashlight.shadow.camera.far=15;flashlight.shadow.bias=-.0003;flashlight.shadow.normalBias=.015;
  const modelLOD=window.TombModelLOD.create({THREE:T,enabled:initialGraphics.id==='low'});
  const graphics=window.TombPerformance.create({renderer,scene,device:graphicsDevice,storage:localStorage,search:location.search,prepareGeometry:root=>modelLOD.prepare(root),onChange:state=>{modelLOD.set(state.id==='low');modelLOD.prepare(scene);$('graphics-quality').value=state.mode;$('graphics-quality').querySelector('option[value="high"]').disabled=state.restricted;$('graphics-status').textContent=state.id==='low'?'Faster graphics active · 30 fps cap · reduced resolution, texture size and shadows.':'Detailed graphics active.';}});
- let flashlightMode=2;function setFlashlightMode(index){flashlightMode=index;const mode=window.TombFlashlight.apply(flashlight,index),button=$('flashlight-toggle');button.textContent='Light: '+mode.label+' · L';button.dataset.lightMode=mode.id;button.removeAttribute('aria-pressed');button.setAttribute('aria-label','Light: '+mode.label+'. Press L for '+window.TombFlashlight.modes[window.TombFlashlight.next(index)].label+'.');}function cycleFlashlight(){setFlashlightMode(window.TombFlashlight.next(flashlightMode));}$('flashlight-toggle').onclick=cycleFlashlight;setFlashlightMode(flashlightMode);
+ const lightModes=[...window.TombFlashlight.modes,{id:'off',label:'Off'}];
+ let flashlightMode=2;
+ function setFlashlightMode(index){
+  flashlightMode=index;
+  const mode=lightModes[index],button=$('flashlight-toggle');
+  if(mode.id==='off'){
+   flashlight.intensity=0;
+   flashlight.visible=false;
+  }else window.TombFlashlight.apply(flashlight,index);
+  button.textContent='Light: '+mode.label+' · L';
+  button.dataset.lightMode=mode.id;
+  button.setAttribute('aria-label','Light: '+mode.label+'. Press L for '+lightModes[(index+1)%lightModes.length].label+'.');
+ }
+ function cycleFlashlight(){setFlashlightMode((flashlightMode+1)%lightModes.length);}
+ $('flashlight-toggle').onclick=cycleFlashlight;
+ setFlashlightMode(flashlightMode);
  scene.traverse(o=>{if(o.isLight)o.layers.enable(3)});flashlight.layers.disable(3);const inspectLight=new T.HemisphereLight(0xfff3df,0x64778a,2.0);inspectLight.layers.set(3);scene.add(inspectLight);const inspectKey=new T.DirectionalLight(0xfff4df,1.6);inspectKey.position.set(2,3,3);inspectKey.layers.set(3);camera.add(inspectKey);
  const stereo=new T.StereoCamera();stereo.eyeSep=.064;const targetRT=new T.WebGLRenderTarget(1,1),postScene=new T.Scene(),postCamera=new T.OrthographicCamera(-1,1,1,-1,0,1);
  const lensMat=new T.ShaderMaterial({uniforms:{image:{value:targetRT.texture},strength:{value:.12},swap:{value:false},verticalShift:{value:0},horizontalShift:{value:0},verticalBalance:{value:0},fitTest:{value:0},eyeAspect:{value:1},hudImage:{value:null}},vertexShader:'varying vec2 uvOut;void main(){uvOut=uv;gl_Position=vec4(position.xy,0.0,1.0);}',fragmentShader:`
@@ -262,7 +278,10 @@
  function supportFloor(x,z,previous){let best=-Infinity;for(const[dx,dz]of [[0,0],[bodyRadius,0],[-bodyRadius,0],[0,bodyRadius],[0,-bodyRadius]]){const f=groundBelow(x+dx,z+dz,previous);if(Number.isFinite(f))best=Math.max(best,f);}return best===-Infinity?NaN:best;}
  function move(side,forward,dt){if(!collisionWorld)return;const step=C.movement(side,forward,yaw,C.locomotionSpeed({outside:exteriorLink?.outside(player.x,player.z,foot),running:currentRunning,precision:currentPrecision,crouched}),dt),next=collisionWorld.move({x:player.x,z:player.z,feet:foot},step.x,step.z,{radius:bodyRadius,height:bodyHeight,airborne:!jumpState.grounded,allowDrop:true,autoCrouchHeight:!crouched?crouchingHeight:null,floorAt:(x,z,previous)=>{const support=supportFloor(x,z,previous+.42),surface=exteriorLink?.outside(player.x,player.z,previous)?exteriorLink.floorHeight(x,z):NaN;return Number.isFinite(surface)?Math.max(Number.isFinite(support)?support:-Infinity,surface):support;}});if(next.crouched){crouched=true;bodyHeight=crouchingHeight;$('crouch').setAttribute('aria-pressed','true');$('crouch-label').textContent='Stand';toast('Ducking through the low doorway. Press C to stand once clear.');}if(exteriorLink&&!exteriorLink.valid(next.x,next.z))return;
  if(crossDoor(next))return;
- player.x=next.x;player.z=next.z;foot=next.feet;}
+ player.x=next.x;player.z=next.z;foot=next.feet;
+ const room=Rooms.walkRoom(areas.active,player.x,player.z);
+ if(room!==areas.active)showRoom(room);
+ }
  function cancelSpace(){spacePress=null;}
  function handleSpace(event,time=performance.now()){const result=C.spaceGesture(spacePress,event,time,crouched);spacePress=result.state;if(result.action==='crouch'&&!crouched)toggleCrouch();else if(result.action==='stand'&&crouched)toggleCrouch();else if(result.action==='jump')jump();}
  function toggleCrouch(){if(!crouched)crouched=true;else if(!collisionWorld||collisionWorld.clear(player.x,player.z,foot,standingHeight,bodyRadius))crouched=false;else{toast('There is not enough headroom to stand here.');return}$('crouch').setAttribute('aria-pressed',String(crouched));$('crouch-label').textContent=crouched?'Stand':'Crouch';}
@@ -390,6 +409,18 @@
  };
  buildCollision();
  const jobs=new Map();
+ // The outdoor study file already contains bounded 1024px gold artwork.
+ // Keep its original maps for the close-up, with walking limits everywhere else.
+ function studyCoffinLoader(){
+  const study=new T.GLTFLoader();
+  study.register(parser=>{
+   const mesh=parser.json.meshes.find(m=>m.name==='inner-decorated-lid');
+   const gold=parser.json.materials[mesh?.primitives[0].material],pbr=gold?.pbrMetallicRoughness;
+   const maps=[pbr?.baseColorTexture,pbr?.metallicRoughnessTexture,gold?.normalTexture];
+   return {name:'TOMB_gold_detail',loadTexture:index=>maps.some(map=>map?.index===index)?parser.loadTexture(index):null};
+  });
+  return study;
+ }
  async function loadExhibit(e){
   if(e.ready)return;
   const packed=e.def.id==='burial-shrine-207-ai';
@@ -408,10 +439,18 @@
   else{
    const assetUrl=e.def.id==='nested-coffins-ai'?'assets/egypt/walkthrough/study-coffins.glb?v=chrome-1':
     e.def.src||'assets/egypt/walkthrough/'+e.def.file+'.glb';
-   const gltf=await (e.def.id==='nested-coffins-ai'?window.ArtifactModelLoader.load(loader,assetUrl):walk.loadAsync(assetUrl)),source=e.def.node?gltf.scene.getObjectByName(e.def.node):gltf.scene;if(!source)throw new Error('Missing replica component '+e.def.node);
+   const gltf=await (e.def.id==='nested-coffins-ai'?window.ArtifactModelLoader.load(studyCoffinLoader(),assetUrl):walk.loadAsync(assetUrl)),source=e.def.node?gltf.scene.getObjectByName(e.def.node):gltf.scene;if(!source)throw new Error('Missing replica component '+e.def.node);
    const restingSource=new T.Group();const instance=source.clone(true);
    if(e.def.id==='nested-coffins-ai'){
-    const [crook,mask]=await Promise.all([loader.loadAsync('assets/egypt/models/crook-staff-ai.glb'),loader.loadAsync('assets/egypt/walkthrough/mask.glb')]);window.BurialDimensions.calibrate(T,instance);const inner=instance.getObjectByName('innermost-coffin');if(!inner)throw Error('Inner coffin missing');const replacement=window.WrappedMummy.createInner(T,inner,crook.scene,mask.scene);inner.parent.add(replacement);inner.removeFromParent();}
+    const [crook,mask]=await Promise.all([loader.loadAsync('assets/egypt/models/crook-staff-ai.glb'),loader.loadAsync('assets/egypt/walkthrough/mask.glb')]);window.BurialDimensions.calibrate(T,instance);const inner=instance.getObjectByName('innermost-coffin');if(!inner)throw Error('Inner coffin missing');const replacement=window.WrappedMummy.createInner(T,inner,crook.scene,mask.scene);inner.parent.add(replacement);inner.removeFromParent();
+    // Independent simplification of the thin shell and its lining makes
+    // the lining poke through the gold. Only the revealed layer is drawn.
+    for(const name of ['inner-lid','inner-hollow-case']){
+     const part=replacement.getObjectByName(name);
+     modelLOD.inspect(part,true);
+     part.traverse(o=>{if(o.isMesh&&o.material.map)o.material.metalness=.78;});
+    }
+   }
    restingSource.add(instance);if(e.def.restRotation)restingSource.rotation.set(...e.def.restRotation);e.model=normalize(restingSource,e.def.size);if(e.def.displayDimensions){const dims=new T.Box3().setFromObject(e.model).getSize(new T.Vector3());e.model.scale.set(...e.def.displayDimensions.map((n,i)=>n/dims.getComponent(i)));}if(e.def.depthScale)e.model.scale.y*=e.def.depthScale;}
   e.model.traverse(o=>{if(o.isMesh){if(packed){o.userData.nestingIndex=0;colliders.push(o);}o.castShadow=true;o.receiveShadow=true;for(const m of(Array.isArray(o.material)?o.material:[o.material])){m.envMapIntensity=.12;for(const slot of ['map','normalMap','roughnessMap','metalnessMap'])if(m[slot])m[slot].anisotropy=Math.min(graphics.settings.anisotropy,renderer.capabilities.getMaxAnisotropy());}}});if(e.def.interaction){picking.prepare(e.model);await graphics.prepare(e.model);}
   e.group.add(e.model);e.group.rotation.y=e.def.yaw||0;const displayBounds=new T.Box3().setFromObject(e.model),displayHeight=displayBounds.getSize(new T.Vector3()).y;
@@ -558,7 +597,14 @@
   try{inspectionLighting.render(renderer,scene,eye,objects,()=>renderer.render(scene,eye));}
   finally{eye.layers.mask=previousMask;scene.background=previousBackground;renderer.autoClear=previousClear;}
  }
- function render(){if(mode==='cardboard'){
+ function render(){
+  // Ease the beam in daylight at arm's length so the gold relief stays visible.
+  if(flashlight.visible){
+   const study=areas.active==='outside'&&exteriorLink?.canOpen()&&collection.stage>=5;
+   const distance=study?Math.hypot(camera.position.x-exteriorLink.center.x,camera.position.z-exteriorLink.center.z):3;
+   flashlight.intensity=lightModes[flashlightMode].intensity*T.MathUtils.lerp(.1,1,T.MathUtils.smoothstep(distance,1.4,3));
+  }
+  if(mode==='cardboard'){
  viewerHud.update(performance.now());stereo.update(camera);window.TombViewer.renderEyes(renderer,targetRT,stereo.cameraL,stereo.cameraR,renderEye);
  renderer.setScissorTest(false);renderer.setViewport(0,0,width,height);renderer.render(postScene,postCamera);
  }else{renderer.setRenderTarget(null);renderer.setViewport(0,0,width,height);renderEye(camera)}deviceCheck.frame(performance.now());}
@@ -647,7 +693,10 @@
   }},
   pause:options=>{if(!options?.preserveInspection)putBack();releaseMouse();clearInput();},resume:()=>{clearInput();canvas.focus({preventScroll:true});},
   aimAt:goal=>{yaw=Math.atan2(-(goal.x-player.x),-(goal.z-player.z));updateCamera();pitch=Math.atan2(goal.y-camera.position.y,Math.hypot(goal.x-camera.position.x,goal.z-camera.position.z));sensorBase=null;updateCamera();},
-  openEnclosure:()=>aimBurialLayer(),approach:goal=>{for(const [dx,dz]of [[0,-1.7],[.2,-1.7],[-.2,-1.7],[1.25,-.35]]){const x=goal.x+dx,z=goal.z+dz,f=resolveFloor(x,z,exteriorLink?.canOpen()?exteriorLink.height(x,z):0);if(Number.isFinite(f)&&collisionWorld.clear(x,z,f,bodyHeight,bodyRadius)){foot=f;player.set(x,f+eyeHeight(),z);jumpState={height:0,velocity:0,grounded:true};updateCamera();break;}}},
+  openEnclosure:()=>aimBurialLayer(),approach:(goal,content)=>{
+   const views=[[0,-1.7],[.2,-1.7],[-.2,-1.7],[1.25,-.35]];
+   if(content==='innermost-coffin')views.unshift([1.26,.46],[-1.26,.46]);
+   for(const [dx,dz] of views){const x=goal.x+dx,z=goal.z+dz,f=resolveFloor(x,z,exteriorLink?.canOpen()?exteriorLink.height(x,z):0);if(Number.isFinite(f)&&collisionWorld.clear(x,z,f,bodyHeight,bodyRadius)){foot=f;player.set(x,f+eyeHeight(),z);jumpState={height:0,velocity:0,grounded:true};updateCamera();break;}}},
   changed:()=>{if(areas.active==='outside')preparePractice();for(const e of exhibits)if(e.ready&&e.def.interaction==='burial-layer')e.pickBounds.setFromObject(e.group);if(collisionWorld)buildCollision();},sound:(kind,stage,options)=>tombAudio.play(kind,stage,options),message:toast});
  function containerCollectionUI(){const h=$('headrest-collect'),c=$('canopic-collect');if(h){const a=held?.cabinet,id=a?.state.selected;h.disabled=!a||(id==='box'?!a.empty:!!a.items.find(i=>i.id===id)?.collected);h.textContent=id&&id!=='box'?'Collect selected item':a?.empty?'Collect empty box':'Collect box · contents first';}if(c){const target=held?.canopic?.collectTarget();c.disabled=!target;c.textContent=target?'Collect '+target.name:'Open the containers to reach their contents first';}}
  for(const [id,panel]of [['headrest-collect','headrest-contents'],['canopic-collect','canopic-contents']]){const button=document.createElement('button');button.id=id;button.type='button';$(panel).append(button);}
