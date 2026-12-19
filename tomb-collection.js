@@ -10,7 +10,7 @@
  const timingSpecs=[['cameraFadeOut','Fade out of first person',.35,.05,2,.05],['cameraFadeIn','Fade into third person',.4,.05,2,.05],['cardDelay','Delay before card appears',0,0,3,.05],['slamDuration','Pixel slam duration',.35,.05,2,.05],['collectDelay','Collect appears after slam',.25,0,3,.05],['cardHold','Extra time on collection card',2,0,5,.1],['animationDelay','Pause after clicking Collect',0,0,2,.05],['speed','Push animation speed',1,.25,2,.05],['releaseHold','Pause before lid tips',.12,0,2,.02],['stepBackDuration','Hands release / step back',.55,.1,2,.05],['tipDuration','Tip over the rim',.65,.15,2,.05],['dropDuration','Fall to the floor',.9,.2,3,.05],['fadeStart','Disappear starts into fall',.2,0,1,.05],['fadeDuration','Disappear fade duration',.35,.05,2,.05],['bottomFadeDuration','Bottom / box disappears',.35,.05,2,.05]];
  function readTiming(storage){let saved={};try{saved=JSON.parse(storage.getItem('adventurer-lid-timing-v1'))||{};}catch{}return Object.fromEntries(timingSpecs.map(([key,,value,min,max])=>[key,Number.isFinite(saved[key])?Math.max(min,Math.min(max,saved[key])):value]));}
  function visible(object){for(let o=object;o;o=o.parent)if(!o.visible)return false;return true;}
- function create({THREE:T,scene,camera,loader,burialLayers,notebook,pause=()=>{},resume=()=>{},aimAt=()=>{},approach=()=>{},openEnclosure=()=>{},openLayers=null,onCoffinOpened=()=>0,contentsFor=()=>[],changed=()=>{},sound=()=>{},message=()=>{},openingGate=null,groundHeight=()=>0,motionLoader=async()=>{const response=await fetch('assets/characters/motions/pull-heavy-object.clip.json?v=mixamo-20261129-1');if(!response.ok)throw Error('Pull motion could not load');return T.AnimationClip.parse(await response.json());}}){
+ function create({THREE:T,scene,camera,loader,burialLayers,notebook,pause=()=>{},resume=()=>{},aimAt=()=>{},approach=()=>{},openEnclosure=()=>{},openLayers=null,onCoffinOpened=()=>0,contentsFor=()=>[],changed=()=>{},sound=()=>{},message=()=>{},nameForCard=name=>name,openingGate=null,groundHeight=()=>0,motionLoader=async()=>{const response=await fetch('assets/characters/motions/pull-heavy-object.clip.json?v=mixamo-20261129-1');if(!response.ok)throw Error('Pull motion could not load');return T.AnimationClip.parse(await response.json());}}){
   const $=id=>document.getElementById('collection-'+id),timing=readTiming(localStorage),collected=new Set(),snapshots=new Map();
   const host=document.createElement('section');host.id='tomb-collection';host.hidden=true;host.setAttribute('aria-label','Burial collection');
   host.innerHTML='<p id="collection-progress"></p><p id="collection-status" role="status">Loading burial collection…</p><button id="collection-action" type="button">Open outermost shrine</button><button id="collection-skip" type="button" hidden>Skip cutscene</button><div id="collection-aim-tools" hidden><button id="collection-aim-mask" type="button">Look at mask</button><button id="collection-aim-staff" type="button">Look at crook and staff</button></div><button id="collection-analyze" type="button" hidden>Analyze in book</button><details><summary>Sequence timing</summary><p>Saved timing from the test. Changes save automatically.</p><div id="collection-timings"></div></details>';
@@ -19,7 +19,17 @@
   for(const [key,label,,min,max,step]of timingSpecs){const row=document.createElement('label'),out=document.createElement('output'),input=document.createElement('input');input.type='range';input.min=min;input.max=max;input.step=step;input.value=timing[key];input.id='collection-timing-'+key;row.htmlFor=input.id;row.append(label+' ',out);const display=()=>out.textContent=key==='fadeStart'?Math.round(timing[key]*100)+'%':timing[key].toFixed(2)+(key==='speed'?'×':'s');display();input.oninput=()=>{timing[key]=Number(input.value);display();try{localStorage.setItem('adventurer-lid-timing-v1',JSON.stringify(timing));}catch{}};$('timings').append(row,input);}
   let exhibits=[],assembly=null,items=[],index=0,state='idle',time=0,ready=false,near=false,enabled=false,current=null,lastCollected=null,lastCollectedName='',push=null,actorData=null,actorLoading=null,bodyFade=null,revealDuration=0;
   const ray=new T.Raycaster(),center=new T.Vector2(),cameraHome=new T.Vector3();let third=false,aimed=null;
-  const api={attach,attachCoffins,warmOuterLid,update,interact,open:()=>{if(!ready)return;host.hidden=false;refresh();},get busy(){return state!=='idle'&&state!=='done';},get thirdPerson(){return third;},get aimedItem(){return aimed;},get ready(){return ready;},get stage(){return index;},collectArtifact(entry,node,onDone=()=>{},options={}){if(api.busy||collected.has(entry.id))return false;snapshot(entry.id,node);startCard({...entry,node,kind:'artifact',onDone,autoConfirm:!!options.autoConfirm});return true;},preloadActor:cacheActor,prepareActor:loadActor,get collected(){return [...collected];},get state(){return state;}};
+  const api={attach,attachCoffins,warmOuterLid,update,interact,open:()=>{if(!ready)return;host.hidden=false;refresh();},get busy(){return state!=='idle'&&state!=='done';},get thirdPerson(){return third;},get aimedItem(){return aimed;},get ready(){return ready;},get stage(){return index;},
+   get nextLayer(){return ready&&enabled&&near&&!api.busy?entry():null;},
+   collectArtifact(entry,node,onDone=()=>{},options={}){
+    if(api.busy||collected.has(entry.id))return false;
+    snapshot(entry.id,node);
+    const artifact={...entry,node,kind:'artifact',onDone,autoConfirm:!!options.autoConfirm};
+    // The inspection page already confirmed collection. No second card or fade.
+    if(options.instant){add(artifact);onDone();changed();refresh();}
+    else startCard(artifact);
+    return true;
+   },preloadActor:cacheActor,prepareActor:loadActor,get collected(){return [...collected];},get state(){return state;}};
   function status(text){$('status').textContent=text;}
   function snapshot(id,node,exclude=[]){const copy=node.clone(true);copy.visible=true;copy.position.set(0,0,0);copy.quaternion.copy(node.quaternion);copy.scale.copy(node.getWorldScale(new T.Vector3()));for(const name of exclude)copy.getObjectByName(name)?.removeFromParent();snapshots.set(id,copy);return copy;}
   function add(entry){if(collected.has(entry.id))return;collected.add(entry.id);const source=snapshots.get(entry.id);notebook.add({...entry,...(entry.kind==='artifact'?{}:{room:'burial'}),analysisRotation:entry.analysisRotation||(entry.restRotation?new T.Euler().setFromQuaternion(new T.Quaternion().setFromEuler(new T.Euler(...entry.restRotation)).invert()).toArray().slice(0,3):[0,0,0]),source:()=>source});lastCollected=entry.id;lastCollectedName=entry.name;$('analyze').hidden=false;}
@@ -133,7 +143,7 @@
    }
    if(lastCollected)$('analyze').textContent='Analyze '+(lastCollectedName||'item')+' in book';
   }
-  function startCard(e){current=e;state='card';time=0;third=!!push;$('action').hidden=true;$('card').hidden=true;$('card').classList.remove('slam');$('confirm').hidden=true;$('name').textContent=e.name;$('confirm').textContent=e.kind==='open-lid'?'Open lid':'Collect';$('card-action').textContent=e.kind==='open-lid'?'OPEN LID':'COLLECT';$('card').setAttribute('aria-label','Collect '+e.name);$('art').hidden=e.id==='stone-sarcophagus';if(!$('art').hidden){const icon=cardArtwork[e.id];$('art').src=icon?'paper-inventory/icons/'+icon+'.png':'assets/egypt/notebook/'+e.id+'.png'+(e.id.startsWith('chariot-')?'?v=chariot-pixel-scale-2':'');$('art').alt=(e.artworkCredit||'PixelLab illustration')+' of '+e.name;$('art').onerror=()=>{$('art').hidden=true;};}pause({preserveInspection:e.kind==='artifact'&&e.autoConfirm});}
+  function startCard(e){current=e;state='card';time=0;third=!!push;$('action').hidden=true;$('card').hidden=true;$('card').classList.remove('slam');$('confirm').hidden=true;$('name').textContent=nameForCard(e.name);$('confirm').textContent=e.kind==='open-lid'?'Open lid':'Collect';$('card-action').textContent=e.kind==='open-lid'?'OPEN LID':'COLLECT';$('card').setAttribute('aria-label','Collect '+nameForCard(e.name));$('art').hidden=e.id==='stone-sarcophagus';if(!$('art').hidden){const icon=cardArtwork[e.id];$('art').src=icon?'paper-inventory/icons/'+icon+'.png':'assets/egypt/notebook/'+e.id+'.png'+(e.id.startsWith('chariot-')?'?v=chariot-pixel-scale-2':'');$('art').alt=(e.artworkCredit||'PixelLab illustration')+' of '+nameForCard(e.name);$('art').onerror=()=>{$('art').hidden=true;};}pause({preserveInspection:e.kind==='artifact'&&e.autoConfirm});}
   async function transport(){
    state='loading';
    $('action').disabled=true;
@@ -148,8 +158,60 @@
    refresh();
    if(!moved)message('The burial assembly is still inside. Try moving it again.');
   }
-  function interact(lookingAtLayer=false){if(api.busy){if(state==='card'&&!$('confirm').hidden)$('confirm').click();else if(state==='reveal')reveal();return true;}if(!enabled||!near||!ready)return false;if(index>=8){const item=findAimed();if(item){startCard({...item,kind:'item'});return true;}return false;}if(index<5&&lookingAtLayer){if(openingGate&&!openingGate.canOpen()){if(openingGate.canTransport())transport();else message('Take it outside to open.');return true;}if(openLayers){state='opening-layers';$('action').disabled=true;status('Opening the burial layers…');openLayers(index).finally(leaveCutscene).then(next=>{while(index<Math.min(5,next))recordOpening();state='idle';openEnclosure();changed();refresh();}).catch(error=>{state='idle';resume();refresh();status('The burial models or animation could not load. Try Open again.');console.error(error);});return true;}recordOpening();openEnclosure();changed();refresh();return true;}return false;}
-  $('action').onclick=async()=>{if(api.busy||!ready)return;if(index<5||index>=8){interact(true);return;}const e=entry();pause();state='loading';status('Preparing '+e.name+'…');try{await loadActor();push=preparePush(e);burialLayers.setCutaway(true);cameraHome.copy(camera.position);state='to-third';time=0;$('action').hidden=true;status('Recording · moving to the third-person view…');}catch(error){leaveCutscene();state='idle';push=null;resume();status('Could not prepare the push. Try Record again.');console.error(error);}};
+  function interact(lookingAtLayer=false){
+   if(api.busy){
+    if(state==='card'&&!$('confirm').hidden)$('confirm').click();
+    else if(state==='reveal')reveal();
+    return true;
+   }
+   if(!enabled||!near||!ready)return false;
+   if(index>=8){
+    const item=findAimed();
+    if(!item)return false;
+    startCard({...item,kind:'item'});
+    return true;
+   }
+   if(!lookingAtLayer)return false;
+   if(index>=5){
+    startCoffin();
+   }else if(openingGate&&!openingGate.canOpen()){
+    if(openingGate.canTransport())transport();
+    else message('Take it outside to open.');
+   }else if(openLayers){
+    state='opening-layers';$('action').disabled=true;status('Opening the burial layers…');
+    openLayers(index).finally(leaveCutscene).then(next=>{
+     while(index<Math.min(5,next))recordOpening();
+     state='idle';openEnclosure();changed();refresh();
+    }).catch(error=>{
+     state='idle';resume();refresh();
+     message('The burial models or animation could not load. Try Open again.');
+     console.error(error);
+    });
+   }else{
+    recordOpening();openEnclosure();changed();refresh();
+   }
+   return true;
+  }
+  async function startCoffin(){
+   const e=entry();
+   pause();state='loading';status('Preparing '+e.name+'…');
+   try{
+    await loadActor();
+    push=preparePush(e);burialLayers.setCutaway(true);cameraHome.copy(camera.position);
+    state='to-third';time=0;$('action').hidden=true;
+    status('Recording · moving to the third-person view…');
+   }catch(error){
+    leaveCutscene();state='idle';push=null;resume();
+    message('Could not prepare the opening. Try Open again.');
+    console.error(error);
+   }
+  }
+  // The automatic test still uses the original action element.
+  $('action').onclick=()=>{
+   if(api.busy||!ready)return;
+   if(index>=5&&index<8)return startCoffin();
+   interact(true);
+  };
   $('confirm').onclick=()=>{if(state!=='card'||$('confirm').hidden)return;$('card').hidden=true;time=0;if(current.kind==='transport'){transport().finally(resume);}else if(current.kind==='open-lid'){state='anticipation';}else{add(current);state='remove';current.fade=makeFade(current.node);}};
   $('analyze').onclick=()=>{if(lastCollected&&!api.busy)notebook.open(lastCollected);};
   $('skip').onclick=()=>{if(state==='to-third'){third=true;actorData.actor.visible=true;$('fade').style.opacity=0;state='reveal';time=0;$('action').hidden=false;$('action').textContent='Reveal item';$('action').onclick=reveal;$('skip').hidden=true;thirdCamera();status('Third-person view ready. Click Reveal item to slam in the card.');}else if(push&&['anticipation','push','release','fall','reveal-finds','to-first'].includes(state)){push.stopScrape?.();posePush(push.releaseTime);if(!push.pivot)release();falling(timing.tipDuration+timing.dropDuration);push.fadeLid(0);returnFromCoffin();}};

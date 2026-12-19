@@ -51,6 +51,11 @@
    'Sizes: '+data.sizes.map((s,i)=>levels[i]+' '+s).join(' | '),
    'Trials in order, fresh game each time. Later downloads may use cache.',
    'Measured once: '+(data.extras.join(', ')||'none')];
+  const panes=levels.map((label,i)=>{
+   const row=data.rows.find(r=>r.level===i&&r.inspection);
+   return row?label+' '+row.size:null;
+  }).filter(Boolean);
+  if(panes.length)lines.push('Inspection render sizes (left pane) · '+panes.join(' | '));
   if(data.complete)lines.push('Highest steady: '+verdict(data)+' (28+ fps, at most 5% over 50 ms, no gap of 150 ms or longer).');
   for(const [i,label]of levels.entries()){
    const values=data.rows.filter(r=>r.level===i);
@@ -187,7 +192,7 @@
    });
    const doc=frame.contentDocument;
    const style=doc.createElement('style');
-   style.textContent='body>:not(#viewport):not(#room-transition):not(#field-notebook):not(#senet-game-dialog),#room-cancel,#room-retry{visibility:hidden!important}';
+   style.textContent='body>:not(#viewport):not(#room-transition):not(#field-notebook):not(#inspector):not(#senet-game-dialog),#room-cancel,#room-retry{visibility:hidden!important}';
    doc.head.append(style);
    this.data.device.cap=game.settings.maxFPS;
    if(this.level===0)this.data.device.viewport=size(frame.clientWidth,frame.clientHeight);
@@ -230,6 +235,12 @@
    const times=[],row={area,kind,level:this.level,size:this.currentSize,triangles:0,draws:0,textures:0,geometries:0};
    let first,readout=0;
    const renderer=this.game.renderer;
+   // A loose find uses only the left pane. Record its actual render size,
+   // then reject any subsequent resolution change within the same trial.
+   if(renderer.domElement.closest('#inspector[open]')){
+    row.size=size(renderer.domElement.width,renderer.domElement.height);
+    row.inspection=true;
+   }
    await this.frames(time=>{
     first??=time;
     if(time-first<settle)return false;
@@ -316,6 +327,7 @@
     const start=this.clock();
     await this.frames(time=>time-start>=1350&&item.cabinet.items.some(e=>e.id===key&&e.ready),30000);
     g.chooseHeadrest(key);
+    await this.frames(()=>!g.held.loadingDetail);
     this.check(key+' selected',item.cabinet.state.selected===key);
    }
    this.stage(area,'Rotating, tilting and zooming…');
