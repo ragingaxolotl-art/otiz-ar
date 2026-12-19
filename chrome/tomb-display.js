@@ -10,14 +10,40 @@
   return inspecting||playing||outside&&!clearing?1:.9;
  }
 
+ function linkDetailMaps(manifest){
+  // The exporter labels a single unnamed material "material-0". GLTFLoader
+  // keeps the name empty. Link both keys to the same image on those finds.
+  for(const {materials} of Object.values(manifest.artifacts)){
+   if(materials?.['material-0']&&Object.keys(materials).length===1)materials['']=materials['material-0'];
+  }
+  return manifest;
+ }
+
+ function fitPaintedLining(root){
+  // The scanned box is a little narrower on its right and front faces.
+  // Keep the added lining inside the paint, with its five panels joined.
+  root.traverse(mesh=>{
+   if(!mesh.isMesh||!/^Interior_(floor|end|side)(_|$)/.test(mesh.name))return;
+   mesh.scale.set(.96,1,.94);
+   mesh.position.set(-.005,0,-.003);
+  });
+ }
+
+ function softenGlare(shader){
+  // Limit the sharpest highlights after sampling the surface's roughness.
+  const map='#include <roughnessmap_fragment>';
+  shader.fragmentShader=shader.fragmentShader.replace(map,map+'\nroughnessFactor = max(0.47, roughnessFactor);');
+ }
  function createInspection(T,camera){
-  // The camera sees layer 3 separately, after the room. Both lights stay
-  // relative to the viewer, so the object stays readable from every side.
-  const fill=new T.AmbientLight(0xffffff,Math.PI*.76);
-  const key=new T.DirectionalLight(0xffffff,Math.PI*.31);
-  key.position.set(-2,3,4);
-  fill.layers.set(3);key.layers.set(3);
-  camera.add(fill,key,key.target);
+  // Layer 3 is drawn separately. Soft fill keeps the underside visible
+  // while the two angled lights pick out the carving as the piece turns.
+  const fill=new T.AmbientLight(0xffffff,Math.PI*.52);
+  const key=new T.DirectionalLight(0xffffff,Math.PI*.45);
+  const rim=new T.DirectionalLight(0xf2f7ff,Math.PI*.28);
+  key.position.set(-3,4,4);
+  rim.position.set(4,1,-1);
+  for(const light of [fill,key,rim])light.layers.set(3);
+  camera.add(fill,key,key.target,rim,rim.target);
 
   const materials=new Map();
   function display(source){
@@ -26,16 +52,15 @@
     copy=source.clone();
     copy.fog=false;
     copy.toneMapped=false;
-    // These artifacts already have the surface colors baked into their maps.
-    // Keep texture, normal detail, vertex colors and transparency, without
-    // self-illumination, a bright reflection cube or sharp white highlights.
+    // Preserve the authored maps. Keep some diffuse color in polished metals
+    // because this pass deliberately excludes the room's reflection map.
     if(copy.emissive){copy.emissiveIntensity=0;copy.emissiveMap=null;}
     if('envMap' in copy)copy.envMap=null;
     if(copy.isMeshStandardMaterial){
-     copy.metalness=0;copy.metalnessMap=null;
-     copy.roughness=1;copy.roughnessMap=null;
+     copy.metalness*=.45;
+     copy.onBeforeCompile=softenGlare;
     }
-    if(copy.isMeshPhongMaterial)copy.specular.set(0);
+    if(copy.isMeshPhongMaterial){copy.specular.multiplyScalar(.35);copy.shininess=Math.min(24,copy.shininess);}
     materials.set(source,copy);
    }
    copy.opacity=source.opacity;
@@ -69,5 +94,5 @@
   }
   return {render,release};
  }
- return {scale,createInspection};
+ return {scale,linkDetailMaps,fitPaintedLining,createInspection};
 });
