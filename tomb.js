@@ -107,61 +107,86 @@
   const bar=$('room-progress');
   if(total){bar.max=total;bar.value=count;}else bar.removeAttribute('value');
  }
- async function transition(name,arrive){
-  if(travel||!started||collection.busy||suspended)return;
+ // Keep the current area usable until preparation succeeds. Only the current
+ // trip may place its objects, even if a previous request finishes late.
+ function travelScreen(title,step,failure,prepare){
   putBack();clearInput();releaseMouse();
-  const trip=++travelId;
+  const trip=++travelId,active=()=>travel===trip;
   travel=trip;suspended=true;
-  const entrance=areas.active==='outside'&&name!=='outside';
-  $('room-destination').textContent=Rooms.loadingLabel(areas.active,name);
-  $('room-hint').textContent='The first visit may take a minute.';
-  $('room-retry').hidden=true;
-  $('room-progress').hidden=false;
-  progress(entrance?'Preparing the entrance corridor…':'Preparing '+Rooms.labels[name]+'…');
-  screenLoad.hidden=false;
-  screenLoad.showModal();
-  try{
-   // Let the black screen paint before starting network requests or geometry work.
-   await paint();
-   if(trip!==travelId)return;
-   const readable=new Promise(resolve=>setTimeout(resolve,700));
-   // The open route needs only the closed, lightweight shrine. Side rooms
-   // and the full opening sequence keep their separate loading points.
-   for(const room of Rooms.connected(name)){
-    travelTarget=room;
-    if(room==='outside'){if(!await ensureOutside())throw Error('Valley unavailable');}
-    else await loadRoom(room);
-    if(trip!==travelId)return;
+  const cancel=$('room-cancel'),retry=$('room-retry');
+  return new Promise(resolve=>{
+   function finish(moved){
+    travel=null;travelTarget=null;
+    screenLoad.close();screenLoad.hidden=true;
+    cancel.onclick=retry.onclick=null;
+    cancel.disabled=false;
+    suspended=false;clearInput();canvas.focus({preventScroll:true});
+    resolve(moved);
    }
-   progress('Ready',1,1);
-   $('room-hint').textContent='';
-   await readable;
-   if(trip!==travelId)return;
-   $('room-cancel').disabled=true;
-   showRoom(name);arrive();
-   updateCamera();scene.updateMatrixWorld(true);render();
-   await paint();
-   finishTravel();
-  }catch(error){
-   if(trip!==travelId)return;
-   console.warn(error);
-   $('room-destination').textContent='Could not load '+(entrance?'the tomb':Rooms.labels[name]);
-   $('room-progress').hidden=true;
-   $('room-step').textContent='Check your connection and try again.';
-   $('room-hint').textContent='';
-   $('room-cancel').disabled=false;
-   $('room-retry').hidden=false;
-   $('room-retry').onclick=()=>{finishTravel();transition(name,arrive);};
-  }
+   async function attempt(){
+    $('room-destination').textContent=title;
+    $('room-hint').textContent='The first visit may take a minute.';
+    retry.hidden=true;retry.onclick=null;
+    $('room-progress').hidden=false;
+    progress(step);
+    try{
+     // Paint the black screen before any downloads or geometry work.
+     await paint();
+     if(!active())return;
+     const readable=new Promise(resolve=>setTimeout(resolve,700));
+     const arrive=await prepare(active);
+     if(!active())return;
+     await readable;
+     if(!active())return;
+     cancel.disabled=true;
+     await arrive();
+     updateCamera();scene.updateMatrixWorld(true);render();
+     progress('Ready',1,1);
+     $('room-hint').textContent='';
+     await paint();
+     finish(true);
+    }catch(error){
+     if(!active())return;
+     console.warn(error);
+     $('room-destination').textContent=failure;
+     $('room-progress').hidden=true;
+     $('room-step').textContent='Check your connection and try again.';
+     $('room-hint').textContent='';
+     cancel.disabled=false;
+     retry.hidden=false;retry.onclick=attempt;
+    }
+   }
+   cancel.onclick=()=>{if(active()&&!cancel.disabled)finish(false);};
+   screenLoad.hidden=false;
+   screenLoad.showModal();
+   attempt();
+  });
  }
- function finishTravel(){
-  travel=null;travelTarget=null;
-  screenLoad.close();screenLoad.hidden=true;
-  $('room-retry').onclick=null;
-  $('room-cancel').disabled=false;
-  suspended=false;clearInput();canvas.focus({preventScroll:true});
+ function transition(name,arrive){
+  if(travel||!started||collection.busy||suspended)return;
+  const entrance=areas.active==='outside'&&name!=='outside';
+  return travelScreen(Rooms.loadingLabel(areas.active,name),
+   entrance?'Preparing the entrance corridor…':'Preparing '+Rooms.labels[name]+'…',
+   'Could not load '+(entrance?'the tomb':Rooms.labels[name]),async active=>{
+    for(const room of Rooms.connected(name)){
+     travelTarget=room;
+     if(room==='outside'){if(!await ensureOutside())throw Error('Valley unavailable');}
+     else await loadRoom(room);
+     if(!active())return;
+    }
+    return ()=>{showRoom(name);arrive();};
+   });
  }
- $('room-cancel').onclick=()=>{if(travel){travelId++;finishTravel();}};
+ function moveBurialOutside(){
+  // The collection owns the Move action and is already busy for this trip.
+  if(travel||!started||suspended||!exteriorLink?.openingGate.canTransport())return false;
+  return travelScreen('Loading the outdoor study area…','Preparing the clearing…',
+   'Could not load the burial assembly',async active=>{
+    if(!await ensureOutside())throw Error('Valley unavailable');
+    if(!active())return;
+    return loadCoffins(active);
+   });
+ }
  screenLoad.oncancel=event=>{event.preventDefault();$('room-cancel').click();};
  function crossDoor(next){
   const gate=Rooms.approach(areas.active,{x:player.x,z:player.z,feet:foot},next,!exteriorLink?.canOpen());
@@ -494,15 +519,13 @@
    buildCollision();
   }
  }
- loadRoom=name=>{
-  if(!jobs.has(name))jobs.set(name,prepareRoom(name).catch(error=>{jobs.delete(name);throw error;}));
-  return jobs.get(name);
- };
- loadCoffins=async()=>{
-  const assembly=exhibits.find(e=>e.deferred);
-  if(!assembly)return;
-  if(!exteriorLink.canOpen()||areas.active!=='outside')throw Error('Move the shrine outside before opening');
-  $('collection-status').textContent='Loading the burial layers…';
+ // Reuse completed and in-flight work after Stay here or Try again.
+ function once(key,load){
+  if(!jobs.has(key))jobs.set(key,load().catch(error=>{jobs.delete(key);throw error;}));
+  return jobs.get(key);
+ }
+ loadRoom=name=>once(name,()=>prepareRoom(name));
+ async function prepareShrines(){
   const shrines=burialLayers.layers.slice(0,4).map(layer=>exhibits.find(e=>e.def.id===layer.id));
   const [stone]=await Promise.all([
    loader.loadAsync('assets/egypt/walkthrough/tomb-stone.glb?v=packed-1'),
@@ -522,10 +545,46 @@
   });
   stone.scene.updateMatrixWorld(true);
   await graphics.prepare(stone.scene);
-  $('collection-status').textContent='Loading the nested coffins…';
-  for(const item of exhibits.filter(e=>e.discoveryLocked))await loadExhibit(item);
-  await loadExhibit(assembly);
-  // Keep the closed preview in place until every required download succeeds.
+  return {shrines,models,stone};
+ }
+ loadCoffins=async active=>{
+  const assembly=exhibits.find(e=>e.deferred);
+  if(!assembly)throw Error('Missing packed burial assembly');
+  progress('Loading the shrines and stone sarcophagus…',1,6);
+  const shells=await once('shrines',prepareShrines);
+  if(!active())return;
+  progress('Preparing the burial artifacts…',2,6);
+  for(const item of exhibits.filter(e=>e.discoveryLocked)){
+   await once(item.def.id,()=>loadExhibit(item));
+   if(!active())return;
+  }
+  progress('Loading the nested coffins and mask…',3,6);
+  await once(assembly.def.id,()=>loadExhibit(assembly));
+  if(!active())return;
+  progress('Preparing the opening animation…',4,6);
+  const actor=await once('opening-animation',async()=>{
+   const data=await collection.preloadActor();
+   await graphics.prepare(data.model);
+   return data;
+  });
+  if(!active())return;
+  progress('Setting up the clearing…',5,6);
+  await paint();
+  // Only move the closed shrine after all downloads succeed. The screen
+  // stays black while the GPU prepares the first frame of the opening.
+  return async()=>{
+   if(!exteriorLink.collect())throw Error('Cannot move the burial assembly');
+   installCoffins(shells);
+   burialLayers.setOpeningActive(true);
+   try{
+    render();
+    // Compile against daylight without putting the explorer in the scene.
+    await renderer.compileAsync(actor.model,camera,scene);
+   }catch(error){console.warn('Opening graphics will finish on first use',error);}
+   finally{burialLayers.setOpeningActive(false);}
+  };
+ };
+ function installCoffins({shrines,models,stone}){
   const preview=shrines[0].model;
   preview.traverse(o=>{const i=colliders.indexOf(o);if(i>=0)colliders.splice(i,1);});
   preview.removeFromParent();
@@ -547,7 +606,7 @@
   exteriorLink.attachStone(burialLayers,stoneStage);
   collection.attachCoffins();
   burialFinds=window.BurialFinds.create({T,scene:exteriorLink.outdoors,exhibits,groundHeight:(x,z)=>exteriorLink.height(x,z),isCollected:id=>collection.collected.includes(id),message:toast});
- };
+ }
  if(!await ensureOutside())throw Error('Could not load the excavation approach');
  startOutside(false);
  await graphics.prepare(stairs);
@@ -686,11 +745,8 @@
  // Retire the teaching-copy controls in the tomb; the standalone test remains available.
  const coffinActivity=null;
  document.body.classList.add('burial-collection');
- const burialOpening=window.BurialWorldOpening.create({THREE:T,scene,camera,burialLayers,actorProvider:async()=>{const data=await collection.prepareActor();await graphics.prepare(data.model);return data;},groundHeight:(x,z)=>exteriorLink?.canOpen()?exteriorLink.height(x,z):0,onStatus:text=>{const el=$('collection-status');if(el)el.textContent=text;},sound:(kind,stage)=>tombAudio.play(kind,stage),pause:()=>{suspended=true;clearInput();releaseMouse();},resume:()=>{suspended=false;clearInput();lastPad={};canvas.focus({preventScroll:true});},onComplete:(point,goal)=>{foot=point.y;player.set(point.x,foot+eyeHeight(),point.z);jumpState={feet:foot,height:0,velocity:0,grounded:true,origin:foot};yaw=Math.atan2(-(goal.x-player.x),-(goal.z-player.z));pitch=Math.atan2(goal.y-player.y,Math.hypot(goal.x-player.x,goal.z-player.z));sensorBase=null;}});
- const collection=window.TombCollection.create({THREE:T,scene,camera,loader:new T.GLTFLoader(),burialLayers,notebook,onCoffinOpened:(id,options)=>burialFinds?.reveal(id,options)||0,contentsFor:id=>burialFinds?.contentsFor(id)||[],openLayers:async index=>{await loadCoffins();return burialOpening.open(index);},groundHeight:()=>exteriorLink?.canOpen()?exteriorLink.height(exteriorLink.center.x,exteriorLink.center.z):0,openingGate:{canOpen:()=>exteriorLink?.canOpen()||false,canTransport:()=>exteriorLink?.openingGate.canTransport()||false,transport:async()=>{
-   const trip=++travelId;
-   return await ensureOutside()&&trip===travelId&&exteriorLink.collect();
-  }},
+ const burialOpening=window.BurialWorldOpening.create({THREE:T,scene,camera,burialLayers,actorProvider:()=>collection.prepareActor(),groundHeight:(x,z)=>exteriorLink?.canOpen()?exteriorLink.height(x,z):0,onStatus:text=>{const el=$('collection-status');if(el)el.textContent=text;},sound:(kind,stage)=>tombAudio.play(kind,stage),pause:()=>{suspended=true;clearInput();releaseMouse();},resume:()=>{suspended=false;clearInput();lastPad={};canvas.focus({preventScroll:true});},onComplete:(point,goal)=>{foot=point.y;player.set(point.x,foot+eyeHeight(),point.z);jumpState={feet:foot,height:0,velocity:0,grounded:true,origin:foot};yaw=Math.atan2(-(goal.x-player.x),-(goal.z-player.z));pitch=Math.atan2(goal.y-player.y,Math.hypot(goal.x-player.x,goal.z-player.z));sensorBase=null;}});
+ const collection=window.TombCollection.create({THREE:T,scene,camera,loader:new T.GLTFLoader(),burialLayers,notebook,onCoffinOpened:(id,options)=>burialFinds?.reveal(id,options)||0,contentsFor:id=>burialFinds?.contentsFor(id)||[],openLayers:index=>burialOpening.open(index),groundHeight:()=>exteriorLink?.canOpen()?exteriorLink.height(exteriorLink.center.x,exteriorLink.center.z):0,openingGate:{canOpen:()=>exteriorLink?.canOpen()||false,canTransport:()=>exteriorLink?.openingGate.canTransport()||false,transport:moveBurialOutside},
   pause:options=>{if(!options?.preserveInspection)putBack();releaseMouse();clearInput();},resume:()=>{clearInput();canvas.focus({preventScroll:true});},
   aimAt:goal=>{yaw=Math.atan2(-(goal.x-player.x),-(goal.z-player.z));updateCamera();pitch=Math.atan2(goal.y-camera.position.y,Math.hypot(goal.x-camera.position.x,goal.z-camera.position.z));sensorBase=null;updateCamera();},
   openEnclosure:()=>aimBurialLayer(),approach:(goal,content)=>{

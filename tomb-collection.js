@@ -19,7 +19,7 @@
   for(const [key,label,,min,max,step]of timingSpecs){const row=document.createElement('label'),out=document.createElement('output'),input=document.createElement('input');input.type='range';input.min=min;input.max=max;input.step=step;input.value=timing[key];input.id='collection-timing-'+key;row.htmlFor=input.id;row.append(label+' ',out);const display=()=>out.textContent=key==='fadeStart'?Math.round(timing[key]*100)+'%':timing[key].toFixed(2)+(key==='speed'?'×':'s');display();input.oninput=()=>{timing[key]=Number(input.value);display();try{localStorage.setItem('adventurer-lid-timing-v1',JSON.stringify(timing));}catch{}};$('timings').append(row,input);}
   let exhibits=[],assembly=null,items=[],index=0,state='idle',time=0,ready=false,near=false,enabled=false,current=null,lastCollected=null,lastCollectedName='',push=null,actorData=null,actorLoading=null,bodyFade=null,revealDuration=0;
   const ray=new T.Raycaster(),center=new T.Vector2(),cameraHome=new T.Vector3();let third=false,aimed=null;
-  const api={attach,attachCoffins,update,interact,open:()=>{if(!ready)return;host.hidden=false;refresh();},get busy(){return state!=='idle'&&state!=='done';},get thirdPerson(){return third;},get aimedItem(){return aimed;},get ready(){return ready;},get stage(){return index;},collectArtifact(entry,node,onDone=()=>{},options={}){if(api.busy||collected.has(entry.id))return false;snapshot(entry.id,node);startCard({...entry,node,kind:'artifact',onDone,autoConfirm:!!options.autoConfirm});return true;},prepareActor:loadActor,get collected(){return [...collected];},get state(){return state;}};
+  const api={attach,attachCoffins,update,interact,open:()=>{if(!ready)return;host.hidden=false;refresh();},get busy(){return state!=='idle'&&state!=='done';},get thirdPerson(){return third;},get aimedItem(){return aimed;},get ready(){return ready;},get stage(){return index;},collectArtifact(entry,node,onDone=()=>{},options={}){if(api.busy||collected.has(entry.id))return false;snapshot(entry.id,node);startCard({...entry,node,kind:'artifact',onDone,autoConfirm:!!options.autoConfirm});return true;},preloadActor:cacheActor,prepareActor:loadActor,get collected(){return [...collected];},get state(){return state;}};
   function status(text){$('status').textContent=text;}
   function snapshot(id,node,exclude=[]){const copy=node.clone(true);copy.visible=true;copy.position.set(0,0,0);copy.quaternion.copy(node.quaternion);copy.scale.copy(node.getWorldScale(new T.Vector3()));for(const name of exclude)copy.getObjectByName(name)?.removeFromParent();snapshots.set(id,copy);return copy;}
   function add(entry){if(collected.has(entry.id))return;collected.add(entry.id);const source=snapshots.get(entry.id);notebook.add({...entry,...(entry.kind==='artifact'?{}:{room:'burial'}),analysisRotation:entry.analysisRotation||(entry.restRotation?new T.Euler().setFromQuaternion(new T.Quaternion().setFromEuler(new T.Euler(...entry.restRotation)).invert()).toArray().slice(0,3):[0,0,0]),source:()=>source});lastCollected=entry.id;lastCollectedName=entry.name;$('analyze').hidden=false;}
@@ -113,10 +113,13 @@
    actorData.actor.removeFromParent();
   }
   async function loadActor(){
-   if(actorData){
-    if(!actorData.actor.parent)scene.add(actorData.actor);
-    return actorData;
-   }
+   const data=await cacheActor();
+   if(!data.actor.parent)scene.add(data.actor);
+   return data;
+  }
+  // Download and bind during transport. Only a cutscene attaches the actor.
+  async function cacheActor(){
+   if(actorData)return actorData;
    if(actorLoading)return actorLoading;
    actorLoading=(async()=>{const g=await loader.loadAsync('assets/egypt/chrome-v1/adventurer.glb');g.animations.push(await motionLoader());const actor=new T.Group();actor.name='Adventurer collecting burial coffins';actor.add(g.scene);actor.visible=false;const bindPose=[];g.scene.traverse(o=>bindPose.push({o,p:o.position.clone(),q:o.quaternion.clone(),s:o.scale.clone()}));const mixer=new T.AnimationMixer(g.scene),clip=g.animations.find(c=>c.name==='Step_Forward_and_Push'),idle=g.animations.find(c=>c.name==='Idle_11');if(!clip||!idle)throw Error('Native push animation missing');const action=mixer.clipAction(clip),idleAction=mixer.clipAction(idle);action.play();action.paused=true;idleAction.play();idleAction.paused=true;idleAction.setEffectiveWeight(0);const bone=part=>{let found;g.scene.traverse(o=>{if(o.name.replace(/[^a-z0-9]/gi,'').toLowerCase()==='mixamorig'+part.toLowerCase())found=o;});return found;};
     const arms=['Left','Right'].map(side=>({upper:bone(side+'Arm'),lower:bone(side+'ForeArm'),hand:bone(side+'Hand')}));
@@ -135,7 +138,7 @@
     actorData={actor,bindPose,animations:g.animations,model:g.scene,mixer,clip,action,idleAction,bone,legs,arms,pose,
      handCenter(){return hands.reduce((v,h)=>v.add(h.getWorldPosition(new T.Vector3())),new T.Vector3()).multiplyScalar(.5);}};
     return actorData;
-   })();try{await actorLoading;scene.add(actorData.actor);return actorData;}finally{actorLoading=null;}}
+   })();try{return await actorLoading;}finally{actorLoading=null;}}
   function solveLimb(upper,lower,end,target,pole){
    const a=upper.getWorldPosition(new T.Vector3()),b=lower.getWorldPosition(new T.Vector3()),c=end.getWorldPosition(new T.Vector3()),l1=a.distanceTo(b),l2=b.distanceTo(c),axis=target.clone().sub(a),distance=T.MathUtils.clamp(axis.length(),Math.abs(l1-l2)+.0002,l1+l2-.002);axis.normalize();const bend=pole.clone().addScaledVector(axis,-pole.dot(axis));if(bend.lengthSq()<1e-8)bend.copy(b).sub(a).addScaledVector(axis,-b.clone().sub(a).dot(axis));bend.normalize();const along=(l1*l1-l2*l2+distance*distance)/(2*distance),knee=a.clone().addScaledVector(axis,along).addScaledVector(bend,Math.sqrt(Math.max(0,l1*l1-along*along)));
    function rotate(joint,from,to){const world=joint.getWorldQuaternion(new T.Quaternion()),parent=joint.parent.getWorldQuaternion(new T.Quaternion());world.premultiply(new T.Quaternion().setFromUnitVectors(from.normalize(),to.normalize()));joint.quaternion.copy(parent.invert().multiply(world));joint.updateWorldMatrix(false,true);}
