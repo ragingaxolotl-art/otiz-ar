@@ -113,36 +113,35 @@
   $('asset-status').textContent=Rooms.labels[name];
  }
  const screenLoad=$('room-transition');
- let entranceMeter=null;
+ let travelMeter=null;
  const paint=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
  function progress(text,count,total){
+  if(!travelMeter)return;
   $('room-step').textContent=text;
   const bar=$('room-progress');
-  if(entranceMeter){
-   // The three connected rooms report their own counts. Keep one bar for
-   // the whole walk inside and save the last step for the first frame.
-   const {done,rooms}=entranceMeter;
-   bar.max=rooms+1;
-   const value=Math.max(bar.value,done+(total?Math.min(1,count/total):0));
-   if(value)bar.value=value;
-   else bar.removeAttribute('value');
-  }else if(total){bar.max=total;bar.value=count;}else bar.removeAttribute('value');
+  // Connected rooms each contribute one step. The last step covers the
+  // first frame. The outdoor move reports its own six stages instead.
+  const {done,rooms}=travelMeter;
+  bar.max=rooms+1;
+  const value=Math.max(bar.value,done+(total?Math.min(1,count/total):0));
+  if(value)bar.value=value;
+  else bar.removeAttribute('value');
  }
  // Keep the current area usable until preparation succeeds. Only the current
  // trip may place its objects, even if a previous request finishes late.
- function travelScreen(title,step,failure,prepare,entranceRooms=0){
+ function travelScreen(title,step,failure,prepare,destination,roomCount=0){
   putBack();clearInput();releaseMouse();
   const trip=++travelId,active=()=>travel===trip;
   travel=trip;suspended=true;
   const cancel=$('room-cancel'),retry=$('room-retry');
   return new Promise(resolve=>{
-   function clearEntrance(){
-    if(!entranceMeter)return;
-    entranceMeter=null;
+   function stopLoading(){
+    if(!travelMeter)return;
+    travelMeter=null;
     globalThis.TombArrival?.leave();
    }
    function finish(moved){
-    clearEntrance();
+    stopLoading();
     travel=null;travelTarget=null;
     screenLoad.close();screenLoad.hidden=true;
     cancel.onclick=retry.onclick=null;
@@ -155,14 +154,12 @@
     $('room-hint').textContent='The first visit may take a minute.';
     retry.hidden=true;retry.onclick=null;
     $('room-progress').hidden=false;
-    if(entranceRooms){
-     entranceMeter={done:0,rooms:entranceRooms};
-     $('room-progress').value=0;
-     globalThis.TombArrival?.enter();
-    }
+    travelMeter={done:0,rooms:roomCount};
+    $('room-progress').value=0;
+    globalThis.TombArrival?.enter(destination);
     progress(step);
     try{
-     // Paint the black screen before any downloads or geometry work.
+     // Paint the loading screen before any downloads or geometry work.
      await paint();
      if(!active())return;
      const readable=new Promise(resolve=>setTimeout(resolve,700));
@@ -180,7 +177,7 @@
     }catch(error){
      if(!active())return;
      console.warn(error);
-     clearEntrance();
+     stopLoading();
      testRun?.fail(failure);
      $('room-destination').textContent=failure;
      $('room-progress').hidden=true;
@@ -199,21 +196,21 @@
  function transition(name,arrive){
   if(travel||!started||collection.busy||suspended)return;
   const entrance=areas.active==='outside'&&name!=='outside';
+  const rooms=Rooms.connected(name);
   return travelScreen(Rooms.loadingLabel(areas.active,name),
    entrance?'Preparing the entrance corridor…':'Preparing '+Rooms.labels[name]+'…',
    'Could not load '+(entrance?'the tomb':Rooms.labels[name]),async active=>{
-    for(const room of Rooms.connected(name)){
+    for(const room of rooms){
      travelTarget=room;
      if(room==='outside'){if(!await ensureOutside())throw Error('Valley unavailable');}
      else await loadRoom(room);
      if(!active())return;
-     if(entranceMeter){
-      entranceMeter.done++;
-      progress('Preparing '+(Rooms.labels[Rooms.connected(name)[entranceMeter.done]]||'your first view')+'…');
-     }
+     travelMeter.done++;
+     const next=rooms[travelMeter.done];
+     progress(next?'Preparing '+Rooms.labels[next]+'…':'Preparing your view…');
     }
     return ()=>{showRoom(name);arrive();};
-   },entrance?Rooms.connected(name).length:0);
+   },name,rooms.length);
  }
  function moveBurialOutside(){
   // The collection owns the Move action and is already busy for this trip.
@@ -223,7 +220,7 @@
     if(!await ensureOutside())throw Error('Valley unavailable');
     if(!active())return;
     return loadCoffins(active);
-   });
+   },'clearing');
  }
  screenLoad.oncancel=event=>{event.preventDefault();$('room-cancel').click();};
  function crossDoor(next){
@@ -945,8 +942,8 @@
   if(!active())return;
   progress('Setting up the clearing…',5,6);
   await paint();
-  // Only move the closed shrine after all downloads succeed. The screen
-  // stays black while the GPU prepares the first frame of the opening.
+  // Keep the loading screen up through the first outdoor frame.
+  // Move the shrine only after all downloads succeed.
   return async()=>{
    if(!exteriorLink.collect())throw Error('Cannot move the burial assembly');
    installCoffins(shells);
