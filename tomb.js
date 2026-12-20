@@ -104,8 +104,51 @@
    toast('Practice games could not load. Return outside to retry.');
   });
  }
+ // Transfer the two large, self-contained GLBs while exploring the tomb.
+ // Keep the files as blobs until the student actually moves the shrine.
+ // Parsing, graphics preparation and the opening animation stay on demand.
+ function clearingFile(url){
+  let transfer=null,claimed=false;
+  return {
+   warm(){
+    if(claimed||transfer)return transfer;
+    transfer=fetch(url,{priority:'low'}).then(response=>response.ok?response.blob():null).catch(()=>null);
+    return transfer;
+   },
+   async open(loader){
+    claimed=true;
+    const pending=transfer;
+    transfer=null;
+    const file=await pending;
+    if(file){
+     // Load the same GLB bytes into the ordinary texture-budgeted loader.
+     const buffer=await file.arrayBuffer();
+     return new Promise((resolve,reject)=>loader.parse(buffer,'',resolve,reject));
+    }
+    return loader.loadAsync(url);
+   }
+  };
+ }
+ const clearingActor=clearingFile('assets/egypt/chrome-v1/adventurer.glb');
+ const clearingCoffins=clearingFile('assets/egypt/walkthrough/study-coffins.glb?v=chrome-1');
+ let warmingClearing=false;
+ function queueClearingFiles(){
+  const link=navigator.connection;
+  if(warmingClearing||link?.saveData||/2g$/.test(link?.effectiveType||''))return;
+  const inside=()=>!document.hidden&&Rooms.connected(areas.active).includes('burial')&&!exteriorLink?.canOpen();
+  if(!inside())return;
+  warmingClearing=true;
+  const start=async()=>{
+   if(inside())await clearingCoffins.warm();
+   if(inside())await clearingActor.warm();
+   warmingClearing=false;
+  };
+  if(window.requestIdleCallback)window.requestIdleCallback(start,{timeout:1600});
+  else setTimeout(start,900);
+ }
  function showRoom(name){
   areas.show(name,false);
+  queueClearingFiles();
   stairs.visible=name==='outside';
   const visible=Rooms.connected(name);
   for(const e of exhibits){
@@ -1066,11 +1109,10 @@
    else toast(message);
   }});await e.cabinet.init();e.model=normalize(e.cabinet.root,e.def.size);}
   else{
-   const assetUrl=e.def.id==='nested-coffins-ai'?'assets/egypt/walkthrough/study-coffins.glb?v=chrome-1':
-    e.def.src||'assets/egypt/walkthrough/'+e.def.file+'.glb';
+   const assetUrl=e.def.src||'assets/egypt/walkthrough/'+e.def.file+'.glb';
    const nested=e.def.id==='nested-coffins-ai';
    const [gltf,crook,mask]=nested?await Promise.all([
-    window.ArtifactModelLoader.load(studyCoffinLoader(),assetUrl),
+    clearingCoffins.open(studyCoffinLoader()),
     loader.loadAsync('assets/egypt/models/crook-staff-ai.glb'),
     loader.loadAsync('assets/egypt/walkthrough/mask.glb')
    ]):[await walk.loadAsync(assetUrl)];
@@ -1499,7 +1541,7 @@
  const coffinActivity=null;
  document.body.classList.add('burial-collection');
  const burialOpening=window.BurialWorldOpening.create({THREE:T,scene,camera,clearing:window.TombTransport.clearing,burialLayers,actorProvider:()=>collection.prepareActor(),groundHeight:(x,z)=>exteriorLink?.canOpen()?exteriorLink.height(x,z):0,onStatus:text=>{const el=$('collection-status');if(el)el.textContent=text;},sound:(kind,stage)=>tombAudio.play(kind,stage),pause:()=>{suspended=true;clearInput();releaseMouse();},resume:()=>{suspended=false;clearInput();lastPad={};canvas.focus({preventScroll:true});},onComplete:(point,goal)=>{foot=point.y;player.set(point.x,foot+eyeHeight(),point.z);jumpState={feet:foot,height:0,velocity:0,grounded:true,origin:foot};yaw=Math.atan2(-(goal.x-player.x),-(goal.z-player.z));pitch=Math.atan2(goal.y-player.y,Math.hypot(goal.x-player.x,goal.z-player.z));sensorBase=null;}});
- const collection=window.TombCollection.create({THREE:T,scene,camera,loader:new T.GLTFLoader(),burialLayers,notebook,studyWornFinds:true,nameForCard:playLabel,labelFor,onCoffinOpened:(id,options)=>burialFinds?.reveal(id,options)||0,contentsFor:id=>burialFinds?.contentsFor(id)||[],openLayers:index=>burialOpening.open(index),colliders,burialLayersSkipped:()=>!!burialOpening.lastResult?.skipped,groundHeight:(x=exteriorLink?.center.x,z=exteriorLink?.center.z)=>exteriorLink?.canOpen()?exteriorLink.height(x,z):0,openingGate:{canOpen:()=>exteriorLink?.canOpen()||false,canTransport:()=>exteriorLink?.openingGate.canTransport()||false,transport:moveBurialOutside},
+ const collection=window.TombCollection.create({THREE:T,scene,camera,loader:new T.GLTFLoader(),loadExplorer:()=>clearingActor.open(loader),burialLayers,notebook,studyWornFinds:true,nameForCard:playLabel,labelFor,onCoffinOpened:(id,options)=>burialFinds?.reveal(id,options)||0,contentsFor:id=>burialFinds?.contentsFor(id)||[],openLayers:index=>burialOpening.open(index),colliders,burialLayersSkipped:()=>!!burialOpening.lastResult?.skipped,groundHeight:(x=exteriorLink?.center.x,z=exteriorLink?.center.z)=>exteriorLink?.canOpen()?exteriorLink.height(x,z):0,openingGate:{canOpen:()=>exteriorLink?.canOpen()||false,canTransport:()=>exteriorLink?.openingGate.canTransport()||false,transport:moveBurialOutside},
   pause:options=>{if(!options?.preserveInspection)putBack();releaseMouse();clearInput();},resume:()=>{clearInput();canvas.focus({preventScroll:true});},
   aimAt:goal=>{yaw=Math.atan2(-(goal.x-player.x),-(goal.z-player.z));updateCamera();pitch=Math.atan2(goal.y-camera.position.y,Math.hypot(goal.x-camera.position.x,goal.z-camera.position.z));sensorBase=null;updateCamera();},
   openEnclosure:()=>aimBurialLayer(),approach:(goal,content)=>{

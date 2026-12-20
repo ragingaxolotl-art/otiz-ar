@@ -1,7 +1,7 @@
 {
   "version": 2,
-  "revision": "egypt-teacher-first-1",
-  "sequence": 1,
+  "revision": "egypt-guardians-2",
+  "sequence": 2,
   "markerWidthCm": 8.001,
   "backgrounds": [],
   "poses": [
@@ -196,6 +196,22 @@
       0,
       100,
       85
+    ],
+    [
+      25,
+      0,
+      0,
+      0,
+      100,
+      190
+    ],
+    [
+      26,
+      0,
+      0,
+      0,
+      100,
+      190
     ]
   ],
   "screenZooms": [
@@ -293,6 +309,14 @@
     ],
     [
       24,
+      100
+    ],
+    [
+      25,
+      100
+    ],
+    [
+      26,
       100
     ]
   ]
