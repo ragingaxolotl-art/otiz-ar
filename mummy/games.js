@@ -256,13 +256,15 @@
   }
   function lineUp(automatic=false){
    state=automatic?'countdown':'waiting';age=0;d=finish;target.broken=false;
-   body.visible=true;position(0);player.play('Idle',1,false,0);player.tick(0);
+   body.visible=true;body.scale.setScalar(1);player.fade?.(1);position(0);player.play('Idle',1,false,0);player.tick(0);
   }
   function update(dt,moving,runner={x:0,z:.5}){
    age+=dt;
+   if(state==='down'&&age>1.57)player.fade?.(1-smooth((age-1.57)/.38));
+   if(state==='countdown')body.scale.setScalar(.12+.88*smooth(age/.36));
    if(state==='waiting'||state==='countdown'){
     if(!moving&&(state==='waiting'||age<1.5)){player.tick(dt);return;}
-    state='running';
+    body.scale.setScalar(1);state='running';
    }
    if(state==='running'){
     const p=pose(d,attempt);
@@ -280,9 +282,9 @@
      body.position.y=Math.max(origin.y+.02+level,body.position.y-9.81*age*dt);
     }
     player.tick(dt);
-    if(state!=='won'&&age>=1.85){
+    if(state!=='won'&&age>=1.96){
      const automatic=state==='down';
-     attempt++;lineUp(automatic);
+     attempt++;lineUp(automatic);if(automatic)body.scale.setScalar(.12);
      return {restart:true,message:automatic?'Get ready for run '+(stops+1)+'!':'Move or charge to try again.'};
     }
    }
@@ -392,7 +394,7 @@ root.TombOutdoorGames={create({T,scene,camera,canvas,loader,height,textures,isUn
  $('outside-pot-game').onclick=()=>start();if(includeTable)$('outside-senet-table').onclick=()=>onVisit({x:tableSite.x+1.5,z:tableSite.z+1.5},{x:tableSite.x,y:table.position.y+1,z:tableSite.z});
  function feedback(text,duration=3){$('throw-feedback').textContent=text;feedbackUntil=performance.now()+duration*1000;}
  function controls(){const write=(id,value)=>{const el=$(id);if(el.textContent!==value)el.textContent=value;};const percent=Math.round(power*100);$('throw-charge').setAttribute('aria-valuenow',String(percent));$('throw-charge').setAttribute('aria-valuetext',percent+' percent power');$('throw-charge').firstElementChild.style.transform='scaleX('+power+')';write('throw-distance',flight?'In flight':'Max ~'+predictedDistance.toFixed(1)+' m');write('throw-angle','Angle '+Math.round(elevation*radians)+'°');write('throw-score',hits+(challenge?' / '+challenge.count+(course?' stops · ':' hits · '):' / 6 pots · ')+shots+' '+(shots===1?'throw':'throws'));write('throw-stick-name','Stick '+(selected+1)+(flight?' next':' ready'));write('throw-launch',launchLabel());$('throw-launch').disabled=!canThrow();const enabled=$('tomb-sound')?.getAttribute('aria-pressed')!=='false';write('throw-effects',enabled?'Effects on':'Effects off');}
- function chooseStick(){if(heldStick)camera.remove(heldStick);heldStick=sources[selected]?.clone(true)||null;if(!heldStick)return;heldStick.name='Ready throwing stick '+(selected+1);heldStick.traverse(o=>{o.layers.set(3);if(o.isMesh)o.castShadow=false;});heldStick.position.set(.36,-.27,-1);heldStick.rotation.set(-.4,.2,-.7);camera.add(heldStick);}
+ function chooseStick(){if(heldStick)camera.remove(heldStick);heldStick=sources[selected]?.clone(true)||null;if(!heldStick)return;heldStick.name='Ready throwing stick '+(selected+1);heldStick.traverse(o=>{o.layers.set(3);if(o.isMesh)o.castShadow=false;});if(challenge&&!course)heldStick.position.set(.51,-.48,-1);else heldStick.position.set(.36,-.27,-1);heldStick.rotation.set(-.4,.2,-.7);camera.add(heldStick);}
  function clearTransient(){onSpin({active:false});if(flight){scene.remove(flight.object);flight=null;}for(const f of fragments)scene.remove(f.object);fragments.length=0;for(const f of fallen)scene.remove(f.object);fallen.length=0;for(const f of dust){scene.remove(f.object);f.object.geometry.dispose();f.object.material.dispose();}dust.length=0;}
  function reset(){charging=null;sprint=null;keys.clear();clearTransient();for(const pot of pots){pot.broken=false;pot.toppled=false;pot.tip=null;pot.object.position.copy(pot.home);pot.object.quaternion.identity();pot.object.visible=group.visible&&!challenge;pot.tag.visible=!challenge;}
   clockStart=timedFinish=null;elapsed=0;drag=null;
@@ -403,13 +405,13 @@ root.TombOutdoorGames={create({T,scene,camera,canvas,loader,height,textures,isUn
   }
   shots=hits=0;power=0;$('throw-feedback').textContent='';controls();}
  async function start({target=null,hosted=false}={}){if(!ready){message('The practice copies are still loading.');return;}if(!isUnlocked('throwing-sticks-ai')){message('Collect the throwing sticks in the tomb first.');return;}if(active||!await onRangeStart())return;challenge=target;fromMummy=hosted;
-  const title=challenge?(course?'Stop the mummy':'Moving mummy'):speedRun?'Pot speed run':(course?'Run & throw course':'Throwing-stick practice');
+  const title=challenge?(course?'Stop the mummy':challenge.title):speedRun?'Pot speed run':(course?'Run & throw course':'Throwing-stick practice');
   ui.querySelector('h2').textContent=title;
   ui.setAttribute('aria-label',title);
   $('throw-reset').textContent=speedRun?'Restart run':challenge?'Play again':'Reset pots';
   $('throw-exit').textContent=fromMummy?'Back to mummy · Esc':courseExitLabel||(course?'Course menu · Esc':'Explore outside · Esc');
-  previousFov=camera.fov;active=true;practice=course?course.reset():{x:0,z:.5};aim=0;elevation=C.angle;document.body.classList.add('throwing-practice');ui.hidden=false;sign.visible=false;reset();chooseStick();canvas.focus({preventScroll:true});feedback(challenge?(course?'Stop him before he reaches you. Move or charge to start.':'Hit the mummy three times. Aim ahead and release to throw.'):speedRun?'Six pots and the finish line. Move or charge to start the clock.':course?'Double-tap W or hold Shift + W to run. Space jumps, C crouches. Hold left-click to charge and release to throw while moving.':'Move with WASD. Aim, hold left-click, then release.',5);}
- function exit(){if(!active)return;charging=null;keys.clear();drag=null;active=false;ui.hidden=true;document.body.classList.remove('throwing-practice');if(heldStick){camera.remove(heldStick);heldStick=null;}camera.fov=previousFov;camera.updateProjectionMatrix();const hosted=fromMummy;challenge=null;fromMummy=false;reset();sign.visible=true;guide.visible=landing.visible=false;onRangeExit({x:range.position.x+practice.x,z:range.position.z+practice.z,feet:range.position.y+(course?practice.feet:.01)},{x:2.45,y:height(2.45,-21.8)+1,z:-21.8},hosted);}
+  previousFov=camera.fov;active=true;practice=course?course.reset():{x:0,z:.5};aim=0;elevation=C.angle;document.body.classList.add('throwing-practice');ui.hidden=false;sign.visible=false;reset();chooseStick();canvas.focus({preventScroll:true});feedback(challenge?(course?'Stop him before he reaches you. Move or charge to start.':challenge.instruction):speedRun?'Six pots and the finish line. Move or charge to start the clock.':course?'Double-tap W or hold Shift + W to run. Space jumps, C crouches. Hold left-click to charge and release to throw while moving.':'Move with WASD. Aim, hold left-click, then release.',5);}
+ function exit(){if(!active)return;charging=null;keys.clear();drag=null;active=false;ui.hidden=true;document.body.classList.remove('throwing-practice');if(heldStick){camera.remove(heldStick);heldStick=null;}camera.fov=previousFov;camera.updateProjectionMatrix();const hosted=fromMummy;challenge?.exit?.();challenge=null;fromMummy=false;reset();sign.visible=true;guide.visible=landing.visible=false;onRangeExit({x:range.position.x+practice.x,z:range.position.z+practice.z,feet:range.position.y+(course?practice.feet:.01)},{x:2.45,y:height(2.45,-21.8)+1,z:-21.8},hosted);}
  function beginCharge(){if(!active||!canThrow()||charging||document.querySelector('dialog[open]'))return;tickRace(true);charging={started:performance.now()};power=0;controls();}
  function endCharge(cancel=false){if(!charging)return;if(!cancel)power=C.chargePower((performance.now()-charging.started)/1000,chargeSpeed);charging=null;if(!cancel&&!document.hidden&&!document.querySelector('dialog[open]'))launch();else power=0;controls();}
  function shotOrigin(local=false){const p=C.releasePoint(camera.fov,camera.aspect);releaseVector.set(p.x,p.y,p.z).applyMatrix4(camera.matrixWorld);return{x:releaseVector.x-(local?range.position.x:0),y:releaseVector.y-(local?range.position.y:0),z:releaseVector.z-(local?range.position.z:0)};}
@@ -420,7 +422,7 @@ root.TombOutdoorGames={create({T,scene,camera,canvas,loader,height,textures,isUn
  function breakPot(pot,hit){pot.broken=true;pot.object.visible=false;hits++;const source=shardSources[pot.variant];for(const[i,node]of source.entries()){const object=node.clone(true);object.position.multiplyScalar(pot.scale).add(pot.object.position);object.scale.multiplyScalar(pot.scale);scene.add(object);const center=new T.Box3().setFromObject(object).getCenter(new T.Vector3()),angle=Math.atan2(center.z-pot.object.position.z,center.x-pot.object.position.x);fragments.push({object,age:0,settled:false,v:new T.Vector3(Math.cos(angle)*(1.7+i%3*.4),1.3+i%4*.45,Math.sin(angle)*(1.7+i%3*.4)-.7),spin:new T.Vector3((i%3-1)*5,2.5+i*.2,(i%2?1:-1)*4)});}makeDust(pot);onImpact();feedback(hits===pots.length?(speedRun?'Six pots down! Cross the finish line.':'All six pots down! Reset to play again.'):'Shattered! '+(pots.length-hits)+' left · stick '+(selected+1)+' ready.',hits===pots.length?20:3);}
  function tipPot(pot,velocity){if(pot.broken||pot.toppled)return;pot.toppled=true;hits++;const direction=new T.Vector3(velocity.x,0,velocity.z).normalize();if(!direction.lengthSq())direction.set(0,0,-1);pot.tip={age:0,axis:new T.Vector3().crossVectors(up,direction).normalize(),start:pot.object.quaternion.clone()};feedback(hits===pots.length?(speedRun?'Six pots down! Cross the finish line.':'All six pots down! Reset to play again.'):'Knocked over! '+(pots.length-hits)+' left.');controls();}
  function miss(shot){
-  if(challenge){challenge.miss();feedback('Missed! Aim ahead of the mummy.');return;}
+  if(challenge){challenge.miss();feedback('Missed! Try another throw.');return;}
   const intact=pots.filter(p=>!p.broken&&!p.toppled);if(!intact.length)return;const nearest=intact.reduce((a,b)=>Math.hypot(a.object.position.x-shot.position.x,a.object.position.z-shot.position.z)<Math.hypot(b.object.position.x-shot.position.x,b.object.position.z-shot.position.z)?a:b);feedback(Math.abs(nearest.object.position.x-shot.position.x)>.8?'Adjust the angle or move sideways, then try again.':shot.position.z>nearest.object.position.z?'Short. Hold '+chargeLabel+' a little longer.':'Long. Release '+chargeLabel+' a little earlier.');}
  $('throw-exit').onclick=exit;$('throw-reset').onclick=()=>{reset();canvas.focus({preventScroll:true});};$('throw-effects').onclick=()=>{$('tomb-sound')?.click();controls();canvas.focus({preventScroll:true});};
  const launchButton=$('throw-launch');launchButton.addEventListener('pointerdown',e=>{if(e.button!==0)return;e.preventDefault();launchButton.setPointerCapture(e.pointerId);beginCharge();});launchButton.addEventListener('pointerup',e=>{e.preventDefault();endCharge();});for(const type of['pointercancel','lostpointercapture'])launchButton.addEventListener(type,()=>endCharge(true));launchButton.addEventListener('keydown',e=>{if(e.code==='Enter'){e.preventDefault();if(!e.repeat)beginCharge();}});launchButton.addEventListener('keyup',e=>{if(e.code==='Enter'){e.preventDefault();endCharge();}});
@@ -438,15 +440,21 @@ root.TombOutdoorGames={create({T,scene,camera,canvas,loader,height,textures,isUn
   const side=Number(keys.has('KeyD'))-Number(keys.has('KeyA')),forward=Number(keys.has('KeyW'))-Number(keys.has('KeyS'));practice=course?course.step(practice,{side,forward,yaw:aim,run:keys.has('ShiftLeft')||keys.has('ShiftRight')||!!sprint?.boost,dt}):C.movePractice(practice,side,forward,aim,dt);if(practice.notice)feedback(practice.notice,4);const turn=(Number(keys.has('ArrowLeft'))-Number(keys.has('ArrowRight')))*dt*.8;aim=course?aim+turn:C.clamp(aim+turn,-1.05,1.05);elevation=C.clamp(elevation+(Number(keys.has('ArrowUp'))-Number(keys.has('ArrowDown')))*dt*.4,-45/radians,60/radians);
   const moving=!!(charging||flight||side||forward||practice.motion?.speed||!practice.grounded||practice.crouched);
   const result=challenge?.update(dt,moving,practice);
+  if(challenge?.celebrating&&!drag&&!turn&&!side&&!forward){
+   // Ease the view back to the crowd for the applause.
+   const follow=1-Math.exp(-dt*2.2);
+   aim+=(Math.atan2(practice.x,8+practice.z)-aim)*follow;
+   elevation+=(-.08-elevation)*follow;
+  }
   if(result?.restart){
    clearControls();clearTransient();power=aim=elevation=0;
    practice=course.reset();
   }
   if(result?.message)feedback(result.message,2);
   tickRace(moving||shots>0);
-  if(feedbackUntil&&performance.now()>feedbackUntil&&!finished())$('throw-feedback').textContent='';if(charging){power=C.chargePower((performance.now()-charging.started)/1000,chargeSpeed);}if(heldStick)heldStick.rotation.x=-.4-(charging?power*.85:0);controls();
+  if(feedbackUntil&&performance.now()>feedbackUntil&&!finished())$('throw-feedback').textContent='';if(charging){power=C.chargePower((performance.now()-charging.started)/1000,chargeSpeed);}if(heldStick){heldStick.visible=!(challenge&&!course&&finished());heldStick.rotation.x=-.4-(charging?power*.85:0);}controls();
   if(flight){const event=C.advance(flight,dt,challenge?.targets??pots,course?(x,z)=>course.floorAt(x,z,flight.position.y+.04):()=>range.position.y+.01,course?.barrier);flight.phase=C.spinPhase(flight.time,flight.power);flight.object.position.set(flight.position.x,flight.position.y,flight.position.z);flight.object.quaternion.setFromAxisAngle(up,flight.yaw+flight.phase).multiply(flat);const dx=flight.position.x-camera.position.x,dz=flight.position.z-camera.position.z,distance=Math.hypot(dx,dz,flight.position.y-camera.position.y);onSpin({active:true,phase:flight.phase,omega:C.spinRate(flight.power),distance,pan:(dx*Math.cos(aim)-dz*Math.sin(aim))/Math.max(1,distance)});if(event){onSpin({active:false});if(event.type==='hit'){
-    if(challenge){hits++;feedback(challenge.hit(),finished()?20:2);onClatter();}
+    if(challenge){hits++;feedback(challenge.hit(event.pot),finished()?20:2);onClatter();}
     else breakPot(event.pot,event.point);
    }else{if(event.type==='obstacle')feedback('Hit the obstacle. Move around it, jump, or aim over it.');else miss(flight);onClatter();}flight.object.position.y=course?flight.position.y:Math.max(range.position.y+.04,flight.position.y);flight.object.quaternion.setFromAxisAngle(up,flight.yaw+flight.phase).multiply(flat);fallen.push({object:flight.object,age:0,skid:C.makeSkid(flight),yaw:flight.yaw+flight.phase,clattered:event.type==='ground'});flight=null;power=0;controls();}}
   for(const f of fragments){if(f.settled)continue;f.age+=dt;f.v.y-=C.gravity*dt;f.object.position.addScaledVector(f.v,dt);f.object.rotation.x+=f.spin.x*dt;f.object.rotation.y+=f.spin.y*dt;f.object.rotation.z+=f.spin.z*dt;f.object.updateMatrixWorld(true);const bottom=new T.Box3().setFromObject(f.object).min.y;if(bottom<range.position.y+.025){f.object.position.y+=range.position.y+.025-bottom;f.v.y=Math.abs(f.v.y)*.2;f.v.x*=.75;f.v.z*=.75;f.spin.multiplyScalar(.7);}if(f.age>4){f.settled=true;}}
@@ -466,7 +474,7 @@ root.TombOutdoorGames={create({T,scene,camera,canvas,loader,height,textures,isUn
 })(window);
 
 ;
-/* One optional actor, shared by the outdoor greeter and the moving target. */
+/* Load just the nearby range host. Only the flat range uses a crowd. */
 (function(root){
  'use strict';
  const loadAt=14, unloadAt=19, talkAt=4;
@@ -505,63 +513,191 @@ root.TombOutdoorGames={create({T,scene,camera,canvas,loader,height,textures,isUn
    current=next.play();
   }
   play('Idle');mixer.update(0);
-  return {body,play,get ended(){return current?.clampWhenFinished&&current.paused;},seek:f=>{current.time=f*current.getClip().duration;},tick:dt=>mixer.update(dt),release(){
+  let alpha=1;
+  function fade(value){
+   if(value===alpha)return;
+   alpha=value;
+   body.traverse(o=>{
+    if(!o.isMesh)return;
+    for(const m of [o.material].flat()){
+     if(m.transparent!==(value<1)){m.transparent=value<1;m.needsUpdate=true;}
+     m.opacity=value;
+    }
+   });
+  }
+  return {body,play,fade,get ended(){return current?.clampWhenFinished&&current.paused;},seek:f=>{current.time=f*current.getClip().duration;},tick:dt=>mixer.update(dt),release(){
    mixer.stopAllAction();mixer.uncacheRoot(body);dispose(model);
   }};
  }
 
- function challenge(T,player){
-  const body=player.body, spots=[7,8.5,10];
-  const target={bounds:new T.Box3(),broken:false},center=new T.Vector3(),size=new T.Vector3(.82,1.82,.68);
-  let origin,index,phase,age,walkTime,turn,misses;
-  function place(){
-   body.position.set(origin.x,origin.y+.018,origin.z-spots[index]);
-   walkTime=0;turn=0;phase='move';age=0;
-   target.broken=false;
-   player.play(['Wander','Walking','Running'][index],index===2?.8:1);
-   update(0);
+ // Clone the skeleton and mixer, sharing the GLB's geometry and atlas.
+ function crowd(T,model){
+  const members=[],source=model.scene;
+  function copy(){
+   const body=source.clone(true),originals=[],clones=[];
+   source.traverse(o=>originals.push(o));body.traverse(o=>clones.push(o));
+   const map=new Map(originals.map((o,i)=>[o,clones[i]]));
+   for(const o of originals)if(o.isSkinnedMesh){
+    const mesh=map.get(o),skeleton=o.skeleton.clone();
+    skeleton.bones=o.skeleton.bones.map(b=>map.get(b));
+    mesh.bind(skeleton,o.bindMatrix);
+   }
+   return {scene:body,animations:model.animations};
+  }
+  function get(i){
+   if(members[i])return members[i];
+   const player=actor(T,i?copy():model);
+   if(i)source.parent.add(player.body);
+   player.body.name='Range mummy '+(i+1);player.body.visible=false;
+   members.push(player);return player;
+  }
+  // A single transparent draw call grounds the whole crowd. No shadow pass.
+  let shade;
+  const pose=new T.Object3D();
+  function shadow(i,body,down){
+   if(!shade){
+    const pixels=new Uint8Array(32*32*4);
+    for(let y=0;y<32;y++)for(let x=0;x<32;x++){
+     const d=((x-15.5)**2+(y-15.5)**2)/256;
+     pixels.set([255,255,255,Math.round(140*Math.max(0,1-d)**2)],4*(y*32+x));
+    }
+    const texture=new T.DataTexture(pixels,32,32);
+    texture.magFilter=texture.minFilter=T.LinearFilter;texture.needsUpdate=true;
+    shade=new T.InstancedMesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({
+     map:texture,color:0x442510,transparent:true,depthWrite:false}),10);
+    shade.frustumCulled=false;shade.count=0;
+   }
+   if(!shade.parent)source.parent.add(shade);
+   pose.position.copy(body.position);pose.position.y+=.004;
+   pose.rotation.set(-Math.PI/2,body.rotation.y,0,'YXZ');
+   pose.translateY(-.55*down);pose.scale.set(1.7,1.15+2*down,1);pose.updateMatrix();
+   shade.setMatrixAt(i,pose.matrix);shade.count=Math.max(shade.count,i+1);shade.instanceMatrix.needsUpdate=true;
+  }
+  function hide(){
+   if(shade)shade.count=0;
+   for(const p of members)p.body.visible=false;
+  }
+  function release(){
+   // All clones share the original's textures and buffers.
+   for(const p of members.slice(1)){
+    p.body.removeFromParent();
+    p.body.traverse(o=>o.skeleton?.dispose());
+   }
+   if(shade){
+    shade.removeFromParent();shade.geometry.dispose();shade.material.map.dispose();shade.material.dispose();shade.dispose();
+   }
+   members[0].release();members.length=0;
+  }
+  const host=get(0);
+  return {get,host,hide,shadow,release};
+ }
+
+ function challenge(T,pool,{number=0,stationary=false}={}){
+  // Stagger the rows so there are open throws between the nearer mummies.
+  const slots=[[-1.58,5.65],[1.58,5.65],[-3.65,8.2],[3.65,8.2],
+   [-3.88,5.65],[3.88,5.65],[-.79,8.2],[.79,8.2],[-1.82,10.8],[1.82,10.8]];
+  const members=[],targets=[];
+  const headSize=new T.Vector3(.92,.92,.9),torsoSize=new T.Vector3(.58,1.08,.5);
+  const center=new T.Vector3();
+  let origin,age,hits,adding,sample,frames,phase,wait;
+  function bounds(m){
+   const body=m.player.body;
+   body.updateMatrixWorld(true);
+   center.set(0,.43,0).applyMatrix4(m.head.matrixWorld);
+   m.boxes[0].bounds.setFromCenterAndSize(center,headSize);
+   center.set(0,.53,0).add(body.position);
+   m.boxes[1].bounds.setFromCenterAndSize(center,torsoSize);
+  }
+  function walk(m,dt){
+   const {player,x,d,offset}=m,body=player.body;
+   const t=age*(d<7?1.14:d<10?.91:.84)+offset;
+   const wave=stationary?0:Math.sin(t),speed=stationary?0:Math.cos(t);
+   body.position.set(origin.x+x+wave*(d<7?.79:.87),origin.y+.012,origin.z-d);
+   body.rotation.y=stationary?-.065*x:1.04*Math.tanh(2.6*speed);
+   if(!stationary){
+    const pause=Math.abs(speed)<.24;
+    if(pause!==m.pause){
+     player.play(pause?'Idle':'Wander',m.rate,false,.2);
+     player.seek(m.seed);m.pause=pause;
+    }
+   }
+   player.tick(dt);bounds(m);pool.shadow(m.i,body,0);
+  }
+  function add(){
+   const i=members.length,[x,d]=slots[i],player=pool.get(i);
+   const boxes=[{bounds:new T.Box3()},{bounds:new T.Box3()}];
+   const m={i,x,d,player,boxes,head:player.body.getObjectByName('Head'),state:'live',
+    offset:d<7?-.1:d<10?Math.PI-.1:-.08,seed:(i*.382+.13)%1,rate:.84+(i*7%9)*.04,pause:stationary};
+   members.push(m);targets.push(...boxes);
+   player.body.visible=true;player.body.scale.setScalar(1);
+   player.play(stationary?'Idle':'Wander',m.rate,false,0);player.seek(m.seed);
+   walk(m,0);
+  }
+  function reset(at){
+   pool.hide();members.length=targets.length=0;
+   origin=at;age=hits=wait=frames=sample=0;phase='play';adding=!number;
+   const count=number?Math.min(10,Math.max(4,Math.floor(number))):4;
+   while(members.length<count)add();
   }
   function update(dt){
    age+=dt;
-   // Let the mixer reach the last frame before starting the next action.
-   if(phase==='fall'&&player.ended){
-    phase=index===spots.length-1?'won':'down';age=0;
-   }else if(phase==='down'&&age>=.35){
-    phase='rise';age=0;player.play('Rise',1.55,true,.24);
-   }else if(phase==='rise'&&player.ended){
-    // Back away from the last hit without snapping across the range.
-    index++;phase='move';age=0;target.broken=false;
-    player.play(index===1?'Walking':'Running',index===2?.8:1);
-   }else if(phase==='clap'&&player.ended){
-    phase='move';player.play(['Wander','Walking','Running'][index],index===2?.8:1);
+   // Measure real rendered frames, including the cost of the current crowd.
+   // A slow window or the first hit fixes the goal for the rest of the round.
+   if(adding){
+    const now=performance.now();
+    if(!sample)sample=now;
+    else frames++;
+    if(now-sample>=700){
+     if(frames*1000/(now-sample)>=34){add();add();}
+     else adding=false;
+     if(members.length>=10)adding=false;
+     sample=now;frames=0;
+    }
    }
-   if(phase==='move'){
-    const t=walkTime+dt*[.68,.98,1.48][index],width=2.25;
-    walkTime=t;
-    body.position.z=Math.max(origin.z-spots[index],body.position.z-1.8*dt);
-    body.position.x=origin.x+Math.sin(t)*width;
-    turn=1.32*Math.tanh(Math.cos(t)*4);
-   }else if(phase==='clap')turn=0;
-   body.rotation.y+=(turn-body.rotation.y)*Math.min(1,dt*9);
-   player.tick(dt);
-   center.copy(body.position);center.y+=.91;
-   target.bounds.setFromCenterAndSize(center,size);
+   for(const m of members){
+    const {player}=m;
+    if(m.state==='live')walk(m,dt);
+    else if(m.state==='fall'){
+     m.age+=dt;
+     const turn=Math.min(1,m.age/.4);
+     player.body.rotation.y=m.yaw*(1-turn)-.055*m.x*turn;
+     player.tick(dt);pool.shadow(m.i,player.body,Math.min(1,m.age*1.3));
+     if(player.ended)m.state='down';
+    }else if(m.state==='rise'){
+     m.age+=dt;player.tick(dt);pool.shadow(m.i,player.body,Math.max(0,1-m.age/2.7));
+     if(player.ended){m.state='clap';player.play('Clap',m.rate,false,.17);}
+    }else if(m.state==='clap'){
+     player.body.rotation.y*=Math.exp(-dt*5);player.tick(dt);
+    }
+   }
+   // No mixer updates or picking on downed mummies while others are in play.
+   if(phase==='play'&&hits===members.length&&members.every(m=>m.state==='down')){
+    wait+=dt;
+    if(wait>=.55){
+     phase='rise';
+     for(const m of members){m.age=0;m.state='rise';m.player.play('Rise',1.48,true,.24);}
+    }
+   }else if(phase==='rise'&&members.every(m=>m.state==='clap')){
+    phase='clap';return {message:'A round of applause! You got all '+hits+'.'};
+   }
   }
-  return {
-   count:spots.length,targets:[target],update,
-   reset(position){origin=position;index=0;misses=0;body.rotation.y=0;body.visible=true;place();},
-   hit(){
-    target.broken=true;age=0;
-    phase='fall';turn=body.rotation.y;
-    player.play('Fall',1,true,.08);
-    return index===spots.length-1?'Three hits! You caught me.':'Hit! I’ll move faster when I get up.';
-   },
-   miss(){if(++misses%3===0&&phase==='move'){phase='clap';age=0;player.play('Clap',1,true);}},
-   get ready(){return !target.broken;}
-  };
+  function hit(target){
+   const m=members.find(m=>m.boxes.includes(target));
+   if(!m||m.state!=='live')return;
+   adding=false;hits++;m.state='fall';m.age=0;m.yaw=m.player.body.rotation.y;
+   for(const box of m.boxes)box.broken=true;
+   m.player.play('Fall',1,true,.09);
+   const left=members.length-hits;
+   return left?left+' still standing.':'All '+hits+' down!';
+  }
+  return {targets,reset,update,hit,miss(){},exit:pool.hide,
+   get count(){return members.length;},get ready(){return hits<members.length;},
+   get celebrating(){return phase==='rise';},
+   get title(){return stationary?'Swaying mummies':'Wandering mummies';},
+   get instruction(){return stationary?'Knock them all down. They’ll stay in place.':'Hit every mummy. Aim just ahead of the walkers.';}};
  }
 
- root.RangeActor={actor,challenge};})(window);
+ root.RangeActor={actor,crowd,challenge};})(window);
 ;
 /* Both activities share the exterior scene and the throwing-stick unlock. */
 (function(root){'use strict';root.TombOutdoorActivities={create(options){

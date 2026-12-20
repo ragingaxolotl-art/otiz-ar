@@ -7,10 +7,10 @@
 <base href="../">
 <title>Mummy Chase · Throwing sticks</title>
 <link rel="stylesheet" href="mummy/games.css">
-<link rel="stylesheet" href="mummy/menu.css">
+<link rel="stylesheet" href="mummy/menu.css?v=4">
 <script defer src="vendor/aframe.min.js"></script>
-<script defer src="mummy/games.js?v=3"></script>
-<script defer src="mummy/play.js?v=3"></script>
+<script defer src="mummy/games.js?v=4"></script>
+<script defer src="mummy/play.js?v=4"></script>
 </head>
 <body>
 <main id="view"></main>
@@ -21,11 +21,16 @@
 <p class="intro">Pick a throwing-stick challenge.</p>
 <h2>Left range</h2>
 <button data-game="0" disabled><kbd>1</kbd><span><strong>Pot practice</strong>Knock down six pots.</span></button>
-<button data-game="1" disabled><kbd>2</kbd><span><strong>Moving mummy</strong>Hit the mummy three times as he speeds up.</span></button>
+<button data-game="1" disabled><kbd>2</kbd><span><strong>Mummy crowd</strong>Knock them all down for a round of applause.</span></button>
+<div class="setup">
+<label>Movement <select id="motion"><option value="walk">Wander</option><option value="stay">Stay in place</option></select></label>
+<label>Mummies <select id="size"><option value="0">Auto (4–10)</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select></label>
+</div>
 <h2>Right course</h2>
 <button data-game="2" disabled><kbd>3</kbd><span><strong>Pot speed run</strong>Clear six pots and race to the finish.</span></button>
 <button data-game="3" disabled><kbd>4</kbd><span><strong>Stop the mummy</strong>Stop him three times before he reaches you.</span></button>
 <p id="ready" role="status">Loading the range…</p>
+<p class="credit"><a href="https://skfb.ly/pPwMn" target="_blank" rel="noopener">Stylized Halloween Characters</a> by WillowBoxArt · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a><br>Orange-eyed mummy adapted, rigged and animated for this game.</p>
 </div>
 </section>
 <div hidden id="outside-transport"></div><button hidden id="tomb-sound">Sound on</button>

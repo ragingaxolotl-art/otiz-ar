@@ -60,7 +60,8 @@
   const assets=new Map(),cached={loadAsync(file){
    if(!assets.has(file))assets.set(file,loader.loadAsync(file));return assets.get(file);
   }};
-  let actor,mode=-1,busy=false;
+  const shadow2=shade.clone();scene.add(shadow2);shadow2.visible=false;
+  let actor,pool,mode=-1,busy=false;
   const games=TombOutdoorActivities.create({T,scene,camera,canvas,loader:cached,height:()=>0,textures:{gravel,limestone:gravel},
    isUnlocked:id=>id==='throwing-sticks-ai',getSenet:()=>null,onVisit(){},onSenet(){},
    onRangeStart:async()=>true,onRangeExit:menu,onImpact:()=>audio.potImpact(),onClatter:()=>audio.stickClatter(),
@@ -73,16 +74,18 @@
   function menu(){
    mode=-1;audio.stop();$('menu').hidden=false;
    camera.fov=42;camera.updateProjectionMatrix();camera.position.set(0,1.25,3.9);camera.lookAt(0,.99,0);
-   actor.body.visible=true;actor.play('Idle',1,false,0);
-   actor.body.rotation.set(0,-.52,0);shade.visible=true;
+   pool.hide();pool.host.body.visible=true;pool.host.play('Idle',1,false,0);
+   pool.host.body.rotation.set(0,-.22,0);pool.host.body.scale.setScalar(1);
+   actor.body.visible=true;actor.body.scale.setScalar(1);actor.fade(1);actor.play('Idle',1,false,0);
+   actor.body.rotation.set(0,-.45,0);shade.visible=shadow2.visible=true;
    buttons[0].focus({preventScroll:true});
   }
   async function launch(n){
    if(busy||games.active||!actor||buttons[n].disabled)return;
-   busy=true;mode=n;$('menu').hidden=true;shade.visible=false;
+   busy=true;mode=n;$('menu').hidden=true;shade.visible=shadow2.visible=false;pool.hide();
    const right=n>1,withMummy=n%2===1;
-   actor.body.visible=withMummy;
-   const target=withMummy?(right?MummyChase.create(T,actor):RangeActor.challenge(T,actor)):null;
+   actor.body.visible=right&&withMummy;
+   const target=withMummy?(right?MummyChase.create(T,actor):RangeActor.challenge(T,pool,{number:Number($('size').value),stationary:$('motion').value==='stay'})):null;
    await games.play(right,target);
    document.querySelectorAll('.throw-exit').forEach(button=>button.textContent='Games · Esc');
    if(!games.active)menu();
@@ -90,7 +93,7 @@
   }
   for(const button of buttons)button.onclick=()=>launch(Number(button.dataset.game));
   window.addEventListener('keydown',e=>{
-   if(!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&/^[1-4]$/.test(e.key)&&mode<0)launch(+e.key-1);
+   if(e.target.tagName!=='SELECT'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&/^[1-4]$/.test(e.key)&&mode<0)launch(+e.key-1);
   });
   window.addEventListener('resize',resize);resize();
   let previous=0;
@@ -104,7 +107,12 @@
     const m=games.movement;
     if(m)audio.update({x:m.x,z:m.z,grounded:m.grounded,crouched:m.crouched,active:true,stepLength:m.motion?.stride});
    }else if(actor){
-    actor.body.position.set(3.9*Math.tan(Math.PI*42/360)*camera.aspect*.44,0,0);
+    const half=3.9*Math.tan(Math.PI*42/360)*camera.aspect;
+    const pair=camera.aspect>1.25;
+    actor.body.visible=shade.visible=pair;
+    actor.body.position.set(half*.72,0,0);
+    pool.host.body.position.set(half*(pair?.27:.53),0,0);
+    shadow2.position.copy(pool.host.body.position);shadow2.position.y=.002;pool.host.tick(dt);
     shade.position.copy(actor.body.position);shade.position.y=.002;actor.tick(dt);
    }
    sky.position.copy(camera.position);
@@ -112,7 +120,8 @@
   }
   camera.position.set(0,1.25,3.9);camera.lookAt(0,.99,0);
   requestAnimationFrame(frame);
-  const [model]=await Promise.all([loader.loadAsync('mummy/tiny-mummy.glb?v=3'),games.init()]);
+  const [model,orange]=await Promise.all([loader.loadAsync('mummy/tiny-mummy.glb?v=3'),loader.loadAsync('mummy/orange-mummy.glb?v=1'),games.init()]);
+  pool=RangeActor.crowd(T,orange);scene.add(pool.host.body);
   actor=RangeActor.actor(T,model);scene.add(actor.body);
   document.querySelectorAll('.throw-exit').forEach(button=>button.textContent='Games · Esc');
   for(const button of buttons)button.disabled=false;
