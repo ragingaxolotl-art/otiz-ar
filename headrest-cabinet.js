@@ -16,17 +16,29 @@
  }
  function create({THREE:T,loader=new T.GLTFLoader(),baseUrl='assets/egypt/models/',onChange=()=>{},onStatus=()=>{},contents=items,boxFile='403-headrest-cabinet.glb',boxId='headrest-cabinet',boxName='Carter 403 · Headrest cabinet',lidNode='lid-hinge',lidMotion='hinge'}){
   const items=contents;
+  const liftFromTray=boxId==='headrest-cabinet'&&loader.isCabinetItem?.('headrest-blue');
+  const liftOrder=[0,2,3,1]; // Let the front pair clear the tray first.
   const root=new T.Group(),boxHolder=new T.Group(),floating=new T.Group(),mainHolder=new T.Group();root.name=boxName+' collection';root.add(boxHolder,floating,mainHolder);boxHolder.userData.cabinetItem='box';
   const collected=new Set(),entries=new Map(),requests=new Map(),ray=new T.Raycaster();ray.layers.enableAll();
   let state={open:false,selected:'box'},lidHome=null,hinge=null,loaded=false,lastTime=0,revealAt=0,main=null,disposed=false;
   const boxDetail={def:{id:boxId},group:boxHolder};
   function changed(){onChange({...state,ready:loaded,items:items.map(i=>({...i,ready:entries.has(i.id)}))});}
-  function load(file){if(!requests.has(file))requests.set(file,(rootWindow.ArtifactModelLoader?rootWindow.ArtifactModelLoader.load(loader,baseUrl+file):loader.loadAsync(baseUrl+file)).catch(e=>{requests.delete(file);throw e;}));return requests.get(file);}
+  function load(file,id){
+   if(!requests.has(file)){
+    const url=baseUrl+file;
+    // Let the Chromebook loader resolve its floating preview first. Expanding
+    // a .parts.json here would fetch and parse the entire desktop source.
+    const task=loader.isCabinetItem?.(id)||!rootWindow.ArtifactModelLoader
+     ?loader.loadAsync(url):rootWindow.ArtifactModelLoader.load(loader,url);
+    requests.set(file,task.catch(e=>{requests.delete(file);throw e;}));
+   }
+   return requests.get(file);
+  }
   function normalize(source,length){const holder=new T.Group(),model=source.clone(true);model.updateMatrixWorld(true);const b=new T.Box3().setFromObject(model,true),dims=b.getSize(new T.Vector3()),center=b.getCenter(new T.Vector3());model.position.sub(center);holder.add(model);holder.scale.setScalar(length/Math.max(dims.x,dims.y,dims.z));holder.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});return holder;}
   function showMain(id){mainHolder.visible=true;mainHolder.clear();main=null;if(id==='box')return;const entry=entries.get(id);if(!entry)return;const group=normalize(entry.source,.58);mainHolder.add(group);mainHolder.position.set(.1,.50,.35);mainHolder.rotation.set(0,0,0);mainHolder.scale.setScalar(1);mainHolder.userData.cabinetItem=id;main={def:entry.def,group:mainHolder};}
-  async function loadContents(){await Promise.all(items.map(async(def,index)=>{if(entries.has(def.id))return;try{const gltf=await load(def.file);if(disposed)return;const group=normalize(gltf.scene,.245);group.userData.cabinetItem=def.id;group.visible=false;floating.add(group);const ring=new T.Mesh(new T.RingGeometry(.115,.125,40),new T.MeshBasicMaterial({color:0xe8c77e,side:T.DoubleSide,transparent:true,opacity:.7}));ring.rotation.x=-Math.PI/2;ring.position.y=-.095;group.add(ring);entries.set(def.id,{def,source:gltf.scene,group,index,readyAt:lastTime,progress:0,scale:group.scale.x,ring});changed();}catch(e){onStatus(def.name+' could not load. Select the box to retry.');console.error(e);}}));}
+  async function loadContents(){await Promise.all(items.map(async(def,index)=>{if(entries.has(def.id))return;try{const gltf=await load(def.file,def.id);if(disposed||entries.has(def.id))return;const group=normalize(gltf.scene,.245);group.userData.cabinetItem=def.id;group.visible=false;floating.add(group);const ring=new T.Mesh(new T.RingGeometry(.115,.125,40),new T.MeshBasicMaterial({color:0xe8c77e,side:T.DoubleSide,transparent:true,opacity:.7}));ring.rotation.x=-Math.PI/2;ring.position.y=-.095;group.add(ring);entries.set(def.id,{def,source:gltf.scene,group,index,readyAt:lastTime,progress:0,scale:group.scale.x,ring});changed();}catch(e){onStatus(def.name+' could not load. Select the box to retry.');console.error(e);}}));}
   async function init(){if(loaded)return root;onStatus('Loading '+boxName+'…');const gltf=await load(boxFile);if(disposed)return root;boxHolder.add(gltf.scene);hinge=gltf.scene.getObjectByName(lidNode);if(!hinge)throw Error('Cabinet hinge is missing');hinge.rotation.x=0;lidHome=hinge.position.clone();loaded=true;onStatus('Select the box to reveal its contents.');changed();return root;}
-  function open(){if(!loaded)return false;const wasOpen=state.open;state=transition(state,'open');if(!wasOpen)revealAt=lastTime+1250;showMain('box');loadContents();changed();return true;}
+  function open(){if(!loaded)return false;const wasOpen=state.open;state=transition(state,'open');if(!wasOpen)revealAt=lastTime+(liftFromTray?1100:1250);showMain('box');loadContents();changed();return true;}
   function select(id){if(id==='box')return open();if(!state.open||!entries.has(id)||collected.has(id))return false;state=transition(state,'select',id,items);showMain(id);onStatus(items.find(i=>i.id===id).name+' · drag to turn and scroll to zoom.');changed();return true;}
   function close(){state=transition(state,'close');showMain('box');changed();}
   function visible(object){for(let o=object;o;o=o.parent)if(!o.visible)return false;return true;}
@@ -49,7 +61,28 @@
   }
   function update(time,dt){lastTime=time;const ease=1-Math.exp(-Math.min(.1,dt)*8);if(hinge){if(lidMotion==='lift'){hinge.position.lerp(lidHome.clone().add(new T.Vector3(state.open?.32:0,state.open?.28:0,0)),ease);}else hinge.rotation.x+=((state.open?-105*Math.PI/180:0)-hinge.rotation.x)*ease;}
    const inspecting=state.selected!=='box',boxScale=inspecting?.58:1;boxHolder.scale.lerp(new T.Vector3(boxScale,boxScale,boxScale),ease);boxHolder.position.lerp(new T.Vector3(inspecting?-.36:0,0,inspecting?-.12:0),ease);
-   for(const e of entries.values()){const t=state.open?Math.max(0,Math.min(1,(time-Math.max(revealAt+e.index*140,e.readyAt))/700)):0;const desired=t*t*(3-2*t);e.progress+=(desired-e.progress)*ease;e.group.visible=!collected.has(e.def.id)&&e.progress>.005;e.group.position.set((e.index-(items.length-1)/2)*.31,.43+.42*e.progress+(e.progress>.99?Math.sin(time*.0018+e.index)*.012:0),.10);e.group.scale.setScalar(e.scale*Math.max(.001,e.progress));e.ring.material.color.set(e.def.id===state.selected?0xffffff:0xe8c77e);}
+   for(const e of entries.values()){
+    const offset=liftFromTray?liftOrder[e.index]*245:e.index*140;
+    const t=state.open?Math.max(0,Math.min(1,(time-Math.max(revealAt+offset,e.readyAt))/(liftFromTray?1120:700))):0;
+    const desired=t*t*(3-2*t);
+    e.progress+=(desired-e.progress)*ease;
+    e.group.visible=!collected.has(e.def.id)&&e.progress>.005;
+    const p=e.progress,x=(e.index-(items.length-1)/2)*.31,bob=p>.99?Math.sin(time*.0018+e.index)*.012:0;
+    if(liftFromTray){
+     // Carter 403's tray spans y=.46 to its rim at .663. Each miniature
+     // clears the rim before spreading out to its usual selection point.
+     const startX=e.index<2?-.084:.084,startZ=e.index===0||e.index===3?.065:-.065;
+     const u=Math.max(0,(p-.4)/.6),spread=u*u*(3-2*u);
+     const y=.535+.315*(1-Math.pow(1-p,3));
+     e.group.position.set(startX+(x-startX)*spread,y+bob,startZ+(.1-startZ)*spread);
+     e.group.scale.setScalar(e.scale*(.46+.54*spread));
+     e.ring.visible=spread>.95;
+    }else{
+     e.group.position.set(x,.43+.42*p+bob,.10);
+     e.group.scale.setScalar(e.scale*Math.max(.001,p));
+    }
+    e.ring.material.color.set(e.def.id===state.selected?0xffffff:0xe8c77e);
+   }
    // Loaded copies inherit the inspection pass when the cabinet is carried.
    root.traverse(o=>o.layers.mask=root.layers.mask);
   }

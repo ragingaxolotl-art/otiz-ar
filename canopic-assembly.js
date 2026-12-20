@@ -1,7 +1,7 @@
 /* Nested canopic equipment: removable wooden enclosures and a lift-off calcite lid. */
 (function(root){'use strict';
  const names=['Carter 266 · Canopy and four protective goddesses','Carter 266a · Gilded wooden canopic shrine','Carter 266b · Calcite canopic chest','Carter 266b · Four head-shaped canopic stoppers'];
- function create({THREE:T,loader,study=false,message=()=>{},onChange=()=>{}}){
+ function create({THREE:T,loader,study=false,chrome=false,message=()=>{},onChange=()=>{}}){
   const root=new T.Group();root.name='nested-canopic-equipment';
   const parts={},homes={},starts={},targets={},collected=new Set();let maxStage=0,stage=0,opened=false,animationStart=0,moving=false,ready=false;
   const $=id=>document.getElementById(id),panel=$('canopic-contents'),status=$('canopic-status'),next=$('canopic-next'),previous=$('canopic-previous');
@@ -11,25 +11,56 @@
   function ui(){if(!panel)return;panel.hidden=study||!opened;status.textContent=names[stage];next.textContent=['Open outer canopy','Open wooden shrine','Lift calcite lid','Four stoppers revealed'][stage];next.disabled=stage===3||moving;previous.disabled=stage===0||moving;$('canopic-reset').disabled=moving;$('canopic-hint').textContent=stage===3?'The four head-shaped stoppers closed the compartments holding the king’s internal organs.':stage===2?'The stone lid lifts off; it has no hinges.':stage===1?'The wooden shrine is bottomless and lifts away from the calcite chest.':'The canopy and four goddesses surround the gilded wooden shrine. Remove the enclosures in order.';}
   function setStage(value,instant=false){
    if(!ready||moving&&!instant)return;stage=Math.max(0,Math.min(3,value));maxStage=Math.max(maxStage,stage);
+   if(chrome&&study){
+    // Skip the enclosed stone meshes until their covering lifts. Keep the
+    // wood visible through the canopy and preserve all captured layers.
+    parts.chest.visible=parts.lid.visible=stage>=2&&!collected.has('chest');
+    parts.heads.visible=stage>=3&&!collected.has('heads');
+   }
    const shifts={canopy:stage>=1?[-1.55,.35,0]:[0,0,0],wood:stage>=2?[1.25,.45,0]:[0,0,0],chest:[0,0,0],heads:stage>=3?[0,.16,0]:[0,0,0],lid:stage>=3?[0,.72,.55]:[0,0,0]};
    if(study&&stage===3){
     // Separate the stoppers from the lid in the smaller inspection pane.
-    shifts.heads=[0,.50,0];shifts.lid=[0,.93,-.08];
+    shifts.heads=[0,chrome ? .43 : .50,0];shifts.lid=[0,.93,-.08];
    }
    for(const[k,p]of Object.entries(parts)){starts[k]=p.position.clone();targets[k]=homes[k].clone().add(new T.Vector3(...shifts[k]));if(instant)p.position.copy(targets[k]);}
+   // Start both rows inside the stone box as the lid lifts away.
+   if(chrome&&study&&stage===3&&!instant)starts.heads.y=homes.heads.y-.35;
    moving=!instant;animationStart=performance.now();ui();onChange();if(!instant)message(names[stage]);
   }
+  function alignHeads(group,display=false){
+   // The source scan shows three stoppers, with the fourth opening empty.
+   // Reuse one facing left to illustrate the missing fourth in its seat.
+   if(group.children.length!==3)return;
+   const fourth=group.children[2].clone();
+   fourth.name='canopic-head-stoppers-4';
+   group.add(fourth);
+   group.children.forEach((mesh,i)=>{
+    mesh.position.set(0,0,0);
+    mesh.rotation.y=display?(i<2?-1:1)*Math.PI/2:0;
+    mesh.updateMatrix();
+    if(!mesh.geometry.boundingBox)mesh.geometry.computeBoundingBox();
+    const b=mesh.geometry.boundingBox.clone().applyMatrix4(mesh.matrix),center=b.getCenter(new T.Vector3());
+    const x=i<2?1.05:2.26;
+    const y=6.76+(display&&i%2?1.00:0);
+    const z=display ? .34 : (i%2 ? -.24 : .95);
+    mesh.position.set(x-center.x,y-b.min.y,z-center.z);
+   });
+  }
   async function init(){
-   const [gold,stone]=await Promise.all([loader.loadAsync('assets/egypt/models/canopic-shrine-ai.glb'),loader.loadAsync('assets/egypt/models/canopic-chest-opening.glb')]);
+   // Chrome uses the same compact source for every view including the book.
+   // Neither opening nor revisiting a layer downloads another copy.
+   const load=(compact,original)=>loader.loadAsync('assets/egypt/'+(chrome?'chrome-v1/'+compact:'models/'+original)+'.glb');
+   const [gold,stone]=await Promise.all([load('canopic-shrine','canopic-shrine-ai'),load('canopic-chest','canopic-chest-opening')]);
    parts.canopy=fit(collect(gold.scene,'canopic-canopy'),[1.22,1.98,1.65]);
    parts.wood=fit(collect(gold.scene,'canopic-wooden-shrine'),[.90,1.36,.90],.11);
    parts.chest=collect(stone.scene,'calcite-chest-body');parts.heads=collect(stone.scene,'canopic-head-stoppers');parts.lid=collect(stone.scene,'calcite-chest-lid');
+   if(chrome)alignHeads(parts.heads,study);
    const box=new T.Box3().setFromObject(parts.chest),size=box.getSize(new T.Vector3()),center=box.getCenter(new T.Vector3()),scale=new T.Vector3(.80/size.x,.82/size.y,.80/size.z);
    for(const k of ['chest','heads']){parts[k].scale.copy(scale);parts[k].position.set(-center.x*scale.x,.13-box.min.y*scale.y,-center.z*scale.z);}
    // In the museum display the stoppers are raised above the box. Seat them
    // beneath its lid for the closed teaching assembly, then raise them to study.
    parts.heads.position.y-=.22;
-   fit(parts.lid,[.80,.15,.80],.96);save();ready=true;setStage(0,true);return root;
+   fit(parts.lid,[.80,.15,.80],chrome ? .938 : .96);save();ready=true;setStage(0,true);return root;
   }
   if(!study){
    next.onclick=()=>setStage(stage+1);previous.onclick=()=>setStage(stage-1);$('canopic-reset').onclick=()=>setStage(0);$('canopic-close').onclick=()=>$('put-back').click();

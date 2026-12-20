@@ -41,7 +41,7 @@
   const y=group.position.y-pixels*span*depth/height;
   group.position.y=Math.max(-limit,Math.min(limit,y));
  }
- function mount(dialog, {collect, close, zoom, reset} = {}) {
+ function mount(dialog, {collect, close, zoom, reset, labelFor} = {}) {
   dialog.classList.add('study');
   dialog.innerHTML = `
    <section class="study-view" aria-label="Object viewer">
@@ -85,7 +85,7 @@
   }
   function describe(item, showNotes = true) {
    $('inspect-room').textContent = rooms[item.room] || (collect ? 'Tomb find' : 'From your collection');
-   $('inspect-title').textContent = playLabel(item.name);
+   $('inspect-title').textContent = item.displayLabel || (labelFor ? labelFor(item) : playLabel(item.name));
    $('book-observation-wrap').hidden = !showNotes;
    const key = 'tomb-observation:' + (item.observationId || item.id);
    notes.value = '';

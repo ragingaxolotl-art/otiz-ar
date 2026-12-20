@@ -35,8 +35,8 @@
   function ui(){
    panel.hidden=!F.panelVisible(state,outside,attached||deferModels);
    const carrying=state.phase==='carrying';
-   $('outside-study').hidden=!carrying&&!state.placed;
-   if(panel.hidden||(!carrying&&!state.placed))return;
+   $('outside-study').hidden=!carrying&&(deferModels||!state.placed);
+   if(panel.hidden||$('outside-study').hidden)return;
    const p=player(),goal=state.placed&&!assembly.deferred?assembly.group.position:F.clearing,distance=Math.hypot(p.x-goal.x,p.z-goal.z);
    $('outside-title').textContent=carrying?'Take it outside to open':'Burial assembly in the study clearing';
    $('outside-message').textContent=carrying?'Carry the packed assembly up the stairs to the outdoor study clearing.':'Study all four shrines together. For the stone case and each coffin, choose Study, then Open and collect.';
@@ -86,7 +86,7 @@
   function placeOutside(){const center=F.clearing,y=F.anchor.y+C.groundHeight(0,49);
    placeLayer(exhibits.find(e=>e.def.id==='burial-shrine-207-ai'),0);
    if(!assembly.deferred){placeContents();placeStone(interior||scene);}
-   setState(F.transition(state,'place',true));exhibits.find(e=>e.def.id==='burial-shrine-207-ai').group.visible=true;for(const mesh of stone)mesh.visible=false;rebuild();teleport({x:center.x,z:center.z-6.3,feet:y},{x:center.x,y:y+1.3,z:center.z});onPlaced();message('The packed burial assembly has been moved outside to the study clearing. Interact with the outermost shrine to open all four.');return true;
+   setState(F.transition(state,'place',true));exhibits.find(e=>e.def.id==='burial-shrine-207-ai').group.visible=true;for(const mesh of stone)mesh.visible=false;rebuild();teleport({x:center.x,z:center.z-6.3,feet:y},{x:center.x,y:y+1.3,z:center.z});onPlaced();if(!deferModels)message('The packed burial assembly has been moved outside to the study clearing. Interact with the outermost shrine to open all four.');return true;
   }
   $('outside-place').onclick=place;$('outside-guide').onclick=()=>{const goal=state.placed&&!assembly.deferred?assembly.group.position:F.clearing;teleport(null,{x:goal.x,y:F.anchor.y+1,z:goal.z});message(state.phase==='carrying'?'Follow the route up the stairs, then continue to the study clearing.':'The study clearing is ahead.');};
   function textureStoneFloor(tomb,layers,room){

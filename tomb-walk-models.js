@@ -38,6 +38,9 @@
      const key=url.split('?')[0],file=files[key],preview=previews.get(key);
      if(!file&&!preview)return root.ArtifactModelLoader.load(loader,url);
      const result=await loader.loadAsync(preview?chrome+preview+'-preview.glb':base+file.name+'?v=rooms-1');
+     // The indexed painted chest retains all 46,676 source triangles and UVs.
+     // ArtifactDetail supplies its 2048px painting directly on inspection.
+     if(key===models+'painted-chest-opening.glb'&&file.before===file.after)return result;
      const target=inspections.get(key);
      const inspectURL=target?chrome+target+'.glb':url;
      meshes(result.scene).forEach((o,index)=>{o.userData.walkSource={url:inspectURL,index,preview:!!preview};});

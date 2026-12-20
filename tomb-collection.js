@@ -10,7 +10,7 @@
  const timingSpecs=[['cameraFadeOut','Fade out of first person',.35,.05,2,.05],['cameraFadeIn','Fade into third person',.4,.05,2,.05],['cardDelay','Delay before card appears',0,0,3,.05],['slamDuration','Pixel slam duration',.35,.05,2,.05],['collectDelay','Collect appears after slam',.25,0,3,.05],['cardHold','Extra time on collection card',2,0,5,.1],['animationDelay','Pause after clicking Collect',0,0,2,.05],['speed','Push animation speed',1,.25,2,.05],['releaseHold','Pause before lid tips',.12,0,2,.02],['stepBackDuration','Hands release / step back',.55,.1,2,.05],['tipDuration','Tip over the rim',.65,.15,2,.05],['dropDuration','Fall to the floor',.9,.2,3,.05],['fadeStart','Disappear starts into fall',.2,0,1,.05],['fadeDuration','Disappear fade duration',.35,.05,2,.05],['bottomFadeDuration','Bottom / box disappears',.35,.05,2,.05]];
  function readTiming(storage){let saved={};try{saved=JSON.parse(storage.getItem('adventurer-lid-timing-v1'))||{};}catch{}return Object.fromEntries(timingSpecs.map(([key,,value,min,max])=>[key,Number.isFinite(saved[key])?Math.max(min,Math.min(max,saved[key])):value]));}
  function visible(object){for(let o=object;o;o=o.parent)if(!o.visible)return false;return true;}
- function create({THREE:T,scene,camera,loader,burialLayers,notebook,studyWornFinds=false,colliders=null,burialLayersSkipped=()=>false,loadExplorer=()=>loader.loadAsync('assets/egypt/chrome-v1/adventurer.glb'),pause=()=>{},resume=()=>{},aimAt=()=>{},approach=()=>{},openEnclosure=()=>{},openLayers=null,onCoffinOpened=()=>0,contentsFor=()=>[],changed=()=>{},sound=()=>{},message=()=>{},nameForCard=name=>name,openingGate=null,groundHeight=()=>0}){
+ function create({THREE:T,scene,camera,loader,burialLayers,notebook,studyWornFinds=false,colliders=null,burialLayersSkipped=()=>false,loadExplorer=()=>loader.loadAsync('assets/egypt/chrome-v1/adventurer.glb'),pause=()=>{},resume=()=>{},aimAt=()=>{},approach=()=>{},openEnclosure=()=>{},openLayers=null,onCoffinOpened=()=>0,contentsFor=()=>[],changed=()=>{},sound=()=>{},message=()=>{},nameForCard=name=>name,labelFor=e=>nameForCard(e.name),openingGate=null,groundHeight=()=>0}){
   const $=id=>document.getElementById('collection-'+id),timing=readTiming(localStorage),collected=new Set(),snapshots=new Map();
   const host=document.createElement('section');host.id='tomb-collection';host.hidden=true;host.setAttribute('aria-label','Burial collection');
   host.innerHTML='<p id="collection-progress"></p><p id="collection-status" role="status">Loading burial collection…</p><button id="collection-action" type="button">Open outermost shrine</button><button id="collection-skip" type="button" hidden>Skip cutscene</button><div id="collection-aim-tools" hidden><button id="collection-aim-mask" type="button">Look at mask</button><button id="collection-aim-staff" type="button">Look at crook and flail</button></div><button id="collection-analyze" type="button" hidden>Analyze in book</button><details><summary>Sequence timing</summary><p>Saved timing from the test. Changes save automatically.</p><div id="collection-timings"></div></details>';
@@ -223,7 +223,7 @@
     assembly.model.getObjectByName(layer.body).visible=false;
    }
    index++;
-   message(layer.name+' added to your book.');
+   message(labelFor(layer)+' added to your book.');
   }
   function refresh(){
    if(!ready)return;
@@ -242,23 +242,23 @@
     status('Watch the shrines separate, then study them together in your book.');
    }else if(index===0&&openingGate&&!openingGate.canOpen()){$('action').textContent=openingGate.canTransport()?'Move burial assembly outside':'Take it outside to open';$('action').disabled=!openingGate.canTransport();status(openingGate.canTransport()?'Move the packed burial assembly straight to the outdoor study clearing. You will arrive beside it, ready to open the layers.':'Take it outside to open. Set the packed assembly down in the outdoor study clearing.');
    }else if(index>=4&&index<8&&notebook.studyLayer){
-    $('action').textContent='Study '+e.name;
+    $('action').textContent='Study '+labelFor(e);
     status('Turn the model and record your observations before opening it.');
    }else if(index<5){
-    $('action').textContent='Open '+e.name;
+    $('action').textContent='Open '+labelFor(e);
     status('Open this layer to add it to your book and reveal what’s inside.');
    }else if(index<8){
-    $('action').textContent=(index===5?'Record':'Open next · Record')+' '+e.name;
+    $('action').textContent=(index===5?'Record':'Open next · Record')+' '+labelFor(e);
     status('Record → Reveal item → Open lid. The coffin goes into your book when the lid opens.');
    }else{
     const remaining=contentsFor('inner-coffin-ai').filter(id=>!collected.has(id));
-    $('action').textContent=aimed?(studyWornFinds?'Study ':'Collect ')+aimed.name:both?'All layers collected':'Look at the mask or crook and flail';
+    $('action').textContent=aimed?(studyWornFinds?'Study ':'Collect ')+labelFor(aimed):both?'All layers collected':'Look at the mask or crook and flail';
     $('action').disabled=!aimed;
-    status(both?(remaining.length?'Look beside the coffin for the remaining finds.':'All burial items are in your book. Analyze them or continue exploring.'):aimed?aimed.name+(studyWornFinds?' · click or E to inspect':' · click or E to collect'):'Aim at the mask or crook and flail to examine each one.');
+    status(both?(remaining.length?'Look beside the coffin for the remaining finds.':'All burial items are in your book. Analyze them or continue exploring.'):aimed?labelFor(aimed)+(studyWornFinds?' · click or E to inspect':' · click or E to collect'):'Aim at the mask or crook and flail to examine each one.');
    }
    if(lastCollected)$('analyze').textContent='Analyze '+(lastCollectedName||'item')+' in book';
   }
-  function startCard(e){current=e;state='card';time=0;third=!!push;$('action').hidden=true;$('card').hidden=true;$('card').classList.remove('slam');$('confirm').hidden=true;$('name').textContent=nameForCard(e.name);$('confirm').textContent=e.kind==='open-lid'?'Open lid':'Collect';$('card-action').textContent=e.kind==='open-lid'?'OPEN LID':'COLLECT';$('card').setAttribute('aria-label','Collect '+nameForCard(e.name));$('art').hidden=e.id==='stone-sarcophagus';if(!$('art').hidden){const icon=cardArtwork[e.id];$('art').src=icon?'paper-inventory/icons/'+icon+'.png':'assets/egypt/notebook/'+e.id+'.png'+(e.id.startsWith('chariot-')?'?v=chariot-pixel-scale-2':'');$('art').alt=(e.artworkCredit||'PixelLab illustration')+' of '+nameForCard(e.name);$('art').onerror=()=>{$('art').hidden=true;};}pause({preserveInspection:e.kind==='artifact'&&e.autoConfirm});}
+  function startCard(e){current=e;state='card';time=0;third=!!push;$('action').hidden=true;$('card').hidden=true;$('card').classList.remove('slam');$('confirm').hidden=true;$('name').textContent=labelFor(e);$('confirm').textContent=e.kind==='open-lid'?'Open lid':'Collect';$('card-action').textContent=e.kind==='open-lid'?'OPEN LID':'COLLECT';$('card').setAttribute('aria-label','Collect '+labelFor(e));$('art').hidden=e.id==='stone-sarcophagus';if(!$('art').hidden){const icon=cardArtwork[e.id];$('art').src=icon?'paper-inventory/icons/'+icon+'.png':'assets/egypt/notebook/'+e.id+'.png'+(e.id.startsWith('chariot-')?'?v=chariot-pixel-scale-2':'');$('art').alt=(e.artworkCredit||'PixelLab illustration')+' of '+nameForCard(e.name);$('art').onerror=()=>{$('art').hidden=true;};}pause({preserveInspection:e.kind==='artifact'&&e.autoConfirm});}
   async function transport(){
    state='loading';
    $('action').disabled=true;
@@ -284,7 +284,7 @@
     api.collectArtifact(entry,model,()=>{
      item.group.visible=false;
      if(item.text)item.text.visible=false;
-     message('Added to Pixel book · '+entry.name);
+     message('Added to Pixel book · '+labelFor(entry));
     },{instant:true});
    });
    return true;
@@ -307,7 +307,7 @@
       if(index!==8||api.busy||collected.has(item.id))return;
       aimed=null;
       beginRemoval({...item,kind:'item'});
-      message('Added to Pixel book · '+item.name);
+      message('Added to Pixel book · '+labelFor(item));
      });
     }else startCard({...item,kind:'item'});
     return true;
@@ -341,7 +341,7 @@
   }
   async function startCoffin(){
    const e=entry();
-   pause();state='loading';status('Preparing '+e.name+'…');
+   pause();state='loading';status('Preparing '+labelFor(e)+'…');
    try{
     await loadActor();
     push=preparePush(e);if(!notebook.studyLayer)burialLayers.setCutaway(true);cameraHome.copy(camera.position);
