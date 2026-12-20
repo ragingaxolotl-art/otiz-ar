@@ -66,3 +66,18 @@ test('the game, playtester and performance tester all use the packaged mask tab 
  }
  assert.equal(fs.readFileSync('paper-inventory/icons/mask.png').toString('ascii',1,4),'PNG');
 });
+
+test('opening prepares only missing animated bounds before the model is shown',async()=>{
+ const events=[],loader={},file={scene:{
+  updateMatrixWorld(force){assert(force);events.push('matrices')},
+  traverse(visit){
+   visit({isSkinnedMesh:true,boundingSphere:null,computeBoundingSphere(){events.push('bounds')}});
+   visit({isSkinnedMesh:true,boundingSphere:{},computeBoundingSphere(){assert.fail('should use the cached sphere')}});
+   visit({isSkinnedMesh:false,computeBoundingSphere(){assert.fail('static parts need no extra work')}});
+  }
+ }};
+ const ctx={loader,clearingActor:{open:async l=>{assert.equal(l,loader);events.push('load');return file}}};
+ vm.runInNewContext(source.slice(source.indexOf(' async function loadOpeningModel('),source.indexOf(' let warmingClearing=')),ctx);
+ assert.equal(await ctx.loadOpeningModel(),file);
+ assert.deepEqual(events,['load','matrices','bounds']);
+});
