@@ -217,28 +217,36 @@
   const d=distance,x=lane(d,run);
   let y=0,clip='Running',phase=null,height=1.82;
   if(d>8.9&&d<13.3){
-   clip='Crawl_and_Look_Back';phase=(d-8.9)/4.4;height=.95;
+   clip='Crawl_and_Look_Back';phase=(13.3-d)/4.4;height=.95;
   }else if(d>=13.3&&d<=20.1){
    y=.8*Math.min(clamp((d-13.65)/2.55),clamp((20.1-d)/2.55));
   }else{
    for(const [center,span,rise,variant] of [[4.3,1.3,.57,1],[7.8,1.08,.77,2],[25.05,1.63,.53,1]]){
     if(Math.abs(d-center)>span)continue;
-    phase=.5+(d-center)/(2*span);
+    phase=.5-(d-center)/(2*span);
     clip='Jump_Over_Obstacle_'+variant+'_inplace';
     y=rise*4*phase*(1-phase);
     break;
    }
   }
   const slope=(lane(d+.12,run)-lane(d-.12,run))/.24;
-  return {x,y,z:-d,clip,phase,height,yaw:Math.PI-Math.atan(slope),slope};
+  return {x,y,z:-d,clip,phase,height,yaw:-Math.atan(slope),slope};
  }
  function create(T,player){
   const body=player.body,target={bounds:new T.Box3()},size=new T.Vector3(),center=new T.Vector3();
-  let origin,stops,attempt,d,age,state;
-  function position(dt){
+  let origin,stops,attempt,d,age,state,distance;
+  function position(dt,runner={x:0,z:.5}){
    const p=pose(d,attempt);
    body.position.set(origin.x+p.x,origin.y+.02+p.y,origin.z+p.z);
-   body.rotation.y=p.yaw;
+   // Steer the last few metres towards the player, including a sidestep.
+   const gap=d+runner.z;
+   const homeIn=smooth((5-gap)/4);
+   const openLane=1-Math.max(smooth((d-8.3)/1.2)*smooth((13.5-d)/1.2),
+                             smooth((d-18.4)/1.4)*smooth((24.4-d)/1.4));
+   body.position.x+=(origin.x+runner.x-body.position.x)*homeIn*openLane;
+   const dx=origin.x+runner.x-body.position.x;
+   distance=Math.hypot(dx,gap);
+   body.rotation.y=p.yaw+(Math.atan2(dx,Math.max(.1,gap))-p.yaw)*homeIn;
    player.play(p.clip,p.phase===null?1:0,false,.09);
    if(p.phase!==null)player.seek(p.phase);
    player.tick(dt);
@@ -247,10 +255,10 @@
    target.bounds.setFromCenterAndSize(center,size);
   }
   function lineUp(automatic=false){
-   state=automatic?'countdown':'waiting';age=0;d=2.25;target.broken=false;
+   state=automatic?'countdown':'waiting';age=0;d=finish;target.broken=false;
    body.visible=true;position(0);player.play('Idle',1,false,0);player.tick(0);
   }
-  function update(dt,moving){
+  function update(dt,moving,runner={x:0,z:.5}){
    age+=dt;
    if(state==='waiting'||state==='countdown'){
     if(!moving&&(state==='waiting'||age<1.5)){player.tick(dt);return;}
@@ -259,11 +267,11 @@
    if(state==='running'){
     const p=pose(d,attempt);
     const speed=[2.45,3.05,3.65][stops];
-    d+=dt*(p.height<1?1.55:speed)/Math.sqrt(1+.65*p.slope*p.slope);
-    position(dt);
-    if(d>=finish){
-     target.broken=true;state='escaped';age=0;player.play('Clap');
-     return {message:'He got away! Retry this run from the start.'};
+    d-=dt*(p.height<1?1.55:speed)/Math.sqrt(1+.65*p.slope*p.slope);
+    position(dt,runner);
+    if(distance<=1.2||d+runner.z<=.4){
+     target.broken=true;state='reached';age=0;player.play('Clap');
+     return {message:'He reached you! Try that run again.'};
     }
    }else{
     // Return to the surface if struck in mid-jump.
@@ -290,11 +298,11 @@
    },
    get ready(){return !target.broken;},
    get hint(){
-    if(state==='waiting')return 'Move or charge to start. Stop him before the finish.';
+    if(state==='waiting')return 'Move or charge to start. Stop him before he reaches you.';
     if(state==='countdown')return 'Next run in '+Math.ceil(1.5-age)+'…';
     if(state==='won')return 'Three stops · Chase complete';
     if(state!=='running')return 'Returning to the starting line…';
-    return 'Mummy · '+(finish-d).toFixed(1)+' m to finish';
+    return 'Mummy approaching · '+distance.toFixed(1)+' m away';
    }
   };
  }
@@ -362,7 +370,7 @@ root.TombOutdoorGames={create({T,scene,camera,canvas,loader,height,textures,isUn
  const canThrow=()=>!flight&&!finished()&&(!challenge||challenge.ready);
  function launchLabel(){
   if(finished()&&(speedRun||challenge))return speedRun&&!challenge&&!timedFinish?'Cross the finish line':'Round complete';
-  if(challenge&&!challenge.ready)return course?'Waiting for next run…':'Good hit!';
+  if(challenge&&!challenge.ready)return course?'Waiting for next run…':'Mummy down!';
   if(flight)return 'Watch the throw…';
   return charging?'Release left-click to throw':'Hold left-click to charge · release to throw';
  }
@@ -400,7 +408,7 @@ root.TombOutdoorGames={create({T,scene,camera,canvas,loader,height,textures,isUn
   ui.setAttribute('aria-label',title);
   $('throw-reset').textContent=speedRun?'Restart run':challenge?'Play again':'Reset pots';
   $('throw-exit').textContent=fromMummy?'Back to mummy · Esc':courseExitLabel||(course?'Course menu · Esc':'Explore outside · Esc');
-  previousFov=camera.fov;active=true;practice=course?course.reset():{x:0,z:.5};aim=0;elevation=C.angle;document.body.classList.add('throwing-practice');ui.hidden=false;sign.visible=false;reset();chooseStick();canvas.focus({preventScroll:true});feedback(challenge?(course?'Stop the mummy three times. Move or charge to start.':'Hit the mummy three times. Aim ahead and release to throw.'):speedRun?'Six pots and the finish line. Move or charge to start the clock.':course?'Double-tap W or hold Shift + W to run. Space jumps, C crouches. Hold left-click to charge and release to throw while moving.':'Move with WASD. Aim, hold left-click, then release.',5);}
+  previousFov=camera.fov;active=true;practice=course?course.reset():{x:0,z:.5};aim=0;elevation=C.angle;document.body.classList.add('throwing-practice');ui.hidden=false;sign.visible=false;reset();chooseStick();canvas.focus({preventScroll:true});feedback(challenge?(course?'Stop him before he reaches you. Move or charge to start.':'Hit the mummy three times. Aim ahead and release to throw.'):speedRun?'Six pots and the finish line. Move or charge to start the clock.':course?'Double-tap W or hold Shift + W to run. Space jumps, C crouches. Hold left-click to charge and release to throw while moving.':'Move with WASD. Aim, hold left-click, then release.',5);}
  function exit(){if(!active)return;charging=null;keys.clear();drag=null;active=false;ui.hidden=true;document.body.classList.remove('throwing-practice');if(heldStick){camera.remove(heldStick);heldStick=null;}camera.fov=previousFov;camera.updateProjectionMatrix();const hosted=fromMummy;challenge=null;fromMummy=false;reset();sign.visible=true;guide.visible=landing.visible=false;onRangeExit({x:range.position.x+practice.x,z:range.position.z+practice.z,feet:range.position.y+(course?practice.feet:.01)},{x:2.45,y:height(2.45,-21.8)+1,z:-21.8},hosted);}
  function beginCharge(){if(!active||!canThrow()||charging||document.querySelector('dialog[open]'))return;tickRace(true);charging={started:performance.now()};power=0;controls();}
  function endCharge(cancel=false){if(!charging)return;if(!cancel)power=C.chargePower((performance.now()-charging.started)/1000,chargeSpeed);charging=null;if(!cancel&&!document.hidden&&!document.querySelector('dialog[open]'))launch();else power=0;controls();}
@@ -429,7 +437,7 @@ root.TombOutdoorGames={create({T,scene,camera,canvas,loader,height,textures,isUn
  function update(dt,{outside,paused=false}){group.visible=outside||active;for(const pot of pots)pot.object.visible=(outside||active)&&!challenge&&!pot.broken;const found=isUnlocked('throwing-sticks-ai');if(found!==unlockSticks){unlockSticks=found;$('outside-pot-game').disabled=!ready||!found;$('outside-pot-game').textContent=found?activityName:course?'Find the throwing sticks for the course':'Find the throwing sticks to practise';}updateBoard();if(!active||paused||document.hidden){if(active)clearControls();return;}
   const side=Number(keys.has('KeyD'))-Number(keys.has('KeyA')),forward=Number(keys.has('KeyW'))-Number(keys.has('KeyS'));practice=course?course.step(practice,{side,forward,yaw:aim,run:keys.has('ShiftLeft')||keys.has('ShiftRight')||!!sprint?.boost,dt}):C.movePractice(practice,side,forward,aim,dt);if(practice.notice)feedback(practice.notice,4);const turn=(Number(keys.has('ArrowLeft'))-Number(keys.has('ArrowRight')))*dt*.8;aim=course?aim+turn:C.clamp(aim+turn,-1.05,1.05);elevation=C.clamp(elevation+(Number(keys.has('ArrowUp'))-Number(keys.has('ArrowDown')))*dt*.4,-45/radians,60/radians);
   const moving=!!(charging||flight||side||forward||practice.motion?.speed||!practice.grounded||practice.crouched);
-  const result=challenge?.update(dt,moving);
+  const result=challenge?.update(dt,moving,practice);
   if(result?.restart){
    clearControls();clearTransient();power=aim=elevation=0;
    practice=course.reset();
@@ -497,7 +505,7 @@ root.TombOutdoorGames={create({T,scene,camera,canvas,loader,height,textures,isUn
    current=next.play();
   }
   play('Idle');mixer.update(0);
-  return {body,play,seek:f=>{current.time=f*current.getClip().duration;},tick:dt=>mixer.update(dt),release(){
+  return {body,play,get ended(){return current?.clampWhenFinished&&current.paused;},seek:f=>{current.time=f*current.getClip().duration;},tick:dt=>mixer.update(dt),release(){
    mixer.stopAllAction();mixer.uncacheRoot(body);dispose(model);
   }};
  }
@@ -515,23 +523,25 @@ root.TombOutdoorGames={create({T,scene,camera,canvas,loader,height,textures,isUn
   }
   function update(dt){
    age+=dt;
-   if(phase==='stumble'&&age>=.87){
-    index++;place();return;
-   }
-   if(phase==='fall'&&age>=1.35){
-    phase='rise';age=0;player.play('Rise',1.85,true,.24);
-   }else if(phase==='rise'&&age>=2.55){
-    phase='won';player.play('Clap');
-   }else if(phase==='clap'&&age>=1.1){
+   // Let the mixer reach the last frame before starting the next action.
+   if(phase==='fall'&&player.ended){
+    phase=index===spots.length-1?'won':'down';age=0;
+   }else if(phase==='down'&&age>=.35){
+    phase='rise';age=0;player.play('Rise',1.55,true,.24);
+   }else if(phase==='rise'&&player.ended){
+    // Back away from the last hit without snapping across the range.
+    index++;phase='move';age=0;target.broken=false;
+    player.play(index===1?'Walking':'Running',index===2?.8:1);
+   }else if(phase==='clap'&&player.ended){
     phase='move';player.play(['Wander','Walking','Running'][index],index===2?.8:1);
    }
    if(phase==='move'){
-    walkTime+=dt;
-    const speed=[.68,.98,1.48][index],width=2.25;
-    const t=walkTime*speed;
+    const t=walkTime+dt*[.68,.98,1.48][index],width=2.25;
+    walkTime=t;
+    body.position.z=Math.max(origin.z-spots[index],body.position.z-1.8*dt);
     body.position.x=origin.x+Math.sin(t)*width;
     turn=1.32*Math.tanh(Math.cos(t)*4);
-   }else turn=0;
+   }else if(phase==='clap')turn=0;
    body.rotation.y+=(turn-body.rotation.y)*Math.min(1,dt*9);
    player.tick(dt);
    center.copy(body.position);center.y+=.91;
@@ -542,12 +552,9 @@ root.TombOutdoorGames={create({T,scene,camera,canvas,loader,height,textures,isUn
    reset(position){origin=position;index=0;misses=0;body.rotation.y=0;body.visible=true;place();},
    hit(){
     target.broken=true;age=0;
-    if(index===spots.length-1){
-     phase='fall';player.play('Fall',1.35,true,.1);
-     return 'Three hits! You caught me. Play again or head outside.';
-    }
-    phase='stumble';player.play('Stumble',1,true,.09);
-    return 'Hit! I’ll move faster now.';
+    phase='fall';turn=body.rotation.y;
+    player.play('Fall',1,true,.08);
+    return index===spots.length-1?'Three hits! You caught me.':'Hit! I’ll move faster when I get up.';
    },
    miss(){if(++misses%3===0&&phase==='move'){phase='clap';age=0;player.play('Clap',1,true);}},
    get ready(){return !target.broken;}
@@ -571,6 +578,27 @@ root.TombOutdoorGames={create({T,scene,camera,canvas,loader,height,textures,isUn
  movement.step=(state,input)=>{if(touch.jump){state=movement.jump(state);touch.jump=false;}if(touch.crouch){state=movement.crouch(state);touch.crouch=false;}return step(state,{...input,forward:input.forward+touch.forward,run:input.run||touch.run});};
  jump.onclick=()=>{touch.jump=true;canvas.focus({preventScroll:true});};crouch.onclick=()=>{touch.crouch=true;canvas.focus({preventScroll:true});};run.addEventListener('pointerdown',e=>{e.preventDefault();run.setPointerCapture(e.pointerId);touch.run=true;touch.forward=1;});function clearTouch(){touch.run=false;touch.forward=0;touch.jump=touch.crouch=false;}for(const event of['pointerup','pointercancel','lostpointercapture'])run.addEventListener(event,clearTouch);window.addEventListener('blur',clearTouch);
  const mummy=root.TombMummy?.create(options,range,course);
+ // Keep the distant runner visible behind the low passage and stairs.
+ const signs=layout.group.children.filter(child=>child.isSprite);
+ const marker=document.createElement('span'),screen=new T.Vector3();
+ marker.hidden=true;
+ marker.setAttribute('aria-hidden','true');
+ marker.style.cssText='position:absolute;transform:translate(-50%,-100%);line-height:0;pointer-events:none';
+ marker.innerHTML='<svg width="24" height="18" viewBox="0 0 24 18"><path d="M2 2H22L12 16Z" fill="#ffdb65" stroke="#302116" stroke-width="2.5" stroke-linejoin="round"/></svg>';
+ course.ui.append(marker);
+ function locateRunner(camera){
+  const race=course.challenge;
+  if(!race?.ready){marker.hidden=true;return;}
+  const box=race.targets[0].bounds;
+  box.getCenter(screen);
+  if(screen.distanceToSquared(camera.position)<49){marker.hidden=true;return;}
+  screen.y=box.max.y+.2;
+  screen.project(camera);
+  marker.hidden=Math.abs(screen.z)>1||Math.abs(screen.x)>1||Math.abs(screen.y)>1;
+  if(marker.hidden)return;
+  marker.style.left=(1+screen.x)*50+'%';
+  marker.style.top=(1-screen.y)*50+'%';
+ }
  if(mummy)document.getElementById('course-outside-pot-game').onclick=mummy.visitCourse;
  let paused=false,lastReport=0;
  return{
@@ -582,6 +610,7 @@ root.TombOutdoorGames={create({T,scene,camera,canvas,loader,height,textures,isUn
    paused=state.paused;
    range.update(dt,state);course.update(dt,state);mummy?.update(dt,state);
    layout.group.visible=state.outside||this.active;
+   for(const sign of signs)sign.visible=!course.challenge;
    status.hidden=!course.active;
    if(!course.active){clearTouch();return;}
    if(performance.now()-lastReport<100)return;
@@ -591,7 +620,11 @@ root.TombOutdoorGames={create({T,scene,camera,canvas,loader,height,textures,isUn
    status.querySelector('#course-instruction').textContent=course.challenge?course.challenge.hint:course.timedFinish?'Finished in '+course.timedFinish+' s':z<=-30.7?'Finish the remaining pots. The clock is still running.':course.potsDone?'All pots down! Cross the finish line.':'Double-tap W / Shift runs · Space jumps · C crouches · hold left-click to charge · release to throw';
    status.querySelector('#course-progress').textContent=(course.challenge?'':course.clock+' s · ')+(m.crouched?'Crouching':!m.grounded?'Airborne':m.running?'Running':'Walking')+' · '+(m.motion?.speed||0).toFixed(1)+' m/s · '+Math.max(0,-z).toFixed(1)+' m along course';run.setAttribute('aria-pressed',String(m.running));crouch.setAttribute('aria-pressed',String(m.crouched));crouch.textContent=m.crouched?'Stand · C':'Crouch · C';},
   updatePlayer(avatar,audio,dt){if(!course.active)return;const m=course.movement;avatar.update(dt,{x:m.x,z:m.z,feet:m.feet,height:m.height,grounded:m.grounded,crouched:m.crouched,started:true,paused,running:m.running,animationSpeed:m.motion?.speed,playbackRate:m.motion?.playbackRate,bodyEyeOffset:.24});audio.update({x:m.x,z:m.z,grounded:m.grounded,crouched:m.crouched,active:!paused,stepLength:m.motion?.stride});},
-  updateCamera(camera){return(course.active?course:range).updateCamera(camera);},
+  updateCamera(camera){
+   const active=(course.active?course:range).updateCamera(camera);
+   if(course.active)locateRunner(camera);
+   return active;
+  },
   target(point){
    if(this.active)return null;
    const item=mummy?.target(point)||range.target(point);

@@ -112,7 +112,7 @@
   }
   camera.position.set(0,1.25,3.9);camera.lookAt(0,.99,0);
   requestAnimationFrame(frame);
-  const [model]=await Promise.all([loader.loadAsync('mummy/tiny-mummy.glb'),games.init()]);
+  const [model]=await Promise.all([loader.loadAsync('mummy/tiny-mummy.glb?v=3'),games.init()]);
   actor=RangeActor.actor(T,model);scene.add(actor.body);
   document.querySelectorAll('.throw-exit').forEach(button=>button.textContent='Games · Esc');
   for(const button of buttons)button.disabled=false;
