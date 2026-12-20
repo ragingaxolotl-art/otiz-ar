@@ -1162,7 +1162,7 @@
   // Count both the world and the held-object pass in the opt-in test.
   if(testRun)renderer.info.reset();
   applyScale();
-  ring.visible=!outdoorGames?.playingLeft&&!burialOpening.active&&!collection.thirdPerson&&(!held||!!held.cabinet||!!held.canopic);
+  ring.visible=!outdoorGames?.playingRange&&!burialOpening.active&&!collection.thirdPerson&&(!held||!!held.cabinet||!!held.canopic);
   // Suppress the bright spot behind a held artifact. Keep the student's
   // chosen mode so returning or collecting it restores the beam.
   flashlight.visible=!outdoorGames?.playScene;
@@ -1221,11 +1221,14 @@
  }
  // Keep inactive exhibits, collection and workshop animations out of
  // the throwing loop. The game keeps handling pause, replay and exit.
- if(outdoorGames?.playingLeft){
+ if(outdoorGames?.playingRange){
   requestAnimationFrame(frame);
   const dt=Math.min((time-lastTime)/1000||0,.05);lastTime=time;
   outdoorGames.update(dt,{outside:true,paused:!!document.querySelector('dialog[open]')});
   outdoorGames.updateCamera(camera);
+  const runner=outdoorGames.movement;
+  if(runner)tombAudio.update({x:runner.x,z:runner.z,grounded:runner.grounded,crouched:runner.crouched,
+   active:!document.querySelector('dialog[open]'),stepLength:runner.motion?.stride});
   render();return;
  }
  exteriorLink?.update();const nearBurial=exteriorLink?.canOpen()?areas.active==='outside'&&exteriorLink.nearBurial(player.x,player.z):areas.active==='burial'&&exteriorLink?.nearBurial(player.x,player.z);burialLayers.update(false,false);if(time-lastReadout>300){$('position-readout').textContent='Position '+player.x.toFixed(2)+', '+player.z.toFixed(2)+' · floor '+foot.toFixed(2)+' · height '+jumpState.height.toFixed(2)+' · '+(crouched?'crouched':'standing')+' · '+mode;lastReadout=time;}requestAnimationFrame(frame);const dt=Math.min((time-lastTime)/1000||0,.05);lastTime=time;const movementStart={x:player.x,z:player.z};burialFinds?.update(dt,suspended||!!document.querySelector('dialog[open]'));chariotPhysics?.update(dt,areas.active!=='antechamber'||suspended||collection.busy||!!document.querySelector('dialog[open]'));outdoorGames?.update(dt,{outside:exteriorLink?.inView(player.x,player.z,foot)||false,paused:!!document.querySelector('dialog[open]')});chariotWorkshop?.update(dt,{outside:exteriorLink?.inView(player.x,player.z,foot)||false,paused:suspended||collection.busy||!!document.querySelector('dialog[open]')});for(const exhibit of exhibits){if(exhibit.inactive)continue;exhibit.cabinet?.update(time,dt);exhibit.canopic?.update(time,dt);}const pad=connectedPad();let p=C.input(pad,pickButton);if(pad){$('controller-status').textContent='Controller connected · '+pad.id;if(learning){const pressed=pad.buttons.findIndex(b=>b.pressed);if(pressed>=0){pickButton=pressed;localStorage.setItem('tomb-pick-button',String(pressed));$('mapping-status').textContent='Pick up is mapped to button '+pressed+'.';learning=false;lastPad={...p,pick:true};p=C.input(pad,pickButton)}}}else{if($('controller-status').textContent!=='Keyboard & mouse ready · controller optional')$('controller-status').textContent='Keyboard & mouse ready · controller optional';lastPad={}}

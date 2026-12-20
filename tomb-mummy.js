@@ -403,7 +403,7 @@
     <h2 id="mummy-title">Ready to race?</h2>
     <p>Run with Shift + W. Hold and release a throw while you move.</p>
     <button value="pots"><strong>Pot speed run</strong><span>Knock over all six pots and cross the finish line as fast as you can.</span></button>
-    <button value="mummy"><strong>Stop the mummy</strong><span>Stop me three times before I reach you. I’ll run faster each time.</span></button>
+    <button value="mummy"><strong>Stop the mummy</strong><span>Stop me three times. Watch for a crawl or a leap off the roof.</span></button>
     <button value="cancel">Maybe later</button>
    </form>`;
   document.body.append(menu);
@@ -433,7 +433,8 @@
     if(!wanted||site!==near){dispose(model);return;}
     pool=site===left?crowd(T,model):null;player=pool?pool.host:actor(T,model);
     player.body.position.copy(near.home);
-    scene.add(player.body);
+    const parent=site===right?options.courseScene:scene;
+    (parent||scene).add(player.body);
    }catch(e){
     retryAt=performance.now()+15000;
     console.warn('Mummy unavailable',e);
