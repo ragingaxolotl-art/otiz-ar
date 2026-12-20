@@ -285,11 +285,11 @@
  postScene.add(new T.Mesh(new T.PlaneGeometry(2,2),lensMat));
  const picking=window.TombPicking.create({THREE:T,bvh:window.MeshBVHLib});
  const ray=picking.configure(new T.Raycaster()),floorRay=new T.Raycaster(),v3=new T.Vector3(),down=new T.Vector3(0,-1,0),normal=new T.Vector3(),normalMatrix=new T.Matrix3();
- let inspectionDetail,selectedHeadrest;
+ let inspectionDetail,selectedContent;
  const detail={
   clear(){
-   const previous=selectedHeadrest;
-   selectedHeadrest=null;
+   const previous=selectedContent;
+   selectedContent=null;
    previous?.releaseOriginal?.();
    inspectionDetail?.clear();
    $('detail-status').textContent='';
@@ -299,13 +299,13 @@
    // These GLBs already include their inspection maps. Fetching the desktop
    // texture again would replace them with a much larger copy.
    if(walk.hasDetail(item.def.id)){
-    if(!walk.isHeadrest(item.def.id)||selectedHeadrest===item)return;
+    if(!walk.isCabinetItem(item.def.id)||selectedContent===item)return;
     this.clear();
-    selectedHeadrest=item;
-    const current=()=>selectedHeadrest===item;
-    $('detail-status').textContent='Loading headrest…';
+    selectedContent=item;
+    const current=()=>selectedContent===item;
+    $('detail-status').textContent='Loading detail…';
     return walk.inspect(item,current).then(()=>{
-     if(current())$('detail-status').textContent='Headrest ready';
+     if(current())$('detail-status').textContent='Detail ready';
     }).catch(()=>{
      if(current())$('detail-status').textContent='Showing the preview. Select again to retry.';
     });
@@ -403,13 +403,13 @@
  // while preserving depth between the copy's own surfaces in both eye views.
  function inspectLayer(item){modelLOD.inspect(item.model,true);item.home.layers=[];item.group.traverse(o=>{item.home.layers.push({object:o,mask:o.layers.mask});o.layers.set(3);});}
  function restoreLayer(item){detail.clear();item.releaseOriginal?.();modelLOD.inspect(item.model,false);for(const entry of item.home.layers||[])entry.object.layers.mask=entry.mask;inspectionLighting.release();}
- function cabinetUI(){const panel=$('headrest-contents');if(!panel)return;const activity=isHeadrestBox(held)?null:held?.cabinet;panel.hidden=!activity;if(!activity)return;const painted=held.def.id==='painted-chest';panel.setAttribute('aria-label',painted?'Painted chest contents':'Headrest cabinet contents');let record=panel.querySelector('[data-chest-record]');if(!record){record=document.createElement('details');record.dataset.chestRecord='';const summary=document.createElement('summary');summary.textContent='Recorded contents';const text=document.createElement('p');text.textContent='Carter listed decorated clothing, a gilded wooden headrest, sandals, a glove, two necklaces and small beadwork objects. This display contains three generated footwear comparisons.';const link=document.createElement('a');link.href='https://www-griffith.ames.ox.ac.uk/gri/carter/021-c021-2.html';link.target='_blank';link.rel='noopener';link.textContent='Carter’s contents card';record.append(summary,text,link);panel.append(record);}record.hidden=!painted;$('headrest-main-name').textContent=playLabel(activity.selectedName);panel.querySelector('p:not(#headrest-main-name)').textContent='Choose a floating item or select below. Collect the contents before their box.';if(panel.dataset.containerId!==held.def.id){panel.dataset.containerId=held.def.id;const buttons=panel.querySelector('div');buttons.replaceChildren();for(const item of [{id:'box',name:'Box'},...activity.items]){const b=document.createElement('button');b.dataset.headrest=item.id;b.textContent=playLabel(item.name);b.onclick=()=>chooseHeadrest(item.id);buttons.append(b);}}for(const button of panel.querySelectorAll('[data-headrest]')){const id=button.dataset.headrest;button.disabled=id!=='box'&&(!activity.items.find(i=>i.id===id)?.ready||activity.items.find(i=>i.id===id)?.collected);button.setAttribute('aria-pressed',String(activity.state.selected===id));}}
- function isHeadrestBox(item){
-  return item?.def.id==='headrest-cabinet'&&mode==='landscape';
+ function cabinetUI(){const panel=$('headrest-contents');if(!panel)return;const activity=isStudyCabinet(held)?null:held?.cabinet;panel.hidden=!activity;if(!activity)return;const painted=held.def.id==='painted-chest';panel.setAttribute('aria-label',painted?'Painted chest contents':'Headrest cabinet contents');let record=panel.querySelector('[data-chest-record]');if(!record){record=document.createElement('details');record.dataset.chestRecord='';const summary=document.createElement('summary');summary.textContent='Recorded contents';const text=document.createElement('p');text.textContent='Carter listed decorated clothing, a gilded wooden headrest, sandals, a glove, two necklaces and small beadwork objects. This display contains three generated footwear comparisons.';const link=document.createElement('a');link.href='https://www-griffith.ames.ox.ac.uk/gri/carter/021-c021-2.html';link.target='_blank';link.rel='noopener';link.textContent='Carter’s contents card';record.append(summary,text,link);panel.append(record);}record.hidden=!painted;$('headrest-main-name').textContent=playLabel(activity.selectedName);panel.querySelector('p:not(#headrest-main-name)').textContent='Choose a floating item or select below. Collect the contents before their box.';if(panel.dataset.containerId!==held.def.id){panel.dataset.containerId=held.def.id;const buttons=panel.querySelector('div');buttons.replaceChildren();for(const item of [{id:'box',name:'Box'},...activity.items]){const b=document.createElement('button');b.dataset.headrest=item.id;b.textContent=playLabel(item.name);b.onclick=()=>chooseHeadrest(item.id);buttons.append(b);}}for(const button of panel.querySelectorAll('[data-headrest]')){const id=button.dataset.headrest;button.disabled=id!=='box'&&(!activity.items.find(i=>i.id===id)?.ready||activity.items.find(i=>i.id===id)?.collected);button.setAttribute('aria-pressed',String(activity.state.selected===id));}}
+ function isStudyCabinet(item){
+  return !!item?.cabinet&&mode==='landscape';
  }
  function chooseHeadrest(id){
   if(!held?.cabinet)return;
-  if(isHeadrestBox(held)&&(!choosingHeadrest()||id==='box'))return;
+  if(isStudyCabinet(held)&&(!choosingContent()||id==='box'))return;
   detail.clear();
   if(!held.cabinet.select(id))return;
   if(mode==='landscape'&&id!=='box'){
@@ -438,19 +438,19 @@
   }
   inspectLayer(item);upgradeHeld(item);
   camera.add(group);positionHeld();
-  if(!isHeadrestBox(item))item.cabinet?.open();
+  if(!isStudyCabinet(item))item.cabinet?.open();
   item.canopic?.open();
   cabinetUI();containerCollectionUI();
   $('put-back').disabled=false;
   $('collect-held').hidden=true;
   focus=null;
-  if(isHeadrestBox(item)||(mode==='landscape'&&!item.cabinet&&!item.canopic)){openStudy();return;}
+  if(mode==='landscape'){openStudy();return;}
   canvas.focus({preventScroll:true});
   toast('Holding '+(item.canopic?.selectedName||item.cabinet?.selectedName||item.def.name)+'. Drag to turn or tilt · scroll to zoom · right-click to return.');
  }
  function positionHeld(){
   // Leave room for the open lid and floating contents of containers.
-  const single=mode==='landscape'&&(!held.cabinet||held.def.id==='headrest-cabinet')&&!held.canopic;
+  const single=mode==='landscape';
   const span=single?Math.min(.78,1.03*2*Math.tan(camera.fov*Math.PI/360)*Math.min(1,camera.aspect)*.53):.63;
   held.group.position.set(0,single?0:-.16,-1.03);
   held.group.rotation.set(...(held.def.inspectRotation||[0,0,0]));
@@ -460,7 +460,9 @@
  function pickup(point){
   if(travel)return;
   if(studyDialog.open){
-   if(point&&choosingHeadrest()){
+   if(point&&held.canopic){
+    chooseCanopic(held.canopic.hit(point,camera));
+   }else if(point&&choosingContent()){
     const id=held.cabinet.floatingHit(point,camera);
     if(id)chooseHeadrest(id);
    }
@@ -504,7 +506,7 @@
  function primaryAction(){if(held&&!held.cabinet&&!held.canopic)collectHeld();else pickup();}
  function returnToPlace(item){
   restoreLayer(item);
-  item.home.parent.add(item.group);
+  if(item.home.parent)item.home.parent.add(item.group);else item.group.removeFromParent();
   item.group.position.copy(item.home.position);
   item.group.quaternion.copy(item.home.quaternion);
   item.group.scale.copy(item.home.scale);
@@ -537,8 +539,13 @@
   canvas.focus({preventScroll:true});
  }
  function collectHeld(event){
-  if(!held||collection.busy||(headrestRun&&event?.detail>1))return;
-  if(isHeadrestBox(held)||headrestRun){advanceHeadrests();return;}
+  if(!held||collection.busy||(cabinetRun&&event?.detail>1))return;
+  const canopic=held.canopic||held.container?.canopic;
+  if(canopic&&mode==='landscape'){
+   if(!(event?.detail>1))advanceCanopic(canopic);
+   return;
+  }
+  if(isStudyCabinet(held)||cabinetRun){advanceCabinet();return;}
   if(held.cabinet||held.canopic)return;
   const item=held,instant=studyDialog.open;
   if(instant&&item.loadingDetail)return;
@@ -553,7 +560,9 @@
   }
  }
  function putBack(){
-  if(!held||headrestRun)return;
+  if(!held||cabinetRun)return;
+  if(held.canopicKey){backToCanopic();return;}
+  if(held.canopic?.stage&&mode==='landscape')return;
   const name=held.def.name;
   finishInspection(held);
   toast('Returned '+name+'.');
@@ -565,62 +574,138 @@
  const study=window.TombInspector.mount(studyDialog,{
   collect:collectHeld,close:putBack,zoom:constrainInspection,reset:resetStudy
  });
- // Keep the modal and its canvas open as the four contents change. The
- // painted chest still uses the floating menu shared with the original game.
- let headrestRun=null;
+ // Keep the same notes pane while the student chooses the contents of a box.
+ let cabinetRun=null;
  const studyAction=$('study-collect'),studyClose=$('close-inspector');
  const studyProgress=document.createElement('p');
  studyProgress.id='headrest-progress';
  studyProgress.setAttribute('role','status');
  studyProgress.hidden=true;
  studyAction.before(studyProgress);
- function choosingHeadrest(){
-  return !!headrestRun&&!headrestRun.opening&&held===headrestRun.box;
+ function choosingContent(){
+  return !!cabinetRun&&!cabinetRun.opening&&held===cabinetRun.box;
+ }
+ // Open from the outside in. Any revealed piece can be studied, but the
+ // assembly decides which piece is empty enough to enter the book.
+ function describeCanopic(){
+  const a=held.canopic;
+  const choosing=a.stage===3;
+  study.describe({...held.def,...a.layer,room:'treasury',
+   name:choosing?'Canopic equipment':a.layer.name},!choosing);
+ }
+ function canopicControls(a){
+  const part=held.canopicKey;
+  const next=a.remaining[0];
+  studyProgress.hidden=false;
+  studyClose.hidden=!part&&a.stage>0;
+  studyClose.textContent=part?'Back to pieces':'Close';
+  studyAction.hidden=false;
+  studyAction.disabled=held.loadingDetail||a.moving;
+  if(part){
+   const allowed=part===a.nextKey;
+   studyAction.hidden=!allowed;
+   studyAction.textContent=a.remaining.length===1?'Collect item & resume':'Collect item';
+   studyProgress.textContent=allowed?'Item '+(5-a.remaining.length)+' of 4 · Collect from the inside out.':'Collect the '+next.name.toLowerCase()+' first.';
+  }else if(a.moving){
+   studyAction.textContent='Opening…';
+   studyProgress.textContent='Revealing the '+a.layer.name.toLowerCase()+'…';
+  }else if(a.stage<3){
+   studyAction.textContent=['Open outer canopy','Open wooden shrine','Lift calcite lid'][a.stage];
+   studyProgress.textContent=['The canopy and four goddesses surround a wooden shrine.','The bottomless shrine lifts away from the stone chest.','The stone lid lifts off to reveal four stoppers.'][a.stage];
+  }else{
+   studyProgress.textContent='Click a piece to examine it. Collect from the inside out, starting with the '+next.name.toLowerCase()+'.';
+   studyAction.textContent='Examine next item';
+  }
+ }
+ function chooseCanopic(key){
+  const container=held,a=container.canopic;
+  if(!a||container.loadingDetail)return;
+  const target=a.studyTarget(key);
+  if(!target)return;
+  const {id,name,room,source:model}=target;
+  const group=new T.Group();
+  model.position.sub(new T.Box3().setFromObject(model).getCenter(new T.Vector3()));
+  group.add(model);
+  container.group.visible=false;
+  const {credit,url,license}=container.def;
+  holdArtifact({def:{id,name,room,credit,url,license,inspectRotation:[.23,-.35,0]},group,model,container,canopicKey:key});
+ }
+ function backToCanopic(){
+  const item=held;
+  returnToPlace(item);
+  held=item.container;
+  held.group.visible=true;
+  resetStudy();
+  openStudy();
+ }
+ function advanceCanopic(a){
+  if(held.loadingDetail||a.moving)return;
+  if(a.stage<3){
+   a.setStage(a.stage+1);
+   describeCanopic();
+   resetStudy();
+   canopicControls(a);
+   return;
+  }
+  if(!held.canopicKey){chooseCanopic(a.nextKey);return;}
+  const item=held;
+  if(item.canopicKey!==a.nextKey)return;
+  collection.collectArtifact(item.def,item.model,()=>{
+   a.collect(item.canopicKey);
+   if(!a.complete){backToCanopic();return;}
+   finishInspection(item);
+   item.container.group.visible=false;
+   toast('All four canopic entries added to your Pixel book.');
+  },{instant:true});
  }
  function studyControls(){
-  const box=isHeadrestBox(held);
-  studyClose.hidden=!!headrestRun;
-  studyProgress.hidden=!box&&!headrestRun;
-  studyAction.hidden=choosingHeadrest();
-  if(choosingHeadrest()){
+  const canopic=held.canopic||held.container?.canopic;
+  if(canopic){canopicControls(canopic);return;}
+  studyClose.textContent='Close';
+  const box=isStudyCabinet(held);
+  const sandals=(cabinetRun?.box||held).def.id==='painted-chest';
+  studyClose.hidden=!!cabinetRun;
+  studyProgress.hidden=!box&&!cabinetRun;
+  studyAction.hidden=choosingContent();
+  if(choosingContent()){
    const remaining=held.cabinet.items.flatMap((item,i)=>item.collected?[]:[i+1]);
-   studyProgress.textContent='Click a floating headrest to examine it. You can also press '+remaining.join(' / ')+'.';
+   studyProgress.textContent='Click a floating '+(sandals?'pair of sandals':'headrest')+' to examine it. You can also press '+remaining.join(' / ')+'.';
   }else if(box){
    studyAction.textContent='Open box';
-   studyProgress.textContent='Open to collect the box, then examine all four headrests.';
-  }else if(headrestRun){
-   const items=headrestRun.box.cabinet.items;
+   studyProgress.textContent=sandals?'Lift the lid to examine three pairs of sandals.':'Open to collect the box, then examine all four headrests.';
+  }else if(cabinetRun){
+   const items=cabinetRun.box.cabinet.items;
    const number=items.filter(item=>item.collected).length+1;
-   studyProgress.textContent='Box collected · Headrest '+number+' of '+items.length;
+   studyProgress.textContent='Box collected · '+(sandals?'Pair of sandals ':'Headrest ')+number+' of '+items.length;
    studyAction.textContent=number===items.length?'Collect item & resume':'Collect item';
   }else{
    studyAction.textContent='Collect item';
    studyProgress.textContent='';
   }
  }
- function startHeadrests(box){
+ function startCabinet(box){
   const start=performance.now();
   // The cabinet normally animates in the room. Its clock stops in a dialog.
   box.cabinet.update(start,0);
   if(!box.cabinet.open())return;
-  headrestRun={box,start,opening:true,elapsed:0};
+  cabinetRun={box,start,opening:true,elapsed:0};
   studyClose.hidden=true;
   studyAction.disabled=true;
   studyAction.textContent='Opening…';
-  studyProgress.textContent='Preparing the four headrests…';
+  studyProgress.textContent=box.def.id==='painted-chest'?'Lifting the lid and preparing the sandals…':'Preparing the four headrests…';
   resetStudy();
  }
- function retryHeadrests(){
-  headrestRun=null;
+ function retryCabinet(){
+  cabinetRun=null;
   held.cabinet.close();
   resetStudy();
   studyClose.hidden=false;
   studyAction.disabled=false;
   studyAction.textContent='Retry opening';
-  studyProgress.textContent='Some headrests could not load. Try again or close the box.';
+  studyProgress.textContent='Some items could not load. Try again or close the box.';
  }
- function updateHeadrests(time,dt){
-  const run=headrestRun,{box,start}=run;
+ function updateCabinet(time,dt){
+  const run=cabinetRun,{box,start}=run;
   // Advance the original lid and staggered reveal inside the notes viewer.
   // Wait at the open lid on slow connections so no headrest skips its rise.
   const loading=!box.cabinet.items.every(item=>item.ready);
@@ -629,17 +714,17 @@
   box.cabinet.update(start+run.elapsed,dt);
   box.clipQuaternion=null;
   if(loading){
-   if(time-start>30000)retryHeadrests();
+   if(time-start>30000)retryCabinet();
    return;
   }
   if(!box.cabinet.revealed)return;
   run.opening=false;
   collection.collectArtifact(box.def,box.cabinet.sourceBox(),studyControls,{instant:true});
  }
- function advanceHeadrests(){
-  if(held.loadingDetail||studyAction.disabled||headrestRun?.opening)return;
-  if(!headrestRun){startHeadrests(held);return;}
-  const {box}=headrestRun,item=held;
+ function advanceCabinet(){
+  if(held.loadingDetail||studyAction.disabled||cabinetRun?.opening)return;
+  if(!cabinetRun){startCabinet(held);return;}
+  const {box}=cabinetRun,item=held;
   if(item.container!==box)return;
   collection.collectArtifact(item.def,item.model,()=>{
    const next=box.cabinet.items.find(i=>!i.collected&&i.id!==item.def.id);
@@ -654,15 +739,16 @@
     finishInspection(item);
     box.cabinet.collect(item.def.id);
     box.group.visible=false;
-    headrestRun=null;
-    toast('Box and four headrests added to your Pixel book.');
+    cabinetRun=null;
+    toast(box.def.id==='painted-chest'?'Chest and three pairs of sandals added to your Pixel book.':'Box and four headrests added to your Pixel book.');
    }
   },{instant:true});
  }
  function openStudy(){
   clearInput();releaseMouse();
   if(!studyDialog.open)renderer.getClearColor(walkColor);
-  study.describe({...held.def,room:held.def.placement?.room||held.def.room||held.room});
+  if(held.canopic)describeCanopic();
+  else study.describe({...held.def,room:held.def.placement?.room||held.def.room||held.room});
   studyControls();
   study.loading(held.loadingDetail);
   if(!studyDialog.open)study.stage.append(canvas);
@@ -682,15 +768,20 @@
  function fitStudy(){
   const {group,model,def}=held;
   group.scale.setScalar(.78*Math.min(1,camera.aspect)/def.size);
-  if(headrestRun&&held===headrestRun.box){
+  if(held.canopic?.stage){
+   // Frame the full spread throughout the lift and between selections.
+   group.scale.setScalar(Math.min(.31,camera.aspect*.177));
+   group.position.y=-.045;
+  }else if(cabinetRun&&held===cabinetRun.box){
    // Base the framing on the closed cabinet once. Re-fitting to the
    // floating objects as each one disappears would move the click targets.
-   if(!headrestRun.fit){
+   const painted=def.id==='painted-chest';
+   if(!cabinetRun.fit){
     const required=window.TombInspector.fitDistance(T,group,model,camera);
-    headrestRun.fit=.64*Math.min(1,1.03/required);
+    cabinetRun.fit=(painted?.57:.64)*Math.min(1,1.03/required);
    }
-   group.position.y=-.09;
-   group.scale.multiplyScalar(headrestRun.fit);
+   group.position.y=painted?-.19:-.09;
+   group.scale.multiplyScalar(cabinetRun.fit);
   }else{
    const required=window.TombInspector.fitDistance(T,group,model,camera);
    if(required>1.03)group.scale.multiplyScalar(1.03/required);
@@ -716,7 +807,7 @@
  studyDialog.addEventListener('keydown',event=>{
   if(event.target.tagName==='TEXTAREA'||event.ctrlKey||event.altKey||event.metaKey||event.repeat)return;
   const key=event.key.toLowerCase();
-  if(choosingHeadrest()&&/^[1-4]$/.test(key)){
+  if(choosingContent()&&/^[1-4]$/.test(key)){
    const item=held.cabinet.items[Number(key)-1];
    if(item&&!item.collected)chooseHeadrest(item.id);
   }else if(key==='e')collectHeld();
@@ -826,11 +917,11 @@
    const size=new T.Box3().setFromObject(e.model).getSize(new T.Vector3());
    e.model.scale.set(...e.def.displayDimensions.map((n,i)=>n/size.getComponent(i)));
   }
-  else if(e.def.id==='canopic'){e.canopic=window.CanopicAssembly.create({THREE:T,loader:walk,message:toast,onChange:()=>{if(held?.canopic)held.clipQuaternion=null;containerCollectionUI();}});await e.canopic.init();e.model=normalize(e.canopic.root,e.def.size);}
-  else if(e.def.id==='painted-chest'){e.cabinet=window.HeadrestCabinet.create({THREE:T,loader:walk,baseUrl:'',contents:window.PaintedChestContents.items,boxFile:'assets/egypt/models/painted-chest-opening.glb',boxId:'painted-chest',boxName:'Carter 21 · Painted chest',lidNode:'removable-lid',lidMotion:'lift',onChange:()=>{cabinetUI();containerCollectionUI();},onStatus:message=>{if(held===e)toast(message);}});await e.cabinet.init();window.TombDisplay.fitPaintedLining(e.cabinet.root);e.model=normalize(e.cabinet.root,e.def.size);}
+  else if(e.def.id==='canopic'){e.canopic=window.CanopicAssembly.create({THREE:T,loader:walk,study:mode==='landscape',message:text=>{if(!studyDialog.open)toast(text);},onChange:()=>{if(held?.canopic)held.clipQuaternion=null;containerCollectionUI();}});await e.canopic.init();e.model=normalize(e.canopic.root,e.def.size);}
+  else if(e.def.id==='painted-chest'){e.cabinet=window.HeadrestCabinet.create({THREE:T,loader:walk,baseUrl:'',contents:window.PaintedChestContents.items,boxFile:'assets/egypt/models/painted-chest-opening.glb',boxId:'painted-chest',boxName:'Carter 21 · Painted chest',lidNode:'removable-lid',lidMotion:'lift',onChange:()=>{cabinetUI();containerCollectionUI();},onStatus:message=>{if(held===e&&cabinetRun?.opening&&message.includes('could not load'))retryCabinet();}});await e.cabinet.init();window.TombDisplay.fitPaintedLining(e.cabinet.root);e.model=normalize(e.cabinet.root,e.def.size);}
   else if(e.def.id==='headrest-cabinet'){e.cabinet=window.HeadrestCabinet.create({THREE:T,loader:walk,onStatus:message=>{
    if(held!==e)return;
-   if(headrestRun?.opening&&message.includes('could not load'))retryHeadrests();
+   if(cabinetRun?.opening&&message.includes('could not load'))retryCabinet();
    else toast(message);
   }});await e.cabinet.init();e.model=normalize(e.cabinet.root,e.def.size);}
   else{
@@ -1106,8 +1197,12 @@
   requestAnimationFrame(frame);
   const dt=Math.min((time-lastTime)/1000,.05);
   lastTime=time;
-  if(headrestRun?.opening)updateHeadrests(time,dt);
-  else if(isHeadrestBox(held))held.cabinet.update(time,dt);
+  if(held.canopic?.moving){
+   held.canopic.update(time);
+   held.clipQuaternion=null;
+   if(!held.canopic.moving)studyControls();
+  }else if(cabinetRun?.opening)updateCabinet(time,dt);
+  else if(isStudyCabinet(held))held.cabinet.update(time,dt);
   const p=C.input(connectedPad(),pickButton);
   held.group.rotation.y+=((p.turn||0)+(p.spinRight?1:0)-(p.spinLeft?1:0))*dt*1.5;
   held.group.rotation.x+=p.look*dt;

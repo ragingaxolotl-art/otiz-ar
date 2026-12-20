@@ -322,10 +322,10 @@
   }
   async inspect(id,area){
    const g=this.game,item=await this.pick(id,area);
-   const box=id==='headrest-cabinet';
+   const box=!!item.cabinet;
    if(box){
     const action=this.doc.getElementById('study-collect');
-    this.check('closed headrest box',!item.cabinet.state.open&&action.textContent==='Open box');
+    this.check(area+' closed',!item.cabinet.state.open&&action.textContent==='Open box');
     action.click();
     const contents=item.cabinet.items;
     for(const part of contents){
@@ -335,19 +335,12 @@
      this.check(part.id+' selected',item.cabinet.state.selected===part.id&&g.collection.collected.includes(id));
      if(part!==contents.at(-1))action.click();
     }
-   }else if(item.cabinet){
-    const key='sandals-decorated-user';
-    const start=this.clock();
-    await this.frames(time=>time-start>=1350&&item.cabinet.items.some(e=>e.id===key&&e.ready),30000);
-    g.chooseHeadrest(key);
-    await this.frames(()=>!g.held.loadingDetail);
-    this.check(key+' selected',item.cabinet.state.selected===key);
    }
    this.stage(area,'Rotating, tilting and zooming…');
-   const target=item.cabinet?.inspectTarget()?.group||item.group;
+   const target=g.held.group;
    const initial=target.quaternion.clone(),depth=target.position.z,scale=target.scale.x;
    const [,,,yaw,tilt]=g.position();
-   let last=0,turn=0,zoomed=false,zoom=0,stage=0;
+   let last=0,turn=0,zoomed=false,zoom=0;
    await this.sample(area,'activity',elapsed=>{
     const t=Math.min(1,elapsed/duration);
     const tiltAt=u=>.48*Math.sin(2*Math.PI*u);
@@ -357,19 +350,27 @@
     if(t>.12+.25*zoom&&zoom<3)g.zoom([-250,420,-170][zoom++]);
     turn=Math.max(turn,initial.angleTo(target.quaternion));
     zoomed||=Math.abs(target.position.z-depth)>.005||Math.abs(target.scale.x-scale)>.005;
-    if(item.canopic&&stage<3&&t>.27*stage){
-     const next=this.doc.getElementById('canopic-next');
-     if(!next.disabled){next.click();stage++;}
-    }
     g.steer(yaw,tilt,0,.15*Math.sin(t*Math.PI*2));
-    return t===1&&(!item.canopic||item.canopic.stage===3||elapsed>duration+4000);
+    return t===1;
    });
    this.check(area+' turn/zoom',turn>2.6&&zoomed);
-   if(item.canopic)this.check('canopic layers',item.canopic.stage===3);
    const parent=item.home.parent;
-   if(box){
+   if(item.canopic){
+    const action=this.doc.getElementById('study-collect');
+    for(let i=1;i<=3;i++){
+     action.click();
+     await this.frames(()=>item.canopic.stage===i&&!item.canopic.moving);
+    }
+    for(const part of item.canopic.remaining){
+     action.click();
+     await this.frames(()=>g.held?.canopicKey===part.key&&!g.held.loadingDetail);
+     action.click();
+     this.check(part.id+' collected',g.collection.collected.includes(part.id));
+    }
+    this.check('canopic layers',item.canopic.complete);
+   }else if(box){
     this.doc.getElementById('study-collect').click();
-    this.check('headrests collected',item.cabinet.empty&&item.cabinet.items.every(e=>g.collection.collected.includes(e.id)));
+    this.check(area+' collected',item.cabinet.empty&&item.cabinet.items.every(e=>g.collection.collected.includes(e.id)));
    }else g.putBack();
    if(g.held||item.group.parent!==parent)throw Error('Could not return '+area);
   }

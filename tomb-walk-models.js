@@ -17,6 +17,10 @@
    previews.set(models+file,id);
    inspections.set(models+file,id);
   }
+  for(const {id,file} of root.PaintedChestContents?.items||[]){
+   previews.set(file,id);
+   inspections.set(file,id);
+  }
   const embedded=new Set(inspections.values());
   const selectable=new Set(previews.values());
   const cache=new Map();
@@ -56,7 +60,7 @@
   }
   async function inspect(item,current){
    // The floating previews stay small, including on subsequent pickups.
-   // Only the separate copy of the selected headrest gets upgraded.
+   // Only the separate copy of the selected cabinet item gets upgraded.
    const selected=selectable.has(item.def?.id);
    const display=meshes(item.model||item.group).filter(o=>{
     const source=o.userData.walkSource;
@@ -86,6 +90,6 @@
     };
    }finally{if(!item.releaseOriginal||!current())dispose(sources.values());}
   }
-  return {loadAsync,inspect,hasDetail:id=>embedded.has(id),isHeadrest:id=>selectable.has(id),parse:(...args)=>loader.parse(...args)};
+  return {loadAsync,inspect,hasDetail:id=>embedded.has(id),isCabinetItem:id=>selectable.has(id),isHeadrest:id=>id.startsWith('headrest-')&&selectable.has(id),parse:(...args)=>loader.parse(...args)};
  }};
 })(window);
