@@ -5,6 +5,8 @@
  // Only the same-origin test page supplies a driver. Normal sessions do
  // not expose controls, load test code or change graphics preferences.
  const testRun=window.frameElement?.tombTest&&new URLSearchParams(location.search).get('benchmark')==='1'?window.frameElement.tombTest:null;
+ // The interactive tester only observes completed renders. It never drives play.
+ const playtest=window.frameElement?.tombPlaytest&&new URLSearchParams(location.search).get('playtest')==='1'?window.frameElement.tombPlaytest:null;
  const firstSettings={cameraHeight:1.36,cameraZ:-.32};try{const saved=JSON.parse(localStorage.getItem('adventurer-preview-settings-v1'));for(const k of Object.keys(firstSettings))if(Number.isFinite(saved?.[k]))firstSettings[k]=saved[k];}catch{}
  const defs=[
   {id:'scarab-bracelet',name:'Scarab bracelet · comparison',src:'assets/egypt/models/scarab-bracelet.glb',room:'treasury',pos:[-6.5,-8.5],size:.22,floor:0,stand:false,credit:'Marius Ciulei',url:'https://skfb.ly/pxoON',license:'CC BY 4.0',licenseUrl:'https://creativecommons.org/licenses/by/4.0/',note:'Treasury · licensed scarab-bracelet comparison model. Its particular ancient owner, excavation findspot and identification as a Tutankhamun object are unverified. This floor display is an approximate teaching position. Collect it to examine the bracelet in your pixel book.'},
@@ -798,7 +800,7 @@
   fitStudy();
  }
  function drawStudy(){
-  if(testRun)renderer.info.reset();
+  if(testRun||playtest)renderer.info.reset();
   constrainInspection();
   renderer.setClearColor(0x15353e);
   renderer.clear();
@@ -1172,7 +1174,7 @@
  function render(){
   if(studyDialog.open){drawStudy();return;}
   // Count both the world and the held-object pass in the opt-in test.
-  if(testRun)renderer.info.reset();
+  if(testRun||playtest)renderer.info.reset();
   applyScale();
   ring.visible=!outdoorGames?.playingRange&&!burialOpening.active&&!collection.thirdPerson&&(!held||!!held.cabinet||!!held.canopic);
   // Suppress the bright spot behind a held artifact. Keep the student's
@@ -1356,7 +1358,15 @@
  $('canopic-collect').onclick=()=>{const e=held,a=e?.canopic,target=a?.collectTarget();if(!target)return;collection.collectArtifact({id:target.id,name:target.name,room:'treasury'},target.source,()=>{a.collect(target.key);if(a.complete)e.group.visible=false;});};
  containerCollectionUI();
  document.querySelectorAll('[data-headrest]').forEach(b=>b.onclick=()=>chooseHeadrest(b.dataset.headrest));
- const deviceCheck=testRun||window.TombDeviceCheck.create({canvas,settings:()=>graphics.settings});const graphicsRecovery=window.TombGraphicsRecovery.create({canvas,pause:()=>{const previous=suspended;suspended=true;clearInput();releaseMouse();return previous;},restore:previous=>{scene.environment=null;recoveryScale=true;setGraphics('low');suspended=previous;lastTime=performance.now();},show:(visible,message)=>{$('graphics-recovery').hidden=!visible;$('graphics-recovery-message').textContent=message;}});$('graphics-reload').onclick=()=>location.reload();resize();requestAnimationFrame(frame);load();
+ if(playtest)renderer.info.autoReset=false;
+ const deviceCheck=testRun||(playtest?{
+  frame(time){
+   if(!started||travel)return;
+   const area=outdoorGames?.active?'Outdoor games':Rooms.labels[areas.active]||'Tomb';
+   playtest.frame(time,studyDialog.open?area+' / study':area,canvas,renderer.info,graphics.settings);
+  }
+ }:window.TombDeviceCheck.create({canvas,settings:()=>graphics.settings}));
+ const graphicsRecovery=window.TombGraphicsRecovery.create({canvas,pause:()=>{const previous=suspended;suspended=true;clearInput();releaseMouse();return previous;},restore:previous=>{scene.environment=null;recoveryScale=true;setGraphics('low');suspended=previous;lastTime=performance.now();},show:(visible,message)=>{$('graphics-recovery').hidden=!visible;$('graphics-recovery-message').textContent=message;}});$('graphics-reload').onclick=()=>location.reload();resize();requestAnimationFrame(frame);load();
 })();
 
 

@@ -1,4 +1,5 @@
 // Everything is generated locally. Each PDF page pairs one screenshot with its note.
+import { reading, graphicsLine, overview } from './tomb-metrics.mjs?v=1';
 const recipient = 'guardh@danbury.k12.ct.us';
 const maxPart = 10 * 1024 * 1024;
 
@@ -35,7 +36,7 @@ async function makePage(shot, index, total, date) {
   const scale = Math.min(1440/image.width, 950/image.height);
   const h = Math.round(image.height * scale), w = Math.round(image.width * scale);
   canvas.width = 1520;
-  canvas.height = 230 + h + lines.length * 34;
+  canvas.height = 310 + h + lines.length * 34;
   ctx.fillStyle = '#fffaf0';
   ctx.fillRect(0,0,canvas.width,canvas.height);
   ctx.fillStyle = '#0c3039';
@@ -53,11 +54,66 @@ async function makePage(shot, index, total, date) {
   ctx.drawImage(image,(canvas.width - w)/2,140,w,h);
   image.close();
   ctx.fillStyle = '#1e4a52';
+  ctx.font = 'bold 24px sans-serif';
+  ctx.fillText(reading(shot.metrics),40,h+182,1430);
+  ctx.font = '23px sans-serif';
+  ctx.fillText(graphicsLine(shot.metrics),40,h+217,1430);
   ctx.font = 'bold 19px sans-serif';
-  ctx.fillText('PLAYTEST NOTES',40,h+183);
+  ctx.fillText('PLAYTEST NOTES',40,h+263);
   ctx.fillStyle = '#172327';
   ctx.font = font;
-  lines.forEach((line,i) => ctx.fillText(line,40,h+222+i*34));
+  lines.forEach((line,i) => ctx.fillText(line,40,h+302+i*34));
+  return encodePage(canvas);
+}
+
+async function performancePage(summary, date, duration) {
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d');
+  const rows = summary.areas;
+  canvas.width = 1520;
+  canvas.height = 675 + rows.length * 55;
+  ctx.fillStyle = '#fffaf0';
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.fillStyle = '#0c3039';
+  ctx.fillRect(0,0,canvas.width,135);
+  ctx.fillStyle = '#ffd18a';
+  ctx.font = 'bold 21px sans-serif';
+  ctx.fillText('TUTANKHAMUN’S TOMB   /   CHROMEBOOK PLAYTEST',40,42);
+  ctx.fillStyle = 'white';
+  ctx.font = '42px Georgia, serif';
+  ctx.fillText('Game performance',40,100);
+  ctx.font = '24px sans-serif';
+  ctx.fillText(date+'   /   '+duration+' elapsed',980,98,490);
+  ctx.fillStyle = '#123c45';
+  ctx.font = 'bold 31px sans-serif';
+  overview(summary).forEach((line,i) => {
+    ctx.fillText(line,40,196+i*45,1435);
+    ctx.font = '26px sans-serif';
+  });
+  const cells = [52,440,585,720,895,1070,1220,1355];
+  function tableRow(y,values,heading) {
+    ctx.fillStyle = heading ? '#164850' : '#e6efe9';
+    ctx.fillRect(40,y,1440,51);
+    ctx.fillStyle = heading ? 'white' : '#123c45';
+    ctx.font = (heading?'bold ':'')+'23px sans-serif';
+    values.forEach((value,i) => ctx.fillText(value,cells[i],y+34,(cells[i+1]||1480)-cells[i]-12));
+  }
+  tableRow(380,['Area or activity','Seconds','Avg FPS','Over 50 ms','Over 100 ms','P95 ms','Max ms','Draws'],true);
+  let y = 435;
+  for (const r of rows) {
+    tableRow(y,[r.name,r.seconds,r.fps,r.slow,r.stalls,r.p95,r.worst,r.draws]);
+    y+=55;
+  }
+  ctx.fillStyle = '#123c45';
+  ctx.font = '24px sans-serif';
+  ctx.fillText('Peak workload   /   '+summary.triangles.toLocaleString()+' triangles · '+summary.draws+' draw calls · '+summary.textures+' textures · '+summary.geometries+' geometries',40,y+49,1435);
+  ctx.fillText('FPS counts completed 3D renders. Screenshot notes, hidden tabs, book pages and room loads are excluded.',40,y+94,1435);
+  ctx.fillText('P95 is the frame gap that 95% of measured gaps stayed at or below. Draws shows peak draw calls per frame.',40,y+135,1435);
+  ctx.fillText('Each screenshot shows up to five seconds of recent play. Sharing a tab can affect performance.',40,y+176,1435);
+  return encodePage(canvas);
+}
+
+async function encodePage(canvas) {
   const jpeg = await new Promise(resolve => canvas.toBlob(resolve,'image/jpeg',.9));
   if (!jpeg) throw Error('Could not render the report');
   return {jpeg,width:canvas.width,height:canvas.height};
@@ -119,8 +175,9 @@ async function draft(subject, body, pdf, name) {
   ].join('\r\n')],{type:'message/rfc822'});
 }
 
-export async function makeReports(shots, started, duration) {
+export async function makeReports(shots, started, duration, metrics) {
   const date = new Date(started), stamp = date.toISOString().slice(0,19).replace(/:/g,'-');
+  const cover = metrics ? await performancePage(metrics,date.toLocaleString(),duration) : null;
   const parts = [[]];
   let bytes = 0;
   for (const [i,shot] of shots.entries()) {
@@ -139,11 +196,12 @@ export async function makeReports(shots, started, duration) {
     const name = 'tomb-playtest-' + stamp + (part ? '-' + (i+1) : '');
     const subject = ('Chromebook tomb playtest - ' + stamp.slice(0,10) + ' ' + part).trim();
     const summary = ['Tutankhamun’s tomb · Chromebook playtest',date.toLocaleString() + ' · ' + duration + ' elapsed',
-      'Screenshots ' + (first+1) + '–' + (first+pages.length) + ' of ' + shots.length,
-      'See ' + name + '.pdf for the screenshots and notes.'].join('\r\n');
+      ...overview(metrics),
+      !shots.length ? 'No screenshots saved' : 'Screenshots ' + (first+1) + '–' + (first+pages.length) + ' of ' + shots.length,
+      'See ' + name + '.pdf for the playtest report.'].join('\r\n');
     const notes = shots.slice(first, first + pages.length).map((s,j) =>
-      (first+j+1) + '. ' + s.time + ' · ' + s.place + '\r\n' + (s.note || 'No note added.')).join('\r\n\r\n');
-    const pdf = makePdf(pages);
+      (first+j+1) + '. ' + s.time + ' · ' + s.place + '\r\n' + reading(s.metrics) + '\r\n' + (s.note || 'No note added.')).join('\r\n\r\n');
+    const pdf = makePdf(cover ? [cover,...pages] : pages);
     const eml = await draft(subject, summary + '\r\n\r\n' + notes,pdf,name);
     // Do not include private notes or images in the compose URL.
     const params = new URLSearchParams({view:'cm',fs:'1',to:recipient,su:subject,body:summary});

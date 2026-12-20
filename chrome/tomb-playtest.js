@@ -1,4 +1,5 @@
-import { makeReports } from './tomb-report.js';
+import { makeReports } from './tomb-report.js?v=fps1';
+import { Meter, reading, overview } from './tomb-metrics.mjs?v=1';
 
 const $ = id => document.getElementById(id);
 const game = $('game'), feed = $('feed'), rate = $('rate'), editor = $('editor');
@@ -9,6 +10,36 @@ const label = shot => shot.time + ' · ' + shot.place;
 const handle = crypto.randomUUID();
 let track, started, ended, next, timer, pending, state = 'intro', reason = '', ready = false;
 let generation = 0;
+const meter = new Meter();
+let paused = true, summary, observer, loadStart;
+game.tombPlaytest = {
+  frame(time, area, canvas, info, graphics) {
+    if (state === 'playing' && !document.hidden && !paused) meter.frame(time,area,canvas,info,graphics);
+  }
+};
+function observeGame(doc) {
+  observer?.disconnect();
+  meter.pause();
+  const loading = doc.getElementById('loading'), transition = doc.getElementById('room-transition');
+  const welcome = doc.getElementById('welcome');
+  const modals = ['field-notebook','senet-game-dialog','help'].map(id => doc.getElementById(id));
+  const recovery = doc.getElementById('graphics-recovery');
+  function update() {
+    const now = Date.now();
+    if (loading.hidden && !welcome.hidden && meter.startup===null) meter.startup = Math.round((now-started)/100)/10;
+    if (transition.open && !loadStart) loadStart = now;
+    if (!transition.open && loadStart) {
+      meter.loads.push({name:doc.getElementById('room-destination').textContent.trim(),seconds:Math.round((now-loadStart)/100)/10});
+      loadStart = null;
+    }
+    paused = !loading.hidden || !welcome.hidden || !recovery.hidden || transition.open || modals.some(d => d.open);
+    if (paused) meter.pause();
+  }
+  observer = new MutationObserver(update);
+  for (const el of [loading,transition,welcome,recovery,...modals]) observer.observe(el,{attributeFilter:['open','hidden']});
+  doc.addEventListener('webglcontextlost',()=>{meter.losses++; meter.pause();},true);
+  update();
+}
 
 function stopSharing() {
   track?.stop();
@@ -39,6 +70,8 @@ function tick() {
   if (!selfTab()) return finish('Tab sharing stopped.');
   const seconds = Math.max(0, Math.ceil((next - Date.now()) / 1000));
   $('timer').textContent = clock(Date.now() - started) + (Number(rate.value) ? ' · Next in ' + seconds + 's' : '');
+  const recent = meter.snapshot();
+  $('fps').textContent = recent ? recent.fps+' FPS' : paused ? 'FPS —' : 'Measuring…';
   if (!seconds && Number(rate.value) && !document.hidden && ready) capture();
 }
 function resume() {
@@ -74,9 +107,10 @@ function capture() {
   canvas.height = Math.round(height * scale);
   if (height <= 0 || !canvas.width || !canvas.height) return;
   canvas.getContext('2d').drawImage(feed, 0, top, feed.videoWidth, height, 0, 0, canvas.width, canvas.height);
-  const shot = {time: clock(Date.now() - started), place: context(), note: ''};
+  const shot = {time: clock(Date.now() - started), place: context(), note: '', metrics: meter.snapshot()};
   $('finish').disabled = true;
   track.enabled = false;
+  meter.pause();
   state = 'capturing';
   ready = false;
   game.contentDocument?.exitPointerLock?.();
@@ -92,6 +126,7 @@ function capture() {
     pending = {...shot, blob, url: URL.createObjectURL(blob)};
     $('stamp').textContent = 'Screenshot ' + (shots.length + 1) + '  /  ' + shot.time;
     $('caption').textContent = shot.place;
+    $('shot-reading').textContent = reading(shot.metrics);
     $('preview').src = pending.url;
     $('note').value = '';
     state = 'editing';
@@ -123,6 +158,9 @@ function finish(message = '') {
   }
   state = 'review';
   ended = Date.now();
+  observer?.disconnect();
+  summary = meter.report();
+  $('performance').textContent = overview(summary).join('\n');
   $('play').hidden = true;
   game.src = 'about:blank';
   $('review').hidden = false;
@@ -132,12 +170,12 @@ function finish(message = '') {
 function invalidate() {
   $('downloads').replaceChildren();
   exports.splice(0).forEach(url => URL.revokeObjectURL(url));
-  $('generate').hidden = !shots.length;
+  $('generate').hidden = false;
 }
 function renderReview() {
   invalidate();
   $('stats').textContent = clock(ended - started) + ' elapsed · ' + shots.length +
-    (shots.length === 1 ? ' screenshot' : ' screenshots') + (shots.length ? '' : ' · Take a screenshot to create a report.');
+    (shots.length === 1 ? ' screenshot' : ' screenshots') + (shots.length ? '' : ' · Performance report only.');
   $('list').replaceChildren();
   for (const [i,shot] of shots.entries()) {
     const row = document.createElement('article'), image = new Image(), details = document.createElement('div');
@@ -150,7 +188,9 @@ function renderReview() {
     input.value = shot.note;
     input.placeholder = 'Add a note';
     input.oninput = () => {shot.note = input.value; invalidate();};
-    title.append(input);
+    const metrics = document.createElement('small');
+    metrics.textContent = reading(shot.metrics);
+    title.append(metrics,input);
     const remove = document.createElement('button');
     remove.textContent = 'Remove screenshot';
     remove.onclick = () => {
@@ -179,7 +219,7 @@ $('generate').onclick = async () => {
   $('generate').disabled = true;
   $('generate').textContent = 'Preparing report…';
   try {
-    const reports = await makeReports(shots, started, clock(ended - started));
+    const reports = await makeReports(shots, started, clock(ended - started), summary);
     const info = document.createElement('p');
     info.textContent = 'For Gmail, download the PDF, open Gmail and attach the PDF before sending. Or download the email draft (.eml) with the PDF already attached for a compatible mail app.' +
       (reports.length > 1 ? ' Send each numbered part separately.' : '');
@@ -247,11 +287,12 @@ game.onload = () => {
       game.contentWindow.location.pathname !== new URL('tomb.html', location.href).pathname) {
     return finish('Left the game. Tab sharing stopped.');
   }
+  observeGame(game.contentDocument);
   hookFrame(game);
 };
 window.addEventListener('keydown', key, true);
 window.addEventListener('resize', refresh);
-document.addEventListener('visibilitychange', () => {resetTimer(); refresh();});
+document.addEventListener('visibilitychange', () => {meter.pause(); resetTimer(); refresh();});
 window.addEventListener('pagehide', stopSharing);
 window.addEventListener('beforeunload', e => {
   if (shots.length || pending) { e.preventDefault(); e.returnValue = true; }
@@ -288,7 +329,7 @@ $('start').onclick = async () => {
     $('interval').append(rate);
     rate.setAttribute('aria-label','Screenshot interval');
     rate.onchange = () => {resetTimer(); game.focus();};
-    game.src = 'tomb.html?version=inside';
+    game.src = 'tomb.html?version=inside&playtest=1';
     started = Date.now();
     timer = setInterval(tick,250);
     resume();

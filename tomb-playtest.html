@@ -64,7 +64,7 @@ textarea{font:inherit;display:block;resize:vertical;border:1px solid var(--line)
 <img id="mask" src="paper-inventory/icons/mask.png" alt="">
 <div class="tag">Field lab &nbsp; / &nbsp; Chromebook playtest</div>
 <h1>Tutankhamun’s tomb</h1>
-<p>Press <b>P</b> or choose <b>Screenshot</b> at any point. Each shot opens right away so you can write a note before you continue. You can also set a timer.</p>
+<p>Press <b>P</b> or choose <b>Screenshot</b> at any point. Each shot opens right away so you can write a note before you continue. The tester measures game FPS, slow frames and load times while you play.</p>
 <div class="row">
 <label>Capture <select id="rate">
 <option value="0">On demand</option>
@@ -75,13 +75,13 @@ textarea{font:inherit;display:block;resize:vertical;border:1px solid var(--line)
 </select></label>
 <button class="primary" id="start">Share this tab &amp; play</button>
 </div>
-<small>In Chrome, select <strong>This Tab</strong> or <strong>Tomb playtest</strong>. Screenshots include visible game notes. Keep personal information out of view. No audio is recorded. Pictures stay in this tab until you export your report for guardh@danbury.k12.ct.us.</small>
+<small>In Chrome, select <strong>This Tab</strong> or <strong>Tomb playtest</strong>. Screenshots include visible game notes. Keep personal information out of view. No audio is recorded. Screenshots and diagnostics stay in this tab until you export your report for guardh@danbury.k12.ct.us.</small>
 <p id="warning" role="alert" hidden></p>
 </section>
 </main>
 <section id="play" hidden>
 <header class="row">
-<div class="row"><span class="tag">Playtest</span><span id="timer"></span><b id="count"></b></div>
+<div class="row"><span class="tag">Playtest</span><span id="timer"></span><b id="count"></b><strong id="fps" title="Recent 3D game frame rate"></strong></div>
 <div class="row"><span id="interval"></span>
 <button id="snap" class="primary" aria-keyshortcuts="P">Screenshot (P)</button>
 <button id="finish">Finish &amp; review</button></div>
@@ -94,6 +94,7 @@ textarea{font:inherit;display:block;resize:vertical;border:1px solid var(--line)
 <section>
 <div class="tag" id="stamp"></div>
 <h2 id="caption"></h2>
+<p id="shot-reading"></p>
 <label for="note">Screenshot notes</label>
 <textarea id="note" maxlength="600" placeholder="What happened? What were you expecting?"></textarea>
 <div class="row">
@@ -109,6 +110,7 @@ textarea{font:inherit;display:block;resize:vertical;border:1px solid var(--line)
 <div class="tag">Field lab &nbsp; / &nbsp; Playtest complete</div>
 <h1>Review your report</h1>
 <p id="stats"></p>
+<p id="performance" style="white-space:pre-line"></p>
 <p id="notice" role="status"></p>
 <p>Check your screenshots and edit the notes below. Your draft is addressed to <strong>guardh@danbury.k12.ct.us</strong>. Nothing sends automatically.</p>
 <div class="row"><button class="primary" id="generate">Prepare email report</button><button id="restart">New playtest</button></div>
@@ -116,6 +118,6 @@ textarea{font:inherit;display:block;resize:vertical;border:1px solid var(--line)
 <div id="list"></div>
 </section>
 </main>
-<script type="module" src="chrome/tomb-playtest.js"></script>
+<script type="module" src="chrome/tomb-playtest.js?v=fps1"></script>
 </body>
 </html>
