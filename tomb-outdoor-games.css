@@ -10,3 +10,29 @@
 @media(max-width:540px) and (orientation:portrait){.throw-header{left:12px;right:12px;top:12px;max-width:none}.throw-header h2{font-size:21px}.throw-controls{bottom:14px}.throw-readout{font-size:11px}.throw-feedback{top:28%;font-size:15px}.throw-controls p{font-size:11px}}
 
 .throw-speed{display:grid;grid-template-columns:1fr auto;gap:3px 8px;align-items:center;margin:0 0 10px;font-size:14px}.throw-speed output{font-weight:700;color:#f1d282}.throw-speed input{grid-column:1/-1;width:100%;margin:2px 0;min-height:24px;accent-color:#e9c267}.throw-speed small{grid-column:1/-1;font-size:12px;color:#d8ccb1}
+
+#outside-transport #visit-mummy[hidden],.throw-header button[hidden]{display:none}
+#outside-transport #visit-mummy{background:#eed391;color:#292010;font-weight:650}
+#mummy-offer{width:min(438px,calc(100vw - 28px));padding:clamp(18px,4vw,30px);border:1px solid #d5b76b;border-radius:14px;background:#152e29;color:#fff4d8;box-shadow:0 20px 64px #0007}
+#mummy-offer::backdrop{background:#0e1c1b99}
+#mummy-offer .mummy-kicker{color:#edc976;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.13em;margin:0 0 12px}
+#mummy-offer h2{font:32px/1.12 Georgia,serif;margin:0}
+#mummy-offer p{line-height:1.5;margin:10px 0 20px}
+#mummy-offer button{display:block;text-align:left;width:100%;padding:13px 16px;margin-top:10px;line-height:1.4;background:#23463c;color:inherit;border-color:#d5b76b88}
+#mummy-offer button strong,#mummy-offer button span{display:block}
+#mummy-offer button strong{font-size:17px;color:#f9d88d}
+#mummy-offer button span{font-size:14px;margin-top:3px}
+#mummy-offer button:hover{background:#315848}
+#mummy-offer button:focus-visible{outline:2px solid #ffe4a4;outline-offset:2px}
+#mummy-offer button[value=cancel]{text-align:center;border:0;background:transparent;font-size:14px;padding:6px}
+
+#mummy-offer{max-height:calc(100dvh - 24px);overflow:auto}
+#mummy-offer label{display:flex;align-items:center;justify-content:space-between;margin:10px 0;gap:12px}
+#mummy-offer select{min-width:148px;background:#fff4d8;color:#17251f;font:inherit;border-radius:6px;padding:5px 8px}
+#mummy-offer small{display:block;font-size:12px;line-height:1.35}
+@media(max-height:680px){
+ #mummy-offer{padding:14px 20px}
+ #mummy-offer p,#mummy-offer label{margin:6px 0}
+ #mummy-offer button{padding:8px 12px;margin-top:7px}
+ #mummy-offer h2{font-size:25px}
+}

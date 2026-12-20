@@ -3,20 +3,115 @@
  const {T,scene,canvas,height,textures}=options,site={x:32,z:-52};let deck=-Infinity;for(const x of[-5.5,0,5.5])for(const z of[3,-15,-33])deck=Math.max(deck,height(site.x+x,site.z+z));
  const origin={...site,y:deck+1.55},layout=root.ThrowingCourseLayout.create({T,scene,origin,textures,integrated:true,terrainHeight:height}),movement=root.ThrowingCourseCore.create({world:layout.world,floorAt:layout.floorAt,origin,reducedMotion:matchMedia('(prefers-reduced-motion: reduce)').matches});movement.barrier=layout.barrier;
  for(const mesh of layout.solids)mesh.userData.outdoorSolid=true;
- const range=root.TombOutdoorGames.create(options),course=root.TombOutdoorGames.create({...options,site,prefix:'course-',includeTable:false,course:movement,height:()=>origin.y-.06,courseExitLabel:'Explore outside · Esc'}),status=document.createElement('aside');status.className='throw-course-status';status.hidden=true;status.setAttribute('aria-label','Course progress');status.innerHTML='<strong id="course-stage">Start · run and throw</strong><p id="course-instruction">Double-tap W / Shift runs · Space jumps · C crouches</p><small id="course-progress" role="status"></small>';document.body.append(status);
+ // The Chromebook only renders the left range during a round. Move the
+ // range and camera together, preserving the valley and all collected items.
+ const left=options.isolateRange?new T.Group():scene;
+ if(left!==scene){left.name='Left throwing range';scene.add(left);}
+ let arena=null,cameraHome=null;
+ function arenaScene(){
+  const world=new T.Scene(),y=height(-28,-52);
+  world.name='Throwing range only';
+  world.background=new T.Color(0xb9d9e7);
+  world.fog=new T.FogExp2(0xecd4ae,.012);
+  const sun=new T.DirectionalLight(0xffedcb,2.45);
+  sun.position.set(-8,14,6);
+  world.add(sun,new T.HemisphereLight(0xfff6e9,0xc0996d,1.85));
+  const floor=new T.Mesh(new T.PlaneGeometry(300,300),new T.MeshStandardMaterial({color:0xd9af79,roughness:1}));
+  floor.position.set(-28,y,-52);floor.rotation.x=-Math.PI/2;
+  // One draw for the horizon. No valley models, shadow maps or extra downloads.
+  const dunes=new T.InstancedMesh(new T.SphereGeometry(1,14,7),new T.MeshStandardMaterial({color:0xd5a16b,flatShading:true}),24);
+  const pose=new T.Object3D();
+  for(let i=0;i<24;i++){
+   const a=i*Math.PI/12;
+   pose.position.set(-28+Math.sin(a)*61,y-2,-52-Math.cos(a)*61);
+   pose.rotation.y=-a;pose.scale.set(14+i%5,6+3*Math.sin(i*2.8),10+i%7);
+   pose.updateMatrix();dunes.setMatrixAt(i,pose.matrix);
+  }
+  world.add(floor,dunes);
+  return world;
+ }
+ function focusRange(enabled){
+  if(left===scene||enabled===!!cameraHome)return;
+  const camera=options.camera;
+  if(enabled){
+   arena??=arenaScene();
+   cameraHome=camera.parent;
+   arena.add(left,camera);
+  }else{
+   scene.add(left);cameraHome.add(camera);cameraHome=null;
+  }
+ }
+ const games=side=>({...options,onRangeExit(position,goal,hosted){
+  if(side==='left')focusRange(false);
+  if(hosted)options.onRangeExit(mummy[side].meeting,mummy[side].look,'mummy');
+  else options.onRangeExit(position,goal);
+ }});
+ const range=root.TombOutdoorGames.create({...games('left'),scene:left,tableScene:scene}),course=root.TombOutdoorGames.create({...games('right'),speedRun:!!root.MummyChase,site,prefix:'course-',includeTable:false,course:movement,height:()=>origin.y-.06,courseExitLabel:'Explore outside · Esc'}),status=document.createElement('aside');status.className='throw-course-status';status.hidden=true;status.setAttribute('aria-label','Course progress');status.innerHTML='<strong id="course-stage">Start · run and throw</strong><p id="course-instruction">Double-tap W / Shift runs · Space jumps · C crouches</p><small id="course-progress" role="status"></small>';document.body.append(status);
  const buttons=document.createElement('div');buttons.className='throw-course-movement';buttons.innerHTML='<button data-course-action="run" aria-pressed="false">Hold to run</button><button data-course-action="jump">Jump · Space</button><button data-course-action="crouch" aria-pressed="false">Crouch · C</button>';course.ui.querySelector('.throw-header').append(buttons);
  const run=buttons.querySelector('[data-course-action="run"]'),jump=buttons.querySelector('[data-course-action="jump"]'),crouch=buttons.querySelector('[data-course-action="crouch"]'),touch={forward:0,run:false,jump:false,crouch:false},step=movement.step;
  movement.step=(state,input)=>{if(touch.jump){state=movement.jump(state);touch.jump=false;}if(touch.crouch){state=movement.crouch(state);touch.crouch=false;}return step(state,{...input,forward:input.forward+touch.forward,run:input.run||touch.run});};
  jump.onclick=()=>{touch.jump=true;canvas.focus({preventScroll:true});};crouch.onclick=()=>{touch.crouch=true;canvas.focus({preventScroll:true});};run.addEventListener('pointerdown',e=>{e.preventDefault();run.setPointerCapture(e.pointerId);touch.run=true;touch.forward=1;});function clearTouch(){touch.run=false;touch.forward=0;touch.jump=touch.crouch=false;}for(const event of['pointerup','pointercancel','lostpointercapture'])run.addEventListener(event,clearTouch);window.addEventListener('blur',clearTouch);
+ const mummy=root.TombMummy?.create({...options,scene:left},range,course);
+ // Keep the distant runner visible behind the low passage and stairs.
+ const signs=layout.group.children.filter(child=>child.isSprite);
+ const marker=document.createElement('span'),screen=new T.Vector3();
+ marker.hidden=true;
+ marker.setAttribute('aria-hidden','true');
+ marker.style.cssText='position:absolute;transform:translate(-50%,-100%);line-height:0;pointer-events:none';
+ marker.innerHTML='<svg width="24" height="18" viewBox="0 0 24 18"><path d="M2 2H22L12 16Z" fill="#ffdb65" stroke="#302116" stroke-width="2.5" stroke-linejoin="round"/></svg>';
+ course.ui.append(marker);
+ function locateRunner(camera){
+  const race=course.challenge;
+  if(!race?.ready){marker.hidden=true;return;}
+  const box=race.targets[0].bounds;
+  box.getCenter(screen);
+  if(screen.distanceToSquared(camera.position)<49){marker.hidden=true;return;}
+  screen.y=box.max.y+.2;
+  screen.project(camera);
+  marker.hidden=Math.abs(screen.z)>1||Math.abs(screen.x)>1||Math.abs(screen.y)>1;
+  if(marker.hidden)return;
+  marker.style.left=(1+screen.x)*50+'%';
+  marker.style.top=(1-screen.y)*50+'%';
+ }
+ if(mummy?.right)document.getElementById('course-outside-pot-game').onclick=mummy.visitCourse;
  let paused=false,lastReport=0;
  return{
   async init(){await Promise.all([range.init(),course.init()]);},
   colliders:[...range.colliders,...course.colliders,...layout.solids],
+  get playingLeft(){return range.active&&left!==scene;},
+  get playScene(){return cameraHome?arena:null;},
   get active(){return range.active||course.active;},get movement(){return course.active?course.movement:null;},get inspectionGroup(){return course.active?course.inspectionGroup:range.inspectionGroup;},
-  update(dt,state){paused=state.paused;range.update(dt,state);course.update(dt,state);layout.group.visible=state.outside||this.active;status.hidden=!course.active;if(!course.active){clearTouch();return;}if(performance.now()-lastReport<150)return;lastReport=performance.now();const m=course.movement,z=m.z-origin.z;status.querySelector('#course-stage').textContent=z>-3?'Start · run and throw':z>-9?'Hurdles · Space to jump':z>-12.5?'Low passage · C to crouch':z>-19.5?'Steps · climb and descend':z>-23.5?'Weave · A / D':z>-27?'Gap · run and Space':'Finish';status.querySelector('#course-instruction').textContent=z<=-30.7?'Course complete. Finish the pots or restart to try again.':'Double-tap W / Shift runs · Space jumps · C crouches · hold left-click to charge · release to throw';status.querySelector('#course-progress').textContent=(m.crouched?'Crouching':!m.grounded?'Airborne':m.running?'Running':'Walking')+' · '+(m.motion?.speed||0).toFixed(1)+' m/s · '+Math.max(0,-z).toFixed(1)+' m along course';run.setAttribute('aria-pressed',String(m.running));crouch.setAttribute('aria-pressed',String(m.crouched));crouch.textContent=m.crouched?'Stand · C':'Crouch · C';},
+  update(dt,state){
+   paused=state.paused;
+   range.update(dt,state);
+   mummy?.update(dt,state);
+   focusRange(range.active&&!(range.challenge?range.challenge.complete:range.potsDone));
+   if(cameraHome)return;
+   course.update(dt,state);
+   layout.group.visible=state.outside||this.active;
+   for(const sign of signs)sign.visible=!course.challenge;
+   status.hidden=!course.active;
+   if(!course.active){clearTouch();return;}
+   if(performance.now()-lastReport<100)return;
+   lastReport=performance.now();
+   const m=course.movement,z=m.z-origin.z;
+   status.querySelector('#course-stage').textContent=z>-3?'Start · run and throw':z>-9?'Hurdles · Space to jump':z>-12.5?'Low passage · C to crouch':z>-19.5?'Steps · climb and descend':z>-23.5?'Weave · A / D':z>-27?'Gap · run and Space':'Finish';
+   status.querySelector('#course-instruction').textContent=course.challenge?course.challenge.hint:course.timedFinish?'Finished in '+course.timedFinish+' s':z<=-30.7?'Finish the remaining pots. The clock is still running.':course.potsDone?'All pots down! Cross the finish line.':'Double-tap W / Shift runs · Space jumps · C crouches · hold left-click to charge · release to throw';
+   status.querySelector('#course-progress').textContent=(!root.MummyChase?'':course.challenge?'':course.clock+' s · ')+(m.crouched?'Crouching':!m.grounded?'Airborne':m.running?'Running':'Walking')+' · '+(m.motion?.speed||0).toFixed(1)+' m/s · '+Math.max(0,-z).toFixed(1)+' m along course';run.setAttribute('aria-pressed',String(m.running));crouch.setAttribute('aria-pressed',String(m.crouched));crouch.textContent=m.crouched?'Stand · C':'Crouch · C';},
   updatePlayer(avatar,audio,dt){if(!course.active)return;const m=course.movement;avatar.update(dt,{x:m.x,z:m.z,feet:m.feet,height:m.height,grounded:m.grounded,crouched:m.crouched,started:true,paused,running:m.running,animationSpeed:m.motion?.speed,playbackRate:m.motion?.playbackRate,bodyEyeOffset:.24});audio.update({x:m.x,z:m.z,grounded:m.grounded,crouched:m.crouched,active:!paused,stepLength:m.motion?.stride});},
-  updateCamera(camera){return(course.active?course:range).updateCamera(camera);},
-  target(point){return this.active?null:range.target(point)||course.target(point);},
+  updateCamera(camera){
+   const active=(course.active?course:range).updateCamera(camera);
+   if(course.active)locateRunner(camera);
+   return active;
+  },
+  target(point){
+   if(this.active)return null;
+   const item=mummy?.target(point)||range.target(point);
+   if(item)return item;
+   const entrance=course.target(point);
+   if(entrance&&mummy?.right)entrance.action=mummy.visitCourse;
+   return entrance;
+  },
   interact(point){const item=this.target(point);if(!item)return false;item.action();return true;},
   exit(){if(range.active)range.exit();if(course.active)course.exit();},cancelCharge(){range.cancelCharge();course.cancelCharge();}
  };
