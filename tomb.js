@@ -475,6 +475,7 @@
    if(activity){activity.action();return;}
    if(outdoorGames?.interact(point))return;
   }
+  if(!held&&focus&&collection.studyFind(focus)){focus=null;return;}
   if(collection.interact(!held&&(!focus||focus.def.interaction==='burial-layer')))return;
   if(held?.cabinet){
    const id=held.cabinet.hit(point||new T.Vector2(0,0),camera);
@@ -1312,7 +1313,7 @@
  const viewerFit=window.TombViewer.create({change:applyFit,test:value=>{lensMat.uniforms.fitTest.value=value==='dots'?1:value==='edges'?2:0;},pause:()=>{suspended=true;clearInput();releaseMouse();},resume:()=>{suspended=false;lastPad={};},recenter,focus:()=>canvas.focus({preventScroll:true})});
  const screenTools=window.TombInterface.create({focus:()=>canvas.focus({preventScroll:true}),pause:()=>{suspended=true;clearInput();releaseMouse();},resume:()=>{suspended=viewerFit.open;lastPad={};},message:toast});
  const tombAudio=window.TombAudio.create({button:$('tomb-sound')});
- const notebook=window.TombNotebook.create({THREE:T,renderer,catalog:[window.ChariotAssembly.record,...defs.filter(e=>e.id!=='nested-coffins-ai'),{id:'stone-sarcophagus',name:'Stone sarcophagus',room:'burial',credit:'akurtulus; Field Lab stone alignment and interior',url:'https://skfb.ly/ouRUN',license:'CC BY 4.0'},...window.TombNotebook.coffins,{id:'mask',name:'Gold funerary mask',room:'burial'},{id:'crook-staff-ai',name:'Crook and flail',room:'burial'},...window.HeadrestCabinet.items.map(e=>({...e,room:'annexe'})),...window.PaintedChestContents.items],onOpen:({study=false}={})=>{
+ const notebook=window.TombNotebook.create({THREE:T,renderer,loadFindDetail:walk.inspect,catalog:[window.ChariotAssembly.record,...defs.filter(e=>e.id!=='nested-coffins-ai'),{id:'stone-sarcophagus',name:'Stone sarcophagus',room:'burial',credit:'akurtulus; Field Lab stone alignment and interior',url:'https://skfb.ly/ouRUN',license:'CC BY 4.0'},...window.TombNotebook.coffins,{id:'mask',name:'Gold funerary mask',room:'burial'},{id:'crook-staff-ai',name:'Crook and flail',room:'burial'},...window.HeadrestCabinet.items.map(e=>({...e,room:'annexe'})),...window.PaintedChestContents.items],onOpen:({study=false}={})=>{
   outdoorGames?.exit();releaseMouse();clearInput();suspended=true;
   const frame=$('pixel-book-frame');
   if(!study&&!frame.hasAttribute('src'))frame.src='paper-inventory/finds.html?tomb=1&v=shrines-1';

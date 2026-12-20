@@ -5,36 +5,92 @@
 
 #field-notebook:is(.studying-shrines,.studying-layer) { background:#f7eedc; color:#292219; overflow:auto; color-scheme:light }
 #field-notebook:is(.studying-shrines,.studying-layer) :is(#pixel-book-frame,#pixel-book-loading) { display:none }
-:is(#shrine-study,#layer-study) {
- display:flex; flex-direction:column; gap:clamp(7px,1.6vh,18px);
- width:min(100%,1110px); min-height:100%; margin:auto; box-sizing:border-box;
- padding:clamp(14px,3vh,34px) clamp(14px,3vw,38px); font:16px/1.4 system-ui,sans-serif; text-align:left;
-}
-:is(#shrine-study,#layer-study) header { padding-right:32px }
-:is(#shrine-study,#layer-study) small { font:700 12px/1.3 system-ui; text-transform:uppercase; letter-spacing:.13em; color:#795717 }
-:is(#shrine-study,#layer-study) h2 { margin:4px 0; font:normal clamp(23px,4.8vh,39px)/1.1 Georgia,serif; color:#292219; text-transform:none }
-:is(#shrine-study,#layer-study) p, :is(#shrine-study,#layer-study) footer span { margin:0; color:#65563f; font:14px/1.4 system-ui }
-#shrine-row { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:clamp(5px,1vw,14px) }
-#shrine-row figure { margin:0; background:#15353e; border-radius:7px; text-align:center; color:#ffe8af }
-#shrine-row canvas { display:block; position:static; width:min(100%,32vh); height:auto; margin:auto; cursor:grab; touch-action:none; border-radius:7px }
-#shrine-row canvas:active { cursor:grabbing }
-#shrine-row figcaption { font:600 clamp(12px,1.25vw,16px)/1.25 system-ui; padding:4px 3px 10px }
-:is(#shrine-study,#layer-study) label { font-weight:650; margin-top:4px }
+.notebook-notes small { font:700 12px/1.3 system-ui; text-transform:uppercase; letter-spacing:.13em; color:#795717 }
+.notebook-notes h2 { font:normal clamp(25px,2.6vw,38px)/1.1 Georgia,serif; color:#292219; text-transform:none }
+.notebook-notes p { margin:4px 0 0; color:#65563f; font:14px/1.4 system-ui }
+.notebook-notes label { font-weight:650 }
 :is(#shrine-observation,#layer-observation) {
  width:100%; box-sizing:border-box; flex:1 0 78px; resize:none; color:#292219;
  background:repeating-linear-gradient(#fffcf5 0 29px,#e9deca 29px 30px) local;
  font:16px/30px system-ui; padding:0 12px; border:1px solid #b7a785; border-radius:6px;
 }
-:is(#shrine-study,#layer-study) footer { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px }
 :is(#collect-shrines,#open-layer) { font:700 16px/1.3 system-ui; background:#e8bd55; color:#211905; border:1px solid #ad8129; padding:12px 22px; border-radius:6px; cursor:pointer }
 :is(#collect-shrines,#open-layer):hover { background:#f0ca71 }
 :is(#shrine-study,#layer-study) :focus-visible { outline:3px solid #c9881a; outline-offset:2px }
-@media(max-width:580px){
- #shrine-row { grid-template-columns:repeat(2,minmax(0,1fr)) }
- #shrine-row canvas { width:min(100%,18vh) }
- :is(#collect-shrines,#open-layer) { width:100% }
+/* Keep the notebook controls and notes in the same place across layers. */
+:is(#shrine-study,#layer-study) {
+ display:grid; grid-template-columns:minmax(0,1fr) clamp(336px,33vw,490px);
+ grid-template-rows:minmax(0,1fr); height:100%; width:100%; font:16px/1.4 system-ui,sans-serif; text-align:left;
 }
-
+:is(#shrine-study,#layer-study) * { box-sizing:border-box }
+.notebook-view {
+ display:grid; grid-template-rows:auto minmax(0,1fr) auto; min-height:0;
+ background:#15353e; color:#f8eed6;
+}
+#shrine-row,.notebook-controls {
+ display:flex; align-items:center; justify-content:center; gap:9px;
+ background:#0c242c; padding:12px;
+}
+#shrine-row { border-bottom:1px solid #d4ece423 }
+.notebook-view button {
+ appearance:none; margin:0; min-height:40px; height:auto; padding:9px 14px;
+ font:600 14px/1.25 system-ui,sans-serif; color:inherit; text-transform:none;
+ background:transparent; border:1px solid #839995; border-radius:6px;
+ cursor:pointer; box-shadow:none; letter-spacing:normal;
+}
+#shrine-row button {
+ display:grid; justify-items:center; gap:3px; padding:5px 2px 7px;
+ width:clamp(76px,8vw,108px); min-width:0; font-size:13px; border-color:transparent;
+}
+#shrine-row img {
+ display:block; width:clamp(38px,7.5dvh,60px); height:auto; aspect-ratio:1;
+ object-fit:contain; image-rendering:pixelated;
+}
+.notebook-view button:hover { background:#ffffff14 }
+#shrine-row button[aria-pressed=true] {
+ color:#ffe09a; background:#2c4243; border-color:#e8bd55; box-shadow:inset 0 -2px #e8bd55;
+}
+.notebook-stage { grid-row:2; position:relative; min-width:0; min-height:0; overflow:hidden }
+.notebook-stage::after {
+ content:""; position:absolute; inset:0; pointer-events:none;
+ background:radial-gradient(ellipse 76% 81%,transparent 45%,#00101880 100%);
+}
+:is(#shrine-model,#layer-model) { display:block; position:static; width:100%; height:100%; touch-action:none; cursor:grab }
+:is(#shrine-model,#layer-model):active { cursor:grabbing }
+:is(#shrine-model,#layer-model):focus-visible { outline-offset:-4px }
+.notebook-controls { grid-row:3; border-top:1px solid #d4ece423; flex-wrap:wrap }
+.notebook-controls span { color:#d0deda; font-size:13px; margin-right:6px }
+.notebook-notes {
+ display:flex; flex-direction:column; min-height:0; overflow:auto;
+ padding:clamp(18px,4vh,40px) clamp(22px,2.45vw,38px); gap:clamp(12px,2.5vh,26px);
+ border-left:1px solid #a9884f;
+}
+:is(#shrine-study,#layer-study) header { padding-right:0; padding-bottom:clamp(12px,2.5vh,26px); border-bottom:1px solid #c7b38a }
+:is(#shrine-study,#layer-study) small { display:block; padding-right:32px; margin-bottom:clamp(14px,3vh,30px) }
+:is(#shrine-study,#layer-study) h2 { margin:0; font-size:clamp(25px,2.6vw,38px) }
+:is(#shrine-study,#layer-study) textarea { min-height:96px }
+@media(max-height:480px),(max-width:960px) {
+ :is(#shrine-study,#layer-study) { grid-template-columns:minmax(0,1fr) clamp(240px,36vw,340px) }
+ #shrine-row,.notebook-controls { gap:4px; padding:5px }
+ #shrine-row button { padding:3px 0; font-size:12px }
+ #shrine-row img { width:36px }
+ .notebook-controls button { padding:5px 8px; font-size:13px; min-height:36px }
+ .notebook-controls span { display:none }
+ .notebook-notes { padding:15px; gap:8px }
+ :is(#shrine-study,#layer-study) small { margin-bottom:10px }
+ :is(#shrine-study,#layer-study) header { padding-bottom:8px }
+ :is(#shrine-study,#layer-study) textarea { min-height:64px }
+ :is(#collect-shrines,#open-layer) { font-size:15px; padding:10px 6px }
+}
+@media(max-width:660px) and (orientation:portrait), (max-width:560px) {
+ :is(#shrine-study,#layer-study) { grid-template-columns:100%; grid-template-rows:max(270px,50dvh) auto; height:auto; min-height:100% }
+ #shrine-row { padding-right:44px }
+ #layer-study .notebook-stage { margin-top:12px }
+ #shrine-row button { font-size:clamp(10px,3vw,12px) }
+ .notebook-notes { border:0; overflow:visible }
+ :is(#shrine-study,#layer-study) small { display:none }
+ :is(#shrine-study,#layer-study) textarea { min-height:92px; flex-basis:92px }
+}
 /* Let the camera and the playback bar have the full clearing. */
 body.shrine-reveal > :not(#viewport,#burial-playback,#graphics-recovery,#collection-overlay) { visibility:hidden !important }
 body.shrine-reveal #burial-playback :is(button,select) {
@@ -43,29 +99,6 @@ body.shrine-reveal #burial-playback :is(button,select) {
 }
 body.shrine-reveal #burial-playback button:last-child { background:#e8bd55; color:#211905 }
 body.shrine-reveal #burial-playback button:hover { filter:brightness(1.2) }
-
-#layer-study {
- display:grid; grid-template-columns:minmax(0,1.3fr) minmax(260px,1fr);
- grid-template-rows:auto auto minmax(100px,1fr) auto; column-gap:clamp(18px,3vw,44px);
-}
-#layer-study header { grid-column:2; border-bottom:1px solid #c7b38a; padding-bottom:12px }
-#layer-study figure {
- grid-area:1/1/5/2; margin:0; background:#15353e; color:#ffe8af;
- display:grid; place-items:center; align-content:center; border-radius:8px; overflow:hidden;
-}
-#layer-study canvas {
- display:block; position:static; width:min(100%,calc(91dvh - 92px)); height:auto;
- touch-action:none; cursor:grab; outline-offset:-4px;
-}
-#layer-study canvas:active { cursor:grabbing }
-#layer-study figcaption { padding:9px 14px; font:14px/1.4 system-ui; text-align:center }
-#layer-study textarea { height:100%; min-height:100px; }
-@media(max-width:660px) and (orientation:portrait) {
- #layer-study { display:flex }
- #layer-study canvas { width:min(100%,40dvh) }
- #layer-study header { padding-bottom:0; border:0 }
- #layer-study textarea { height:auto }
-}
 
 body.coffin-playback > :not(#viewport,#graphics-recovery,#collection-overlay,#tomb-collection) { visibility:hidden !important }
 body.coffin-playback #tomb-collection:not([hidden]) { display:contents !important }

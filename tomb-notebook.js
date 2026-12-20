@@ -3,7 +3,7 @@
  const coffins=[['outer-coffin-ai','Outermost coffin'],['middle-coffin-ai','Middle coffin'],['inner-coffin-ai','Innermost gold coffin']].map(([id,name])=>({id,name,room:'burial'}));
  const canopic=[['canopic-heads','Four head-shaped canopic stoppers'],['canopic-chest','Calcite canopic chest and lid'],['canopic-wood','Gilded wooden canopic shrine']].map(([id,name])=>({id,name,room:'treasury'}));
  function roomOf(e){if(e.room)return e.room;if(e.placement?.room)return e.placement.room;const n=(e.note||'').toLowerCase();return ['burial','treasury','annexe','antechamber'].find(room=>n.startsWith(room))||'entrance';}
- root.TombNotebook={coffins,canopic,create({THREE:T,renderer,catalog=[],onOpen=()=>{},onClose=()=>{}}){
+ root.TombNotebook={coffins,canopic,create({THREE:T,renderer,loadFindDetail=null,catalog=[],onOpen=()=>{},onClose=()=>{}}){
  const $=id=>document.getElementById(id),dialog=$('field-notebook'),button=$('notebook-open'),frame=$('pixel-book-frame');
  const entries=new Map();let ready=false,pending=null;
  const extraNumbers={'diadem-ai':'256,4,o','stone-sarcophagus':'240','canopic-heads':'266b','canopic-chest':'266b','canopic-wood':'266a'};
@@ -16,13 +16,12 @@
  // Sources never travel through postMessage. Only collected originals can be inspected.
  root.TombBookBridge={getSource(id){const e=entries.get(id);return e?.collected?e.source?.():null;}};
  // Draw each model only on demand, using the paused game's graphics context.
- // Each canvas keeps its last frame, so a drag redraws just one shrine.
- function miniature(canvas,model,single=false){
+ function miniature(canvas,model,shrine=false){
   const scene=new T.Scene(),turn=new T.Group(),copy=model.clone(true);
   copy.traverse(o=>o.layers.set(0));
   const bounds=new T.Box3().setFromObject(copy);
   copy.position.sub(bounds.getCenter(new T.Vector3()));
-  const radius=bounds.getSize(new T.Vector3()).length()*(single ? .515 : .49);
+  const radius=bounds.getSize(new T.Vector3()).length()*.515;
   const camera=new T.OrthographicCamera(-radius,radius,radius,-radius,.01,40);
   camera.position.z=12;
   scene.background=new T.Color(0x15353e);
@@ -30,16 +29,31 @@
   sun.position.set(-4,6,5);
   scene.add(turn,sun,new T.HemisphereLight(0xfff8ed,0xb4b1a6,1.9));
   turn.add(copy);
-  turn.rotation.set(single ? .16 : .28,single ? -.42 : -.65,0,'XYZ');
+  function reset(){
+   turn.rotation.set(shrine ? .28 : .16,shrine ? -.65 : -.42,0,'XYZ');
+   camera.zoom=1;turn.position.set(0,0,0);
+   draw();
+  }
   const ctx=canvas.getContext('2d');
   function draw(){
    const source=renderer.domElement,ratio=renderer.getPixelRatio();
-   const pixels=Math.min(canvas.width,source.width,source.height);
+   const aspect=canvas.clientWidth/canvas.clientHeight;
+   if(!Number.isFinite(aspect)||aspect<=0)return;
+   // Keep a wide viewing area for the long shrine roofs, including at close zoom.
+   const halfHeight=radius/Math.min(aspect,shrine ? 1.28 : 1);
+   camera.right=halfHeight*aspect;camera.left=-camera.right;
+   camera.top=halfHeight;camera.bottom=-halfHeight;
+   camera.updateProjectionMatrix();
+   const height=Math.min(960,source.height,Math.floor(Math.min(1280,source.width)/aspect));
+   const width=Math.round(height*aspect);
+   if(canvas.width!==width||canvas.height!==height){
+    canvas.width=width;canvas.height=height;
+   }
    const viewport=renderer.getViewport(new T.Vector4());
    try{
-    renderer.setViewport(0,0,pixels/ratio,pixels/ratio);
+    renderer.setViewport(0,0,width/ratio,height/ratio);
     renderer.render(scene,camera);
-    ctx.drawImage(source,0,source.height-pixels,pixels,pixels,0,0,canvas.width,canvas.height);
+    ctx.drawImage(source,0,source.height-height,width,height,0,0,canvas.width,canvas.height);
    }finally{renderer.setViewport(viewport);}
   }
   function rotate(dx,dy){
@@ -47,52 +61,147 @@
    turn.rotation.x=Math.max(-Math.PI/2,Math.min(Math.PI/2,turn.rotation.x+dy));
    draw();
   }
-  let x,y;
-  canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);x=e.clientX;y=e.clientY;};
+  // Anchor zoom to the detail under the cursor or the midpoint of a pinch.
+  // The plane scale is in world units per CSS pixel for this orthographic view.
+  function zoom(factor,from,to=from){
+   const r=canvas.getBoundingClientRect(),units=2*camera.top/r.height;
+   const oldScale=units/camera.zoom;
+   camera.zoom=Math.max(.7,Math.min(6,camera.zoom*factor));
+   const scale=units/camera.zoom;
+   if(from){
+    const cx=r.left+r.width/2,cy=r.top+r.height/2;
+    turn.position.x+=(to.x-cx)*scale-(from.x-cx)*oldScale;
+    turn.position.y-=(to.y-cy)*scale-(from.y-cy)*oldScale;
+   }
+   const limit=radius*Math.max(0,1-1/camera.zoom);
+   turn.position.clampScalar(-limit,limit);
+   draw();
+  }
+  const pointers=new Map();
+  function gesture(){
+   const [a,b]=pointers.values();
+   return b ? {x:(a.x+b.x)/2,y:(a.y+b.y)/2,span:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))} : a;
+  }
+  canvas.onpointerdown=e=>{
+   if(pointers.size>=2)return;
+   canvas.setPointerCapture(e.pointerId);
+   pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  };
   canvas.onpointermove=e=>{
-   if(!canvas.hasPointerCapture(e.pointerId))return;
-   rotate((e.clientX-x)*.018,(e.clientY-y)*.018);x=e.clientX;y=e.clientY;
+   if(!pointers.has(e.pointerId))return;
+   const before=gesture();
+   pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+   const after=gesture();
+   if(pointers.size===2)zoom(after.span/before.span,before,after);
+   else if(e.shiftKey||e.buttons&2)zoom(1,before,after);
+   else rotate((after.x-before.x)*.014,(after.y-before.y)*.014);
+  };
+  canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>pointers.delete(e.pointerId);
+  canvas.oncontextmenu=e=>e.preventDefault();
+  canvas.onwheel=e=>{
+   e.preventDefault();
+   const rate=e.ctrlKey ? .012 : e.deltaMode ? .05 : .002;
+   zoom(Math.exp(-e.deltaY*rate),{x:e.clientX,y:e.clientY});
   };
   canvas.onkeydown=e=>{
    const delta={ArrowLeft:[-.2,0],ArrowRight:[.2,0],ArrowUp:[0,-.2],ArrowDown:[0,.2]}[e.key];
-   if(delta){e.preventDefault();rotate(...delta);}
+   if(delta)rotate(...delta);
+   else if(e.key==='+'||e.key==='=')zoom(1.25);
+   else if(e.key==='-')zoom(.8);
+   else if(e.key==='0')reset();
+   else return;
+   e.preventDefault();
   };
-  draw();
+  reset();
+  return {draw,reset,zoom};
+ }
+ function modelView(id){
+  return `<section class="notebook-view" aria-label="3D viewer">
+    ${id==='shrine' ? '<div id="shrine-row" role="group" aria-label="Choose a shrine to inspect"></div>' : ''}
+    <div class="notebook-stage">
+     <canvas id="${id}-model" tabindex="0" aria-describedby="${id}-hint"></canvas>
+    </div>
+    <div class="notebook-controls">
+     <span id="${id}-hint">Drag to rotate · Scroll to zoom · Right-drag to pan</span>
+     <button type="button" id="${id}-out">Zoom out</button>
+     <button type="button" id="${id}-in">Zoom in</button>
+     <button type="button" id="${id}-reset">Reset view</button>
+    </div>
+   </section>`;
+ }
+ function modelPicker(id){
+  const canvas=$(id+'-model');
+  let viewer;
+  $(id+'-in').onclick=()=>viewer.zoom(1.25);
+  $(id+'-out').onclick=()=>viewer.zoom(.8);
+  $(id+'-reset').onclick=()=>viewer.reset();
+  const resize=new ResizeObserver(()=>{if(dialog.open&&canvas.isConnected)viewer?.draw();});
+  resize.observe(canvas);
+  dialog.addEventListener('close',()=>resize.disconnect(),{once:true});
+  return (layer,model)=>{
+   page.querySelector('h2').textContent=layer.name;
+   canvas.setAttribute('aria-label','Rotate '+layer.name);
+   viewer=miniature(canvas,model,id==='shrine');
+  };
  }
  // Wait for the dialog's close event before starting the clip. The main
  // loop has to resume first, and Escape should leave the layer untouched.
  let afterClose=null;
- function studyLayer(layer,model,begin){
+ function studyFind(entry,source,collect){
+  studyLayer(entry,source,collect,true);
+ }
+ function studyLayer(layer,model,begin,find=false){
   if(page||dialog.open)return;
   page=document.createElement('section');
   page.id='layer-study';
   page.innerHTML=`
-   <header><small>Field notebook &nbsp; / &nbsp; Burial chamber</small>
-    <h2></h2>
-   </header>
-   <figure>
-    <canvas width="640" height="640" tabindex="0"></canvas>
-    <figcaption>Drag or use the arrow keys to turn the model.</figcaption>
-   </figure>
-   <label for="layer-observation">My observations</label>
-   <textarea id="layer-observation" rows="4"></textarea>
-   <button id="open-layer" type="button">Open and collect</button>`;
+   ${modelView('layer')}
+   <section class="notebook-notes">
+    <header><small>Burial chamber</small><h2></h2></header>
+    <label for="layer-observation">My observations</label>
+    <textarea id="layer-observation" rows="4"></textarea>
+    <button id="open-layer" type="button">Open and collect</button>
+   </section>`;
   dialog.classList.add('studying-layer');
   dialog.append(page);
-  const canvas=page.querySelector('canvas'),notes=$('layer-observation');
-  canvas.setAttribute('aria-label','Rotate '+layer.name);
-  page.querySelector('h2').textContent=layer.name;
-  notes.placeholder=layer.lid?'Which details on the lid stand out?':'What do you notice about the stone and its decoration?';
+  const notes=$('layer-observation'),action=$('open-layer');
+  notes.placeholder=find?'What details do you notice?':layer.lid?'Which details on the lid stand out?':'What do you notice about the stone and its decoration?';
   bindNotes(notes,layer.id);
-  $('open-layer').onclick=()=>{
-   if(!dialog.open)return;
-   afterClose=begin;
+  // Inspect a separate copy. Closing without collecting leaves the actual
+  // find in place, including when the detailed model is still loading.
+  const item=find?{def:layer,model:model.clone(true)}:null;
+  let accepted=false;
+  if(find)action.textContent='Collect item';
+  action.onclick=()=>{
+   if(!dialog.open||accepted||action.disabled)return;
+   accepted=true;
+   afterClose=find?()=>begin(item.model):begin;
    close();
   };
   onOpen({study:true});
   dialog.showModal();
-  miniature(canvas,model,true);
-  canvas.focus();
+  const show=modelPicker('layer');
+  function display(){
+   if(!find)return show(layer,model);
+   const view=new T.Group();
+   view.add(item.model.clone(true));
+   if(layer.inspectRotation)view.rotation.set(...layer.inspectRotation);
+   else if(layer.restRotation)view.quaternion.setFromEuler(new T.Euler(...layer.restRotation)).invert();
+   show(layer,view);
+  }
+  display();
+  $('layer-model').focus();
+  if(find&&loadFindDetail){
+   const current=()=>dialog.open&&action.isConnected;
+   action.disabled=true;
+   action.textContent='Loading detail…';
+   dialog.addEventListener('close',()=>{if(!accepted)item.releaseOriginal?.();},{once:true});
+   loadFindDetail(item,current).then(()=>{
+    if(current()&&item.releaseOriginal)display();
+   }).catch(error=>console.warn('Using the available coffin find model',error)).finally(()=>{
+    if(current()){action.disabled=false;action.textContent='Collect item';}
+   });
+  }
  }
  function bindNotes(notes,id){
   const key='tomb-observation:'+id;
@@ -105,31 +214,43 @@
   page=document.createElement('section');
   page.id='shrine-study';
   page.innerHTML=`
-   <header><small>Field notebook &nbsp; / &nbsp; Burial chamber</small>
-    <h2>Four nested shrines</h2>
-    <p>Drag each shrine or use the arrow keys to turn it.</p>
-   </header>
-   <div id="shrine-row"></div>
-   <label for="shrine-observation">My observations</label>
-   <textarea id="shrine-observation" rows="3" placeholder="What changes from the outermost shrine to the innermost?"></textarea>
-   <footer><span>The stone sarcophagus opens separately.</span>
+   ${modelView('shrine')}
+   <section class="notebook-notes">
+    <header><small>Burial chamber</small>
+     <h2 aria-live="polite"></h2>
+    </header>
+    <div><label for="shrine-observation">My observations</label>
+     <p>One page of notes for all four shrines.</p></div>
+    <textarea id="shrine-observation" rows="4" placeholder="What changes from the outermost shrine to the innermost?"></textarea>
     <button id="collect-shrines" type="button">Collect all four shrines</button>
-   </footer>`;
+   </section>`;
   dialog.classList.add('studying-shrines');
   dialog.append(page);
   bindNotes($('shrine-observation'),'burial-shrines');
   $('collect-shrines').onclick=()=>{collect();sync();close();};
-  if(!dialog.open){onOpen({study:true});dialog.showModal();}
-  for(const layer of layers){
-   const cell=document.createElement('figure'),canvas=document.createElement('canvas');
-   canvas.width=canvas.height=440;canvas.tabIndex=0;
-   canvas.setAttribute('aria-label','Rotate '+layer.name);
-   const caption=document.createElement('figcaption');
-   caption.textContent=layer.name;
-   cell.append(canvas,caption);$('shrine-row').append(cell);
-   miniature(canvas,layer.model);
+  const row=$('shrine-row'),show=modelPicker('shrine');
+  let active;
+  function select(layer,icon){
+   if(active===icon)return;
+   active?.setAttribute('aria-pressed','false');
+   active=icon;
+   icon.setAttribute('aria-pressed','true');
+   show(layer,layer.model);
   }
-  page.querySelector('canvas').focus();
+  for(const layer of layers){
+   const icon=document.createElement('button'),image=document.createElement('img');
+   icon.type='button';
+   icon.setAttribute('aria-label',layer.name);
+   icon.setAttribute('aria-pressed','false');
+   icon.setAttribute('aria-controls','shrine-model');
+   image.src='paper-inventory/icons/'+layer.id+'.png';
+   image.alt='';image.draggable=false;
+   icon.append(image,layer.name.replace(/ shrine$/i,''));
+   icon.onclick=()=>select(layer,icon);
+   row.append(icon);
+  }
+  if(!dialog.open){onOpen({study:true});dialog.showModal();}
+  select(layers[0],row.firstElementChild);
  }
  function open(id){if(page||document.body?.classList.contains('shrine-reveal')||document.body?.classList.contains('coffin-playback'))return;pending=entries.has(id)?id:null;if(!dialog.open){onOpen();dialog.showModal();}if(!frame.getAttribute('src'))frame.src='paper-inventory/?tomb=1&v=shrines-1';sync();send({kind:'tomb-book-open',id:pending});if(ready)pending=null;frame.focus();}
  function close(){if(dialog.open)dialog.close();}
@@ -143,6 +264,6 @@
  });
  button.onclick=()=>open();$('notebook-close').onclick=close;
  document.addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;if(e.code==='KeyB'&&!document.querySelector('dialog[open]:not(#field-notebook)')){e.preventDefault();if(dialog.open)close();else open();}});
- sync();return{studyShrines,studyLayer,add(entry){const prior=entries.get(entry.id),fresh=!prior?.collected;entries.set(entry.id,{...prior,...entry,room:prior?.room||roomOf(entry),collected:true});if(!page)sync();return fresh;},open,get count(){return count();},get total(){return entries.size;}};
+ sync();return{studyShrines,studyLayer,studyFind,add(entry){const prior=entries.get(entry.id),fresh=!prior?.collected;entries.set(entry.id,{...prior,...entry,room:prior?.room||roomOf(entry),collected:true});if(!page)sync();return fresh;},open,get count(){return count();},get total(){return entries.size;}};
  }};
 })(window);

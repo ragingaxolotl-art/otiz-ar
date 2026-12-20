@@ -19,7 +19,7 @@
   for(const [key,label,,min,max,step]of timingSpecs){const row=document.createElement('label'),out=document.createElement('output'),input=document.createElement('input');input.type='range';input.min=min;input.max=max;input.step=step;input.value=timing[key];input.id='collection-timing-'+key;row.htmlFor=input.id;row.append(label+' ',out);const display=()=>out.textContent=key==='fadeStart'?Math.round(timing[key]*100)+'%':timing[key].toFixed(2)+(key==='speed'?'×':'s');display();input.oninput=()=>{timing[key]=Number(input.value);display();try{localStorage.setItem('adventurer-lid-timing-v1',JSON.stringify(timing));}catch{}};$('timings').append(row,input);}
   let exhibits=[],assembly=null,items=[],index=0,state='idle',time=0,ready=false,near=false,enabled=false,current=null,lastCollected=null,lastCollectedName='',push=null,actorData=null,actorLoading=null,bodyFade=null,revealDuration=0;
   const ray=new T.Raycaster(),center=new T.Vector2(),cameraHome=new T.Vector3();let third=false,aimed=null;
-  const api={attach,attachCoffins,warmOuterLid,update,interact,open:()=>{if(!ready)return;host.hidden=false;refresh();},get busy(){return state!=='idle'&&state!=='done';},get thirdPerson(){return third;},get aimedItem(){return aimed;},get ready(){return ready;},get stage(){return index;},
+  const api={attach,attachCoffins,warmOuterLid,update,interact,studyFind,open:()=>{if(!ready)return;host.hidden=false;refresh();},get busy(){return state!=='idle'&&state!=='done';},get thirdPerson(){return third;},get aimedItem(){return aimed;},get ready(){return ready;},get stage(){return index;},
    get nextLayer(){return ready&&enabled&&near&&!api.busy?entry():null;},
    collectArtifact(entry,node,onDone=()=>{},options={}){
     if(api.busy||collected.has(entry.id))return false;
@@ -104,7 +104,7 @@
    }
   }
   // Keep the actual emptied case and lid in the clearing. Only detach the
-  // two parts of this layer. The next layer stays on the study supports.
+  // two parts of this layer. The next layer rests on the sand.
   let arrival=null;
   function placeOpened(layer,slot,skip){
    const shrine=burialLayers.shrineObjects[slot];
@@ -151,7 +151,7 @@
    if(!stone){
     const next=assembly.model.getObjectByName(layer.content);
     const b=bounds(next),p=assembly.group.position;
-    p.y+=groundHeight(p.x,p.z)+.12-b.min.y;
+    p.y+=groundHeight(p.x,p.z)+.01-b.min.y;
     assembly.group.updateWorldMatrix(true,true);
    }
    if(!skip)arrival={display,target,slot};
@@ -272,6 +272,22 @@
    if(moved)changed();
    refresh();
    if(!moved)message('The burial assembly is still inside. Try moving it again.');
+  }
+  // The three loose finds stay in the clearing until their own notebook
+  // page is confirmed. Aiming across the mummy must not steal their click.
+  function studyFind(item){
+   if(index!==8||api.busy||!item?.ready||item.discoveryLocked||!item.group.visible)return false;
+   const {id}=item.def;
+   if(!contentsFor('inner-coffin-ai').includes(id)||collected.has(id))return false;
+   const entry={...item.def,room:'burial',name:nameForCard(item.def.name)};
+   notebook.studyFind(entry,item.model,model=>{
+    api.collectArtifact(entry,model,()=>{
+     item.group.visible=false;
+     if(item.text)item.text.visible=false;
+     message('Added to Pixel book · '+entry.name);
+    },{instant:true});
+   });
+   return true;
   }
   function interact(lookingAtLayer=false){
    if(api.busy){

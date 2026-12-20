@@ -2,7 +2,7 @@
 (function(root,factory){if(typeof module==='object'&&module.exports)module.exports=factory(require('./burial-character-action.js'));else root.BurialWorldOpening=factory(root.BurialCharacterAction);})(typeof window==='object'?window:globalThis,function(Character){'use strict';
  const ease=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
  function create({THREE:T,scene=null,camera,clearing=null,burialLayers,actorProvider,groundHeight=()=>0,pause=()=>{},resume=()=>{},onStatus=()=>{},onComplete=()=>{},sound=()=>{}}){
-  let active=false,loading=false,pending=null,resolveOpen,rejectOpen,steps=[],stepIndex=0,elapsed=0,pose=null,focus=null,result=null,lastCamera=null,clock=0,paused=false,speed=1.5,controls=null;const completed=new Map(),snapshots=[],created=[],v=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),box=o=>{o.updateWorldMatrix(true,true);return new T.Box3().setFromObject(o);};
+  let active=false,loading=false,pending=null,resolveOpen,rejectOpen,steps=[],stepIndex=0,elapsed=0,pose=null,focus=null,result=null,lastCamera=null,clock=0,paused=false,speed=1.5,controls=null;const completed=new Map(),snapshots=[],v=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),box=o=>{o.updateWorldMatrix(true,true);return new T.Box3().setFromObject(o);};
   const corners=b=>[b.min.x,b.max.x].flatMap(x=>[b.min.y,b.max.y].flatMap(y=>[b.min.z,b.max.z].map(z=>v(x,y,z))));
   function remember(o){if(snapshots.some(s=>s.o===o))return;snapshots.push({o,parent:o.parent,p:o.position.clone(),q:o.quaternion.clone(),s:o.scale.clone(),visible:o.visible});}
   function place(o,world){o.position.copy(o.parent?o.parent.worldToLocal(world.clone()):world);o.updateWorldMatrix(false,true);}
@@ -12,7 +12,7 @@
   function turn(goal){let from,to,difference,clip;const step={duration:1,begin(){from=pose.actor.rotation.y;to=typeof goal==='function'?goal():goal;difference=Math.atan2(Math.sin(to-from),Math.cos(to-from));clip=difference>=0?'Idle_Turn_Left':'Idle_Turn_Right';step.duration=Math.abs(difference)<.08?.12:pose.motion.duration(clip);onStatus('Turning toward the next grip…');},update(t){animateBody({position:pose.actor.position.clone(),yaw:angle(from,to,ease(t)),clip,clipTime:t*pose.motion.duration(clip),clipWeight:Math.min(1,Math.abs(difference)/1.6),normalizeHeading:true,curl:.04});},end(){}};steps.push(step);}
   function walk(to,yaw,waypoints=[]){let from,length,curve;turn(()=>{const d=(waypoints[0]||to).clone().sub(pose.actor.position);return Math.atan2(d.x,d.z);});const step={duration:1,begin(){from=pose.actor.position.clone();curve=new T.CatmullRomCurve3([from,...waypoints,to],false,'centripetal');length=curve.getLength();step.duration=Math.max(.5,length/.75+.30);onStatus(waypoints.length?'Walking around the open door to the next grip…':'Walking to the next grip…');},update(t){const amount=travelRamp(t),point=curve.getPointAt(amount),direction=curve.getTangentAt(amount);point.y=groundHeight(point.x,point.z);animateBody({position:point,yaw:Math.atan2(direction.x,direction.z),clip:'Walking',clipTime:length*amount/1.45*1.033333,clipWeight:Math.min(1,t*9,(1-t)*9),loop:true,curl:.04});},end(){}};steps.push(step);turn(yaw);}
   function travelRamp(t){const ramp=.08;return t<ramp?t*t/(2*ramp*(1-ramp)):t>1-ramp?1-(1-t)*(1-t)/(2*ramp*(1-ramp)):(t-ramp/2)/(1-ramp);}
-  function cameraView(dt=0){if(!focus)return;const target=focus.target,front=focus.front,side=v(front.z,0,-front.x),distance=focus.distance*Math.max(1,.95/camera.aspect),desired=target.clone().addScaledVector(front,distance*.98).addScaledVector(side,distance*.16);desired.y=target.y+distance*.23;camera.position.lerp(desired,dt?1-Math.exp(-dt*4):1);const q=camera.quaternion.clone();camera.lookAt(target);if(dt)camera.quaternion.slerpQuaternions(q,camera.quaternion.clone(),1-Math.exp(-dt*5));camera.updateMatrixWorld(true);}
+  function cameraView(dt=0){if(!focus)return;const target=focus.target,front=focus.front,side=v(front.z,0,-front.x),distance=focus.distance*Math.max(1,.95/camera.aspect),desired=target.clone().addScaledVector(front,distance*.98).addScaledVector(side,distance*.16);desired.y=target.y+distance*(focus.elevation??.23);camera.position.lerp(desired,dt?1-Math.exp(-dt*4):1);const q=camera.quaternion.clone();camera.lookAt(target);if(dt)camera.quaternion.slerpQuaternions(q,camera.quaternion.clone(),1-Math.exp(-dt*5));camera.updateMatrixWorld(true);}
   function reviewControls(){if(typeof document==='undefined')return;if(!controls){controls=document.createElement('div');controls.style.cssText='position:fixed;bottom:85px;left:50%;transform:translateX(-50%);z-index:1000;display:flex;flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 24px);width:max-content;gap:8px;padding:8px;background:#19232de8;border-radius:8px;color:white';controls.setAttribute('aria-label','Opening animation playback');const button=document.createElement('button');button.textContent='Pause';button.onclick=()=>{paused=!paused;button.textContent=paused?'Resume':'Pause';};const select=document.createElement('select');select.setAttribute('aria-label','Animation speed');for(const [value,label]of [[1.5,'1.5× speed'],[1,'Normal speed'],[.5,'Half speed'],[.25,'Quarter speed']]){const option=document.createElement('option');option.value=value;option.textContent=label;select.append(option);}select.onchange=()=>speed=Number(select.value);const skipStep=document.createElement('button');skipStep.textContent='Skip step';skipStep.onclick=()=>skip(false);const skipAll=document.createElement('button');skipAll.textContent='Skip cutscene';skipAll.onclick=()=>skip(true);controls.append(button,select,skipStep,skipAll);document.body.append(controls);}const reveal=active;
    document.body.classList.toggle('shrine-reveal',reveal);
    controls.id='burial-playback';
@@ -21,6 +21,34 @@
   // The clearing runs from the pot range on the left to the course on the
   // right. +Z leads back to the tomb. The open doors face the middle aisle.
   let clearShadows;
+  function groundShadows(){
+   // Soft ground shadows keep the height of the floating shells readable
+   // on devices where real-time shadow maps are disabled.
+   const plane=new T.PlaneGeometry(1,1);
+   const shade=new T.ShaderMaterial({
+    transparent:true,depthWrite:false,
+    vertexShader:`varying vec2 at;
+     void main(){at=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader:`varying vec2 at;
+     void main(){vec2 d=abs(at);float edge=length(d*d);
+      gl_FragColor=vec4(.14,.08,.035,.32*(1.-smoothstep(.12,1.,edge)));}`
+   });
+   const shadows=new T.Group();
+   scene?.add(shadows);
+   clearShadows=()=>{shadows.removeFromParent();plane.dispose();shade.dispose();};
+   function shadow(size){
+    const mesh=new T.Mesh(plane,shade);
+    shadows.add(mesh);
+    mesh.rotation.x=-Math.PI/2;
+    mesh.scale.set(size.x*1.6,size.z*1.55,1);
+    return (p,yaw=0,visible=true)=>{
+     mesh.visible=visible;
+     mesh.position.set(p.x,groundHeight(p.x,p.z)+.045,p.z);
+     mesh.rotation.z=yaw;
+    };
+   }
+   return shadow;
+  }
   function revealShrines(){
    const {x,z,width,length}=clearing,ground=groundHeight(x,z);
    const left=x-width/2,near=z+length/2;
@@ -49,31 +77,7 @@
    actor.y=groundHeight(actor.x,actor.z);
    const yaw=Math.atan2(x-actor.x,z-actor.z);
    result={kind:'shrines',index:0,next:lid,front:v(0,0,-1),nextStage:4};
-   // Soft ground shadows keep the height of the floating shells readable
-   // on devices where real-time shadow maps are disabled.
-   const plane=new T.PlaneGeometry(1,1);
-   const shade=new T.ShaderMaterial({
-    transparent:true,depthWrite:false,
-    vertexShader:`varying vec2 at;
-     void main(){at=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader:`varying vec2 at;
-     void main(){vec2 d=abs(at);float edge=length(d*d);
-      gl_FragColor=vec4(.14,.08,.035,.32*(1.-smoothstep(.12,1.,edge)));}`
-   });
-   const shadows=new T.Group();
-   scene?.add(shadows);
-   clearShadows=()=>{shadows.removeFromParent();plane.dispose();shade.dispose();};
-   function shadow(size){
-    const mesh=new T.Mesh(plane,shade);
-    shadows.add(mesh);
-    mesh.rotation.x=-Math.PI/2;
-    mesh.scale.set(size.x*1.6,size.z*1.55,1);
-    return (p,yaw=0,visible=true)=>{
-     mesh.visible=visible;
-     mesh.position.set(p.x,groundHeight(p.x,p.z)+.045,p.z);
-     mesh.rotation.z=yaw;
-    };
-   }
+   const shadow=groundShadows();
    for(const s of shells)s.shadow=shadow(box(s.o).getSize(v()));
    const caseShadow=shadow(caseBox.getSize(v()));
    shadow(v(.55,0,.48))(actor);
@@ -154,29 +158,62 @@
    add(1.05,t=>{const y=rise*ease(t);place(lid,home.clone().add(v(0,y,0)));hands(1,0,y);},()=>onStatus('Lifting the stone lid clear of the rim…'));
    add(.8,t=>{const amount=push*ease(t);place(lid,home.clone().add(v(0,rise,amount)));hands(1,amount,rise);},()=>onStatus('Shoving the raised lid away from the opening…'));
    add(1.15,t=>{const amount=push+(tipTravel-push)*ease(t);place(lid,home.clone().add(v(0,rise,amount)));hands(1-ease(t),push,rise);},()=>{onStatus('Hands released · the lid slides over the far rim…');sound('scrape',0);});
+   // Swing round to the side as the stone lid tips away. Keep the approach
+   // direction for the next interaction independent of the camera orbit.
+   function orbit(t){
+    const u=ease(t),angle=u*Math.PI/2;
+    focus.front=v(Math.sin(angle),0,-Math.cos(angle));
+    focus.elevation=.23+.21*u;
+   }
    let pivot,local;
-   add(1.5,t=>{const q=new T.Quaternion().setFromAxisAngle(v(1,0,0),Math.PI*.5*ease(t));lid.quaternion.copy(q.clone().multiply(orientation));place(lid,local.clone().applyQuaternion(q).add(pivot));const b=box(lid);if(b.min.y<floor+.025)place(lid,lid.getWorldPosition(v()).add(v(0,floor+.025-b.min.y,0)));hands(0,push,rise);},()=>{onStatus('The stone lid tips completely off the case…');pivot=v(center.x,lidBox.min.y+rise,tipLine);local=lid.getWorldPosition(v()).sub(pivot);sound('drop',0);});
+   add(1.5,t=>{orbit(t*1.5/2.3);const q=new T.Quaternion().setFromAxisAngle(v(1,0,0),Math.PI*.5*ease(t));lid.quaternion.copy(q.clone().multiply(orientation));place(lid,local.clone().applyQuaternion(q).add(pivot));const b=box(lid);if(b.min.y<floor+.025)place(lid,lid.getWorldPosition(v()).add(v(0,floor+.025-b.min.y,0)));hands(0,push,rise);},()=>{onStatus('The stone lid tips completely off the case…');pivot=v(center.x,lidBox.min.y+rise,tipLine);local=lid.getWorldPosition(v()).sub(pivot);sound('drop',0);});
    let dropStart;
-   add(.8,t=>{const point=dropStart.clone();point.z+=size.y*.6*ease(t);point.y-=.65*ease(t);place(lid,point);const b=box(lid);if(b.min.y<floor+.025)place(lid,lid.getWorldPosition(v()).add(v(0,floor+.025-b.min.y,0)));hands(0,push,rise);},()=>{dropStart=lid.getWorldPosition(v());},()=>{const b=box(lid),needed=body.max.z+.12-b.min.z;if(needed>0)place(lid,lid.getWorldPosition(v()).add(v(0,0,needed)));result.lidHorizontalTravel=lid.getWorldPosition(v()).distanceTo(home);result.lidCleared=box(lid).min.z>body.max.z+.1;result.lidRise=rise;if(!result.lidCleared)throw Error('Stone lid has not cleared the case');});
-   add(.5,()=>{},()=>onStatus('Stone lid removed. The nested coffins are revealed.'));transferCoffins(body);
+   add(.8,t=>{orbit((1.5+t*.8)/2.3);const point=dropStart.clone();point.z+=size.y*.6*ease(t);point.y-=.65*ease(t);place(lid,point);const b=box(lid);if(b.min.y<floor+.025)place(lid,lid.getWorldPosition(v()).add(v(0,floor+.025-b.min.y,0)));hands(0,push,rise);},()=>{dropStart=lid.getWorldPosition(v());},()=>{const b=box(lid),needed=body.max.z+.12-b.min.z;if(needed>0)place(lid,lid.getWorldPosition(v()).add(v(0,0,needed)));result.lidHorizontalTravel=lid.getWorldPosition(v()).distanceTo(home);result.lidCleared=box(lid).min.z>body.max.z+.1;result.lidRise=rise;if(!result.lidCleared)throw Error('Stone lid has not cleared the case');});
+   liftCoffins(body,initial);
   }
-  function transferFade(alpha){if(typeof document!=='undefined'){const fade=document.getElementById('collection-fade');if(fade)fade.style.opacity=alpha;}}
-  function transferCoffins(stoneBox){
-   // A brief field-lab transfer, like moving the packed assembly outside.
-   // Do not make one character carry three nested coffins through a solid wall.
-   const coffin=burialLayers.coffinObject,from=box(coffin),size=from.getSize(v()),center=from.getCenter(v()),home=coffin.getWorldPosition(v()),destination=center.clone();destination.z=stoneBox.min.z-.55-size.z/2;const floor=groundHeight(destination.x,destination.z);destination.y=floor+.12+size.y/2;const delta=destination.clone().sub(center);
-   add(.3,t=>transferFade(ease(t)),()=>onStatus('Transferring the nested coffins to the study space outside the stone case…'),()=>{
-    place(coffin,home.clone().add(delta));pose.restore();
-    const supportScene=scene||coffin.parent;if(supportScene){for(const sign of [-1,1]){const support=new T.Mesh(new T.BoxGeometry(size.x+.16,.12,.18),new T.MeshStandardMaterial({color:0x775236,roughness:1}));support.name='coffin-study-support-'+(sign<0?'head':'foot');supportScene.add(support);place(support,v(destination.x,floor+.06,destination.z+sign*size.z*.31));created.push(support);}}
-    const moved=box(coffin);result.coffinClearance=stoneBox.min.z-moved.max.z;result.coffinsOutsideStone=result.coffinClearance>.4;if(!result.coffinsOutsideStone)throw Error('Nested coffins have not cleared the stone case');focus.target.copy(destination);focus.distance=4.8;
+  function liftCoffins(stoneBox,actor){
+   const coffin=burialLayers.coffinObject,home=coffin.getWorldPosition(v());
+   const bounds=box(coffin),size=bounds.getSize(v()),center=bounds.getCenter(v());
+   const startTarget=focus.target.clone(),landing=center.clone();
+   // Leave the explorer's side of the case clear. Only move the intact
+   // assembly sideways once its base has cleared the rim and the explorer.
+   landing.x=actor.x+size.x/2+1.65;
+   landing.z=stoneBox.min.z-.55-size.z/2;
+   const sand=groundHeight(landing.x,landing.z);
+   landing.y=sand+size.y/2+.01;
+   const high=Math.max(stoneBox.max.y+.48,actor.y+2.14)+size.y/2;
+   const shadow=groundShadows();
+   const shade=shadow(size);
+   shadow(stoneBox.getSize(v()))(stoneBox.getCenter(v()));
+   shadow(v(.55,0,.48))(actor);
+   function frame(rise,travel,descend){
+    const point=center.clone().lerp(landing,travel);
+    point.y=center.y+(high-center.y)*rise+.12*Math.sin(Math.PI*travel)+(landing.y-high)*descend;
+    place(coffin,home.clone().add(point).sub(center));
+    shade(point,0,point.x>stoneBox.max.x+size.x*.42);
+    animateBody({position:actor,plantFeet:true,crouch:.045,curl:.05,
+     lookUp:.52*rise-.95*descend,lookSide:1.12*travel});
+    focus.target.copy(startTarget).lerp(point,.45+.45*descend);
+    focus.distance=5.3+.55*rise-2.15*descend;
+    focus.elevation=.44-.22*rise+.28*descend;
+   }
+   add(1.05,t=>frame(ease(t),0,0),()=>onStatus('The nested coffins rise above the stone rim.'));
+   add(1.32,t=>frame(1,ease(t),0),()=>onStatus('The coffins float clear of the sarcophagus.'));
+   add(1.15,t=>frame(1,1,ease(t)),()=>onStatus('The outermost coffin settles on the sand.'),()=>{
+    // Return to a three-quarter view of the lid, clear of the nearby table.
+    result.front=v(.85,0,-.53).normalize();
+    const moved=box(coffin);
+    result.coffinClearance=stoneBox.min.z-moved.max.z;
+    result.coffinsOutsideStone=result.coffinClearance>.4;
+    if(!result.coffinsOutsideStone)throw Error('Nested coffins have not cleared the stone case');
    });
-   add(.35,t=>transferFade(1-ease(t)),()=>onStatus('The full-size coffins are outside the stone case, ready to open.'));
+   add(.38,()=>frame(1,1,1));
   }
-  function finish(error){if(!pending)return;const index=result?.index;let failure=error;try{if(!failure){const next=box(result.next),center=next.getCenter(v()),size=next.getSize(v()),point=center.clone().addScaledVector(result.front,Math.max(size.x,size.z)*.55+1.5);point.y=groundHeight(point.x,point.z);onComplete(point,center);completed.set(index,result.nextStage??index+1);}}catch(e){failure=e;}try{if(failure)for(const s of snapshots){if(s.o.parent!==s.parent)s.parent?.add(s.o);s.o.position.copy(s.p);s.o.quaternion.copy(s.q);s.o.scale.copy(s.s);s.o.visible=s.visible;}}finally{clearShadows?.();clearShadows=null;transferFade(0);if(failure)created.forEach(o=>o.removeFromParent());pose?.restore();active=false;loading=false;reviewControls();burialLayers.setOpeningActive?.(false);if(lastCamera){camera.position.copy(lastCamera.p);camera.quaternion.copy(lastCamera.q);}const resolve=resolveOpen,reject=rejectOpen;pending=null;resolveOpen=rejectOpen=null;resume();if(failure)reject?.(failure);else resolve?.(completed.get(index));}}
+  function finish(error){if(!pending)return;const index=result?.index;let failure=error;try{if(!failure){const next=box(result.next),center=next.getCenter(v()),size=next.getSize(v()),point=center.clone().addScaledVector(result.front,Math.max(size.x,size.z)*.55+1.5);point.y=groundHeight(point.x,point.z);onComplete(point,center);completed.set(index,result.nextStage??index+1);}}catch(e){failure=e;}try{if(failure)for(const s of snapshots){if(s.o.parent!==s.parent)s.parent?.add(s.o);s.o.position.copy(s.p);s.o.quaternion.copy(s.q);s.o.scale.copy(s.s);s.o.visible=s.visible;}}finally{clearShadows?.();clearShadows=null;pose?.restore();active=false;loading=false;reviewControls();burialLayers.setOpeningActive?.(false);if(lastCamera){camera.position.copy(lastCamera.p);camera.quaternion.copy(lastCamera.q);}const resolve=resolveOpen,reject=rejectOpen;pending=null;resolveOpen=rejectOpen=null;resume();if(failure)reject?.(failure);else resolve?.(completed.get(index));}}
   function beginStep(step){if(!step.started){step.started=true;step.begin();}}
   function skip(all=true){if(!active)return;if(all)result.skipped=true;try{do{const step=steps[stepIndex];beginStep(step);clock+=Math.max(0,step.duration-elapsed);step.update(1);step.end();stepIndex++;elapsed=0;}while(all&&stepIndex<steps.length);if(stepIndex===steps.length)finish();else{beginStep(steps[stepIndex]);steps[stepIndex].update(0);cameraView();}}catch(error){finish(error);}}
   function update(dt){if(!active||paused)return;try{let remaining=Math.max(0,Math.min(dt,.1))*speed;while(remaining>0&&stepIndex<steps.length){const step=steps[stepIndex];beginStep(step);const advance=Math.min(remaining,step.duration-elapsed);elapsed+=advance;clock+=advance;remaining-=advance;step.update(Math.min(1,elapsed/step.duration));if(elapsed>=step.duration-1e-8){step.end();stepIndex++;elapsed=0;}}cameraView(dt);if(stepIndex===steps.length)finish();}catch(error){finish(error);}}
-  async function open(index){if(completed.has(index))return completed.get(index);if(pending)return pending;if(index<0||index>4)throw Error('Unknown burial layer');pending=new Promise((resolve,reject)=>{resolveOpen=resolve;rejectOpen=reject;});loading=true;snapshots.length=0;created.length=0;result={index};lastCamera=null;const promise=pending;try{onStatus('Preparing the Adventurer opening animation…');const data=await actorProvider();pose=pose||Character.create({THREE:T,actorData:data});lastCamera={p:camera.position.clone(),q:camera.quaternion.clone()};snapshots.length=0;steps=[];stepIndex=elapsed=clock=0;paused=false;[...burialLayers.shrineObjects,...burialLayers.stoneObjects,burialLayers.coffinObject].filter(Boolean).forEach(remember);burialLayers.setWorldOpening?.(true);burialLayers.setOpeningActive?.(true);pause();active=true;loading=false;if(clearing&&index===0)revealShrines();else if(index<4)shrine(index);else stone();reviewControls();cameraView();}catch(error){finish(error);}return promise;}
+  async function open(index){if(completed.has(index))return completed.get(index);if(pending)return pending;if(index<0||index>4)throw Error('Unknown burial layer');pending=new Promise((resolve,reject)=>{resolveOpen=resolve;rejectOpen=reject;});loading=true;snapshots.length=0;result={index};lastCamera=null;const promise=pending;try{onStatus('Preparing the Adventurer opening animation…');const data=await actorProvider();pose=pose||Character.create({THREE:T,actorData:data});lastCamera={p:camera.position.clone(),q:camera.quaternion.clone()};snapshots.length=0;steps=[];stepIndex=elapsed=clock=0;paused=false;[...burialLayers.shrineObjects,...burialLayers.stoneObjects,burialLayers.coffinObject].filter(Boolean).forEach(remember);burialLayers.setWorldOpening?.(true);burialLayers.setOpeningActive?.(true);pause();active=true;loading=false;if(clearing&&index===0)revealShrines();else if(index<4)shrine(index);else stone();reviewControls();cameraView();}catch(error){finish(error);}return promise;}
   return{open,update,skip,skipStep:()=>skip(false),get active(){return active;},get busy(){return active||loading;},get lastResult(){return result;},setPaused(value){paused=!!value;},setSpeed(value){if([.25,.5,1,1.5].includes(value))speed=value;},get paused(){return paused;},get usedClips(){return pose?.usedClips||[];},get phase(){return active?stepIndex:loading?'loading':'idle';}};
  }
  return{create};
