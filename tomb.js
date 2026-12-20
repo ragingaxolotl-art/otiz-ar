@@ -69,7 +69,9 @@
  function playLabel(text){return window.TombInspector.playLabel(text);}
  const credits=[{name:'Tomb reconstruction',credit:'akurtulus',url:'https://skfb.ly/ouRUN',license:'CC BY 4.0',licenseUrl:'https://creativecommons.org/licenses/by/4.0/'},{name:'Adventurer · burial opening cutscenes',credit:'User-provided Meshy/Mixamo character',url:'assets/characters/adventurer-mixamo.source.json',license:'User-provided model record',licenseUrl:'assets/characters/adventurer-mixamo.source.json'},...defs];
  for(const d of credits){const li=document.createElement('li'),a=document.createElement('a'),l=document.createElement('a');a.href=d.url;a.textContent=d.name;a.target='_blank';a.rel='noopener';l.href=d.licenseUrl;l.textContent=d.license;l.target='_blank';l.rel='noopener';li.append(a,document.createTextNode(' — '+d.credit+' · '),l);$('credits').append(li)}
- function fail(message){testRun?.fail(message);$('load-message').textContent=message;$('retry').hidden=false;$('retry').onclick=()=>location.reload()}
+ const arrival=window.TombArrival;
+ function fail(message){testRun?.fail(message);arrival.fail(message);}
+ arrival.phase(66,'Starting the 3D view…');
  if(!T){fail('The 3D engine could not load. Refresh the page to try again.');return}
  const graphicsDevice={userAgent:navigator.userAgent,deviceMemory:navigator.deviceMemory,devicePixelRatio:window.devicePixelRatio||1},graphicsChoice=window.TombPerformance.preference(localStorage,location.search),initialGraphics=window.TombPerformance.profile(graphicsChoice,graphicsDevice);
  const limitTextures=()=> (renderer?.userData?.graphicsQuality||initialGraphics.id)==='low';
@@ -111,21 +113,36 @@
   $('asset-status').textContent=Rooms.labels[name];
  }
  const screenLoad=$('room-transition');
+ let entranceMeter=null;
  const paint=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
  function progress(text,count,total){
   $('room-step').textContent=text;
   const bar=$('room-progress');
-  if(total){bar.max=total;bar.value=count;}else bar.removeAttribute('value');
+  if(entranceMeter){
+   // The three connected rooms report their own counts. Keep one bar for
+   // the whole walk inside and save the last step for the first frame.
+   const {done,rooms}=entranceMeter;
+   bar.max=rooms+1;
+   const value=Math.max(bar.value,done+(total?Math.min(1,count/total):0));
+   if(value)bar.value=value;
+   else bar.removeAttribute('value');
+  }else if(total){bar.max=total;bar.value=count;}else bar.removeAttribute('value');
  }
  // Keep the current area usable until preparation succeeds. Only the current
  // trip may place its objects, even if a previous request finishes late.
- function travelScreen(title,step,failure,prepare){
+ function travelScreen(title,step,failure,prepare,entranceRooms=0){
   putBack();clearInput();releaseMouse();
   const trip=++travelId,active=()=>travel===trip;
   travel=trip;suspended=true;
   const cancel=$('room-cancel'),retry=$('room-retry');
   return new Promise(resolve=>{
+   function clearEntrance(){
+    if(!entranceMeter)return;
+    entranceMeter=null;
+    globalThis.TombArrival?.leave();
+   }
    function finish(moved){
+    clearEntrance();
     travel=null;travelTarget=null;
     screenLoad.close();screenLoad.hidden=true;
     cancel.onclick=retry.onclick=null;
@@ -138,6 +155,11 @@
     $('room-hint').textContent='The first visit may take a minute.';
     retry.hidden=true;retry.onclick=null;
     $('room-progress').hidden=false;
+    if(entranceRooms){
+     entranceMeter={done:0,rooms:entranceRooms};
+     $('room-progress').value=0;
+     globalThis.TombArrival?.enter();
+    }
     progress(step);
     try{
      // Paint the black screen before any downloads or geometry work.
@@ -158,6 +180,7 @@
     }catch(error){
      if(!active())return;
      console.warn(error);
+     clearEntrance();
      testRun?.fail(failure);
      $('room-destination').textContent=failure;
      $('room-progress').hidden=true;
@@ -184,9 +207,13 @@
      if(room==='outside'){if(!await ensureOutside())throw Error('Valley unavailable');}
      else await loadRoom(room);
      if(!active())return;
+     if(entranceMeter){
+      entranceMeter.done++;
+      progress('Preparing '+(Rooms.labels[Rooms.connected(name)[entranceMeter.done]]||'your first view')+'…');
+     }
     }
     return ()=>{showRoom(name);arrive();};
-   });
+   },entrance?Rooms.connected(name).length:0);
  }
  function moveBurialOutside(){
   // The collection owns the Move action and is already busy for this trip.
@@ -681,6 +708,7 @@
  function select(){$('senet-game-held').hidden=true;for(const e of exhibits)e.text.visible=false;if(held){if(!held.loadingDetail)detail.focus(held.cabinet?held.cabinet.inspectTarget():held);label('Holding '+(held.canopic?held.canopic.selectedName:held.cabinet?held.cabinet.selectedName:held.def.name)+' · right-click / Q / B to put back');$('pick-label').textContent=held.cabinet||held.canopic?'Put back':'Collect';$('pick').disabled=false;return}camera.updateMatrixWorld();const activity=chariotWorkshop?.target()||outdoorGames?.target();if(activity){focus=null;detail.clear();$('pick').disabled=false;$('pick-label').textContent=activity.verb||'Play';label(activity.label+' · click / E / A');return;}ray.setFromCamera(new T.Vector2(0,0),camera);ray.far=3.2;const candidates=picking.candidates(exhibits.filter(e=>e.ready&&!e.inactive&&e.group.visible),ray),hits=ray.intersectObjects(candidates.filter(e=>e.def.interaction!=='burial-layer').map(e=>e.group),true).filter(h=>window.TombCollection.visible(h.object));for(const e of candidates.filter(e=>e.def.interaction==='burial-layer')){if(e.def.id!==burialLayers.layers[burialLayers.stage].id||e.def.id==='nested-coffins-ai'&&(collection.stage>=8||window.TombCollection.coffins.every(c=>collection.collected.includes(c.id))))continue;const hit=ray.ray.intersectBox(e.pickBounds,new T.Vector3());if(hit&&camera.position.distanceTo(hit)<=ray.far)hits.push({object:e.group,distance:camera.position.distanceTo(hit)});}hits.sort((a,b)=>a.distance-b.distance);focus=null;if(hits.length){const hit=hits[0];const item=exhibits.find(e=>{let p=hit.object;while(p){if(p===e.group)return true;p=p.parent}return false});ray.far=hit.distance-.05;const wall=ray.intersectObjects(visibleColliders(),false);if(!wall.length)focus=item}detail.focus(null);if(focus)focus.text.visible=true;ring.material.color.set(focus?0xeac25b:0xffefd0);if(collection.nextLayer&&(!focus||focus.def.interaction==='burial-layer'))return promptLayer(collection.nextLayer);$('pick').disabled=!focus;$('pick-label').textContent=focus?.def.interaction==='burial-layer'?(exteriorLink?.canOpen()?'Open':'Move outside'):'Inspect';label(focus?focus.def.name+(focus.def.interaction==='burial-layer'?(exteriorLink?.canOpen()?' · left-click / E / A to open':' · move the packed assembly outside to open'):' · left-click / E / A to inspect'):'Look at a nearby artifact · left-click / E / A to pick up')}
  function normalize(model,size){model.updateMatrixWorld(true);const b=new T.Box3().setFromObject(model),center=b.getCenter(new T.Vector3()),dims=b.getSize(new T.Vector3()),s=size/Math.max(dims.x,dims.y,dims.z);const group=new T.Group();group.add(model);model.position.sub(center);model.scale.multiplyScalar(s);model.position.multiplyScalar(s);return group}
  async function load(){try{
+  arrival.phase(72,'Building the entrance stairs…');
   const entryStone=new T.MeshStandardMaterial({color:0xc7b58d,roughness:1});function entryBlock(w,h,d,x,y,z){const block=new T.Mesh(new T.BoxGeometry(w,h,d),entryStone);block.position.set(x,y,z);stairs.add(block);block.updateMatrixWorld(true);colliders.push(block);entryBlocks.push(block);return block;}
  entryBlock(1.6,.2,.7,2.45,4.86,-21.25);/* Open the old rear barrier so the landing joins the exterior. */for(const x of[1.55,3.35])entryBlock(.12,.5,.7,x,5.21,-21.25);for(let i=0;i<16;i++){const top=4.96-(i+1)*(4.96-1.725)/16,z=-20.9+(i+.5)*.325;entryBlock(1.6,top-1.5,.325,2.45,(top+1.5)/2,z);for(const x of[1.55,3.35])entryBlock(.18,5.35-top,.325,x,(top+5.35)/2,z);}
  areas.show('outside');
@@ -731,7 +759,9 @@
   catch(error){console.error('Chariot workshop unavailable',error);toast('Chariot parts could not load. Other exhibits remain available.');}
  }
  loadOutside=async()=>{
+  arrival.phase(80,'Loading the rocks and sand…');
   const world=await exteriorLink.loadWorld(),outdoors=exteriorLink.outdoors;
+  arrival.phase(90,'Setting up the valley…');
   entryStone.map=world.textures.limestone;
   entryStone.color.setHex(0xd2c7ae);
   entryStone.needsUpdate=true;
@@ -924,8 +954,11 @@
  }
  if(!await ensureOutside())throw Error('Could not load the excavation approach');
  startOutside(false);
+ arrival.phase(96,'Preparing your first view…');
  await graphics.prepare(stairs);
- $('loading').hidden=true;$('welcome').hidden=false;resize();
+ updateCamera();scene.updateMatrixWorld(true);render();
+ arrival.ready();
+ $('welcome').hidden=false;resize();
  if(testRun){
   await setMode('landscape');
   testRun.ready({
