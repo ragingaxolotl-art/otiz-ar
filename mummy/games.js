@@ -604,7 +604,7 @@ root.TombOutdoorGames={create({T,scene,camera,canvas,loader,height,textures,isUn
    if(!shade.parent)source.parent.add(shade);
    pose.position.copy(body.position);pose.position.y+=.004;
    pose.rotation.set(-Math.PI/2,body.rotation.y,0,'YXZ');
-   pose.translateY(-.55*down);pose.scale.set(1.7,1.15+2*down,1);pose.updateMatrix();
+   pose.translateY(-.55*down);pose.scale.set(1.7,1.15+2*Math.abs(down),1);pose.updateMatrix();
    shade.setMatrixAt(i,pose.matrix);shade.count=Math.max(shade.count,i+1);shade.instanceMatrix.needsUpdate=true;
   }
   function hide(){
@@ -626,14 +626,22 @@ root.TombOutdoorGames={create({T,scene,camera,canvas,loader,height,textures,isUn
   return {get,host,hide,shadow,release};
  }
 
- function challenge(T,pool,{number=0,stationary=false}={}){
-  // Stagger the rows so there are open throws between the nearer mummies.
-  const slots=[[-1.58,5.65],[1.58,5.65],[-3.65,8.2],[3.65,8.2],
-   [-3.88,5.65],[3.88,5.65],[-.79,8.2],[.79,8.2],[-1.82,10.8],[1.82,10.8]];
+ function challenge(T,pool,{number=0,stationary=false,random=Math.random}={}){
+  // Coordinates are relative to the throwing line, with negative Z downrange.
+  const slots=[[-1.12,-4.15],[2.25,-6.1],[-3.62,-8.1],[.22,-11.18],
+   [3.73,-9.16],[-.48,-7.56],[3.4,-4.29],[-2.24,-10.6],[1.6,-8.75],[-3.66,-5.58]];
   const members=[],targets=[];
   const headSize=new T.Vector3(.92,.92,.9),torsoSize=new T.Vector3(.58,1.08,.5);
   const center=new T.Vector3();
-  let origin,age,hits,adding,sample,frames,phase,wait;
+  const between=(lo,hi)=>lo+random()*(hi-lo);
+  const pick=list=>list[Math.floor(random()*list.length)];
+  const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
+  const inside=(x,z)=>Math.abs(x)<=4.26&&z<=-3.65&&x*x+z*z<132.25;
+  const rests=['Idle','Sway','Reel'];
+  // Clip speed in metres per second. Negative strides travel backwards.
+  const gaits={Wander:.57,Retreat:-.58,Hurry:1.36,Veer:1.25,Backpedal:-1.16};
+  const strides=Object.keys(gaits);
+  let origin,hits,adding,sample,frames,phase,wait,flip,firstGait,firstRest,falls,lastFall;
   function bounds(m){
    const body=m.player.body;
    body.updateMatrixWorld(true);
@@ -642,39 +650,148 @@ root.TombOutdoorGames={create({T,scene,camera,canvas,loader,height,textures,isUn
    center.set(0,.53,0).add(body.position);
    m.boxes[1].bounds.setFromCenterAndSize(center,torsoSize);
   }
-  function walk(m,dt){
-   const {player,x,d,offset}=m,body=player.body;
-   const t=age*(d<7?1.14:d<10?.91:.84)+offset;
-   const wave=stationary?0:Math.sin(t),speed=stationary?0:Math.cos(t);
-   body.position.set(origin.x+x+wave*(d<7?.79:.87),origin.y+.012,origin.z-d);
-   body.rotation.y=stationary?-.065*x:1.04*Math.tanh(2.6*speed);
-   if(!stationary){
-    const pause=Math.abs(speed)<.24;
-    if(pause!==m.pause){
-     player.play(pause?'Idle':'Wander',m.rate,false,.2);
-     player.seek(m.seed);m.pause=pause;
-    }
+  // A standing target is a point. From the moment it is hit, reserve the
+  // whole segment from its feet to the final position of its head.
+  function distanceSq(x,z,o){
+   let dx=x-o.x,dz=z-o.z;
+   if(o.state!=='live'){
+    const t=Math.max(0,Math.min(o.length,dx*o.sx+dz*o.sz));
+    dx-=t*o.sx;dz-=t*o.sz;
    }
-   player.tick(dt);bounds(m);pool.shadow(m.i,body,0);
+   return dx*dx+dz*dz;
+  }
+  function space(x,z,m){
+   let r=Infinity;
+   for(const o of members)if(o!==m)r=Math.min(r,distanceSq(x,z,o));
+   return r;
+  }
+  function motion(m,clip,first){
+   m.clip=clip;
+   m.player.play(clip,m.rate,false,first?0:.23);
+   m.player.seek(random());
+  }
+  function rest(m,first){
+   m.time=between(.65,2.85)*(stationary?2:1);
+   m.speed=0;
+   motion(m,first?rests[(firstRest+m.i)%3]:pick(rests.filter(c=>c!==m.clip)),first);
+  }
+  function travel(m,first){
+   // Pick a new destination independently. Favour a return towards the
+   // starting depth after a long excursion, keeping near and far throws.
+   let x,z;
+   for(let tries=0;tries<16;tries++){
+    x=between(-4.21,4.21);z=m.home+between(-3.3,3.3);
+    if(inside(x,z)&&space(x,z,m)>1.55&&(x-m.x)**2+(z-m.z)**2>3)break;
+    x=0;z=-7.5;
+   }
+   m.goalX=x;m.goalZ=z;
+   const choices=strides.filter(c=>c!==m.clip&&Math.sign(gaits[c])===Math.sign(z-m.z));
+   const clip=first?strides[(firstGait+m.i)%strides.length]:
+    pick(choices.length&&random()<.72?choices:strides.filter(c=>c!==m.clip));
+   m.speed=Math.abs(gaits[clip])*m.rate;
+   m.time=between(1.7,4.3)/Math.max(.85,m.speed);
+   m.angle=Math.atan2(x-m.x,z-m.z);m.steerIn=0;
+   motion(m,clip,first);
+  }
+  // Look ahead a few times a second. Prefer a clear tangent around a
+  // fallen body over walking straight at it and reversing on contact.
+  function steer(m){
+   const goal=Math.atan2(m.goalX-m.x,m.goalZ-m.z);
+   let best=-Infinity;
+   for(const offset of [0,.44,-.44,.88,-.88,1.32,-1.32,1.85,-1.85,2.45,-2.45,Math.PI]){
+    const a=goal+offset,dx=Math.sin(a),dz=Math.cos(a);
+    let score=Math.cos(offset)+.56*Math.cos(a-m.angle);
+    for(const step of [.35,.8,1.35]){
+     const x=m.x+step*dx,z=m.z+step*dz;
+     if(!inside(x,z)){score-=1.85/step;break;}
+     const clearance=space(x,z,m);
+     if(clearance<1.05){score-=2/step;break;}
+     if(clearance<1.85)score-=.36*(1.85-clearance);
+    }
+    if(score>best){best=score;m.desired=a;}
+   }
+   m.steerIn=between(.12,.21);
+  }
+  function walk(m,dt){
+   const body=m.player.body;
+   m.time-=dt;
+   if(m.time<=0){
+    if(stationary||(m.speed&&random()<.53))rest(m);
+    else travel(m);
+   }
+   let yaw=Math.atan2(-m.x,-m.z);
+   if(m.speed){
+    m.steerIn-=dt;
+    if(m.steerIn<=0)steer(m);
+    const turn=wrap(m.desired-m.angle);
+    m.angle+=Math.sign(turn)*Math.min(Math.abs(turn),dt*4.8);
+    yaw=m.angle+(gaits[m.clip]<0?Math.PI:0);
+    const step=dt*m.speed*Math.max(.13,Math.cos(turn));
+    const x=m.x+step*Math.sin(m.angle),z=m.z+step*Math.cos(m.angle);
+    if(inside(x,z)&&space(x,z,m)>=1){
+     m.x=x;m.z=z;m.blocked=0;
+    }else if((m.blocked+=dt)>.34){
+     m.blocked=0;rest(m);
+    }
+    if((m.goalX-m.x)**2+(m.goalZ-m.z)**2<.12)m.time=0;
+   }
+   body.position.set(origin.x+m.x,origin.y+.012,origin.z+m.z);
+   body.rotation.y=dt?body.rotation.y+wrap(yaw-body.rotation.y)*(1-Math.exp(-dt*6)):yaw;
+   m.player.tick(dt);bounds(m);pool.shadow(m.i,body,0);
   }
   function add(){
-   const i=members.length,[x,d]=slots[i],player=pool.get(i);
+   const i=members.length,player=pool.get(i),slot=slots[i];
+   let x=slot[0]*flip+between(-.23,.23),z=slot[1]+between(-.23,.23);
+   // Automatic scaling can add a pair after walkers have left their starts.
+   if(space(x,z)<1.82){
+    let best=0;
+    for(const [u,v] of slots){
+     const r=space(u*flip,v);
+     if(r>best){best=r;x=u*flip;z=v;}
+    }
+   }
    const boxes=[{bounds:new T.Box3()},{bounds:new T.Box3()}];
-   const m={i,x,d,player,boxes,head:player.body.getObjectByName('Head'),state:'live',
-    offset:d<7?-.1:d<10?Math.PI-.1:-.08,seed:(i*.382+.13)%1,rate:.84+(i*7%9)*.04,pause:stationary};
+   const m={i,x,z,home:z,player,boxes,head:player.body.getObjectByName('Head'),state:'live',
+    rate:between(.81,1.22),blocked:0};
    members.push(m);targets.push(...boxes);
+   // A clone of a turned host can inherit half turns around X and Z.
+   // Clear all axes before controlling its heading with Y alone.
+   player.body.rotation.set(0,0,0);
    player.body.visible=true;player.body.scale.setScalar(1);
-   player.play(stationary?'Idle':'Wander',m.rate,false,0);player.seek(m.seed);
+   if(stationary||i%4===3)rest(m,true);else travel(m,true);
    walk(m,0);
   }
   function reset(at){
    pool.hide();members.length=targets.length=0;
-   origin=at;age=hits=wait=frames=sample=0;phase='play';adding=!number;
+   origin=at;hits=wait=frames=sample=0;phase='play';adding=!number;
+   flip=random()<.5?-1:1;firstGait=Math.floor(random()*strides.length);
+   firstRest=Math.floor(random()*3);falls=[];lastFall=null;
    const count=number?Math.min(10,Math.max(4,Math.floor(number))):4;
    while(members.length<count)add();
   }
+  function fall(m){
+   if(!falls.length)falls=['Fall','Stumble','Tumble'];
+   const clip=pick(falls.filter(name=>name!==lastFall));
+   falls.splice(falls.indexOf(clip),1);lastFall=clip;
+   m.back=clip==='Stumble';m.length=m.back?1.38:1.23;
+   // Local head offsets measured from the last frame of each clip.
+   const lean=m.back?-3.11:clip==='Tumble'?.23:-.23;
+   const yaw=m.player.body.rotation.y;
+   const preferred=yaw+lean+between(-.67,.67);
+   let best=-Infinity;
+   for(let j=0;j<16;j++){
+    const a=preferred+j*Math.PI/8,sx=Math.sin(a),sz=Math.cos(a);
+    const x=m.x+m.length*sx,z=m.z+m.length*sz;
+    const gap=Math.min(space(x,z,m),space(m.x+.64*sx,m.z+.64*sz,m));
+    const score=Math.cos(a-preferred)+Math.min(2,gap)*.25
+     -Math.max(0,1.16-gap)*12-(Math.abs(x)>4.5?4:0);
+    if(score>best){best=score;m.sx=sx;m.sz=sz;m.turn=wrap(a-lean-yaw);}
+   }
+   m.state='fall';m.age=0;m.yaw=yaw;
+   m.player.play(clip,(m.back?1.26:1)*between(.91,1.12),true,.11);
+   for(const o of members)o.steerIn=0;
+  }
   function update(dt){
-   age+=dt;
    // Measure real rendered frames, including the cost of the current crowd.
    // A slow window or the first hit fixes the goal for the rest of the round.
    if(adding){
@@ -694,14 +811,19 @@ root.TombOutdoorGames={create({T,scene,camera,canvas,loader,height,textures,isUn
     else if(m.state==='fall'){
      m.age+=dt;
      const turn=Math.min(1,m.age/.4);
-     player.body.rotation.y=m.yaw*(1-turn)-.055*m.x*turn;
-     player.tick(dt);pool.shadow(m.i,player.body,Math.min(1,m.age*1.3));
+     player.body.rotation.y=m.yaw+m.turn*turn*turn*(3-2*turn);
+     player.tick(dt);pool.shadow(m.i,player.body,(m.back?-1:1)*Math.min(1,m.age*1.3));
      if(player.ended)m.state='down';
     }else if(m.state==='rise'){
-     m.age+=dt;player.tick(dt);pool.shadow(m.i,player.body,Math.max(0,1-m.age/2.7));
+     m.age+=dt;player.tick(dt);
+     // Turn in the final step of getting up, before the applause starts.
+     const u=Math.min(1,Math.max(0,(m.age-2.12)/.95));
+     const yaw=m.yaw+m.turn;
+     player.body.rotation.y=yaw+wrap(Math.atan2(-m.x,-m.z)-yaw)*u*u*(3-2*u);
+     pool.shadow(m.i,player.body,(m.back?-1:1)*Math.max(0,1-m.age/2.7));
      if(player.ended){m.state='clap';player.play('Clap',m.rate,false,.17);}
     }else if(m.state==='clap'){
-     player.body.rotation.y*=Math.exp(-dt*5);player.tick(dt);
+     player.tick(dt);
     }
    }
    // No mixer updates or picking on downed mummies while others are in play.
@@ -709,7 +831,7 @@ root.TombOutdoorGames={create({T,scene,camera,canvas,loader,height,textures,isUn
     wait+=dt;
     if(wait>=.55){
      phase='rise';
-     for(const m of members){m.age=0;m.state='rise';m.player.play('Rise',1.48,true,.24);}
+     for(const m of members){m.age=0;m.state='rise';m.player.play(m.back?'SitUp':'Rise',1.48,true,.28);}
     }
    }else if(phase==='rise'&&members.every(m=>m.state==='clap')){
     phase='clap';return {message:'A round of applause! You got all '+hits+'.'};
@@ -718,9 +840,8 @@ root.TombOutdoorGames={create({T,scene,camera,canvas,loader,height,textures,isUn
   function hit(target){
    const m=members.find(m=>m.boxes.includes(target));
    if(!m||m.state!=='live')return;
-   adding=false;hits++;m.state='fall';m.age=0;m.yaw=m.player.body.rotation.y;
+   adding=false;hits++;fall(m);
    for(const box of m.boxes)box.broken=true;
-   m.player.play('Fall',1,true,.09);
    const left=members.length-hits;
    return left?left+' still standing.':'All '+hits+' down!';
   }
