@@ -10,10 +10,10 @@
  const timingSpecs=[['cameraFadeOut','Fade out of first person',.35,.05,2,.05],['cameraFadeIn','Fade into third person',.4,.05,2,.05],['cardDelay','Delay before card appears',0,0,3,.05],['slamDuration','Pixel slam duration',.35,.05,2,.05],['collectDelay','Collect appears after slam',.25,0,3,.05],['cardHold','Extra time on collection card',2,0,5,.1],['animationDelay','Pause after clicking Collect',0,0,2,.05],['speed','Push animation speed',1,.25,2,.05],['releaseHold','Pause before lid tips',.12,0,2,.02],['stepBackDuration','Hands release / step back',.55,.1,2,.05],['tipDuration','Tip over the rim',.65,.15,2,.05],['dropDuration','Fall to the floor',.9,.2,3,.05],['fadeStart','Disappear starts into fall',.2,0,1,.05],['fadeDuration','Disappear fade duration',.35,.05,2,.05],['bottomFadeDuration','Bottom / box disappears',.35,.05,2,.05]];
  function readTiming(storage){let saved={};try{saved=JSON.parse(storage.getItem('adventurer-lid-timing-v1'))||{};}catch{}return Object.fromEntries(timingSpecs.map(([key,,value,min,max])=>[key,Number.isFinite(saved[key])?Math.max(min,Math.min(max,saved[key])):value]));}
  function visible(object){for(let o=object;o;o=o.parent)if(!o.visible)return false;return true;}
- function create({THREE:T,scene,camera,loader,burialLayers,notebook,colliders=null,burialLayersSkipped=()=>false,loadExplorer=()=>loader.loadAsync('assets/egypt/chrome-v1/adventurer.glb'),pause=()=>{},resume=()=>{},aimAt=()=>{},approach=()=>{},openEnclosure=()=>{},openLayers=null,onCoffinOpened=()=>0,contentsFor=()=>[],changed=()=>{},sound=()=>{},message=()=>{},nameForCard=name=>name,openingGate=null,groundHeight=()=>0}){
+ function create({THREE:T,scene,camera,loader,burialLayers,notebook,studyWornFinds=false,colliders=null,burialLayersSkipped=()=>false,loadExplorer=()=>loader.loadAsync('assets/egypt/chrome-v1/adventurer.glb'),pause=()=>{},resume=()=>{},aimAt=()=>{},approach=()=>{},openEnclosure=()=>{},openLayers=null,onCoffinOpened=()=>0,contentsFor=()=>[],changed=()=>{},sound=()=>{},message=()=>{},nameForCard=name=>name,openingGate=null,groundHeight=()=>0}){
   const $=id=>document.getElementById('collection-'+id),timing=readTiming(localStorage),collected=new Set(),snapshots=new Map();
   const host=document.createElement('section');host.id='tomb-collection';host.hidden=true;host.setAttribute('aria-label','Burial collection');
-  host.innerHTML='<p id="collection-progress"></p><p id="collection-status" role="status">Loading burial collection…</p><button id="collection-action" type="button">Open outermost shrine</button><button id="collection-skip" type="button" hidden>Skip cutscene</button><div id="collection-aim-tools" hidden><button id="collection-aim-mask" type="button">Look at mask</button><button id="collection-aim-staff" type="button">Look at crook and staff</button></div><button id="collection-analyze" type="button" hidden>Analyze in book</button><details><summary>Sequence timing</summary><p>Saved timing from the test. Changes save automatically.</p><div id="collection-timings"></div></details>';
+  host.innerHTML='<p id="collection-progress"></p><p id="collection-status" role="status">Loading burial collection…</p><button id="collection-action" type="button">Open outermost shrine</button><button id="collection-skip" type="button" hidden>Skip cutscene</button><div id="collection-aim-tools" hidden><button id="collection-aim-mask" type="button">Look at mask</button><button id="collection-aim-staff" type="button">Look at crook and flail</button></div><button id="collection-analyze" type="button" hidden>Analyze in book</button><details><summary>Sequence timing</summary><p>Saved timing from the test. Changes save automatically.</p><div id="collection-timings"></div></details>';
   document.body.append(host);
   const overlay=document.createElement('div');overlay.id='collection-overlay';overlay.innerHTML='<div id="collection-fade" aria-hidden="true"></div><section id="collection-card" hidden aria-label="Collect item"><img id="collection-art" width="128" height="128" alt=""><h2 id="collection-name"></h2><p id="collection-card-action">COLLECT</p><button id="collection-confirm" type="button" hidden>Collect</button></section>';document.body.append(overlay);
   for(const [key,label,,min,max,step]of timingSpecs){const row=document.createElement('label'),out=document.createElement('output'),input=document.createElement('input');input.type='range';input.min=min;input.max=max;input.step=step;input.value=timing[key];input.id='collection-timing-'+key;row.htmlFor=input.id;row.append(label+' ',out);const display=()=>out.textContent=key==='fadeStart'?Math.round(timing[key]*100)+'%':timing[key].toFixed(2)+(key==='speed'?'×':'s');display();input.oninput=()=>{timing[key]=Number(input.value);display();try{localStorage.setItem('adventurer-lid-timing-v1',JSON.stringify(timing));}catch{}};$('timings').append(row,input);}
@@ -252,9 +252,9 @@
     status('Record → Reveal item → Open lid. The coffin goes into your book when the lid opens.');
    }else{
     const remaining=contentsFor('inner-coffin-ai').filter(id=>!collected.has(id));
-    $('action').textContent=aimed?'Collect '+aimed.name:both?'All layers collected':'Look at the mask or crook and staff';
+    $('action').textContent=aimed?(studyWornFinds?'Study ':'Collect ')+aimed.name:both?'All layers collected':'Look at the mask or crook and flail';
     $('action').disabled=!aimed;
-    status(both?(remaining.length?'Look beside the coffin for the remaining finds.':'All burial items are in your book. Analyze them or continue exploring.'):aimed?aimed.name+' · click or E to collect':'Aim at the mask or crook and staff to collect each one.');
+    status(both?(remaining.length?'Look beside the coffin for the remaining finds.':'All burial items are in your book. Analyze them or continue exploring.'):aimed?aimed.name+(studyWornFinds?' · click or E to inspect':' · click or E to collect'):'Aim at the mask or crook and flail to examine each one.');
    }
    if(lastCollected)$('analyze').textContent='Analyze '+(lastCollectedName||'item')+' in book';
   }
@@ -300,7 +300,16 @@
    if(index>=8){
     const item=findAimed();
     if(!item)return false;
-    startCard({...item,kind:'item'});
+    if(studyWornFinds){
+     // Keep the originals on the wrappings until the player accepts the notes.
+     // The same pre-fade snapshot supplies both the study page and the book.
+     notebook.studyFind(item,snapshots.get(item.id),()=>{
+      if(index!==8||api.busy||collected.has(item.id))return;
+      aimed=null;
+      beginRemoval({...item,kind:'item'});
+      message('Added to Pixel book · '+item.name);
+     });
+    }else startCard({...item,kind:'item'});
     return true;
    }
    if(!lookingAtLayer)return false;
@@ -350,7 +359,14 @@
    if(index>=5&&index<8&&!notebook.studyLayer)return startCoffin();
    interact(true);
   };
-  $('confirm').onclick=()=>{if(state!=='card'||$('confirm').hidden)return;$('card').hidden=true;time=0;if(current.kind==='transport'){transport().finally(resume);}else if(current.kind==='open-lid'){state='anticipation';}else{add(current);state='remove';current.fade=makeFade(current.node);}};
+  function beginRemoval(entry){
+   current=entry;
+   add(entry);
+   time=0;
+   state='remove';
+   current.fade=makeFade(entry.node);
+  }
+  $('confirm').onclick=()=>{if(state!=='card'||$('confirm').hidden)return;$('card').hidden=true;time=0;if(current.kind==='transport'){transport().finally(resume);}else if(current.kind==='open-lid'){state='anticipation';}else beginRemoval(current);};
   $('analyze').onclick=()=>{if(lastCollected&&!api.busy)notebook.open(lastCollected);};
   function readyToPush(){
    $('fade').style.opacity=0;time=0;

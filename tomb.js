@@ -871,7 +871,12 @@
  function attachChariot(){
   if(!chariotSource||chariotWorkshop)return;
   try{
-   chariotWorkshop=window.ChariotAssembly.create({T,scene:exteriorLink.outdoors,camera,height:(x,z)=>exteriorLink.height(x,z),isCollected:id=>collection.collected.includes(id),onVisit:visitOutdoor,onComplete:(entry,source)=>notebook.add({...entry,source:()=>source}),message:toast,canAct:()=>started&&!suspended&&!collection.busy&&!held&&!outdoorGames?.active&&!exteriorLink?.isCarrying()});
+   chariotWorkshop=window.ChariotAssembly.create({T,scene:exteriorLink.outdoors,camera,height:(x,z)=>exteriorLink.height(x,z),isCollected:id=>collection.collected.includes(id),onVisit:visitOutdoor,onStudy:(entry,source)=>{
+    // The workshop stays assembled, even if the student closes without collecting.
+    const group=new T.Group(),model=normalize(source,1);
+    group.add(model);
+    holdArtifact({group,model,def:{...entry,size:1,inspectRotation:[.23,-.48,0]}});
+   },message:toast,canAct:()=>started&&!suspended&&!collection.busy&&!held&&!outdoorGames?.active&&!exteriorLink?.isCarrying()});
    const caption=document.querySelector('#chariot-workshop small');
    if(caption)caption.textContent='92 cm wheels · model details approximate';
    chariotWorkshop.attach(chariotSource);
@@ -1244,7 +1249,7 @@
    $('pick-label').textContent='Reveal item';
    label('Press E to reveal the item');
   }
- }else if(collection.stage>=8&&nearBurial&&!held){const item=collection.aimedItem;if(item){$('pick').disabled=false;$('pick-label').textContent='Collect';ring.material.color.set(0xeac25b);label(item.name+' · click / E / A to collect');}}updateCompactHud(pad);if(!$('field-notebook').open&&!document.getElementById('burial-opening-dialog')?.open)render();}
+ }else if(collection.stage>=8&&nearBurial&&!held){const item=collection.aimedItem;if(item){$('pick').disabled=false;$('pick-label').textContent='Inspect';ring.material.color.set(0xeac25b);label(item.name+' · click / E / A to inspect');}}updateCompactHud(pad);if(!$('field-notebook').open&&!document.getElementById('burial-opening-dialog')?.open)render();}
  function setGraphics(value){
   graphics.set(value);
   // Apply quality changes to the cached area, too, before the next crossing.
@@ -1328,7 +1333,7 @@
  const coffinActivity=null;
  document.body.classList.add('burial-collection');
  const burialOpening=window.BurialWorldOpening.create({THREE:T,scene,camera,clearing:window.TombTransport.clearing,burialLayers,actorProvider:()=>collection.prepareActor(),groundHeight:(x,z)=>exteriorLink?.canOpen()?exteriorLink.height(x,z):0,onStatus:text=>{const el=$('collection-status');if(el)el.textContent=text;},sound:(kind,stage)=>tombAudio.play(kind,stage),pause:()=>{suspended=true;clearInput();releaseMouse();},resume:()=>{suspended=false;clearInput();lastPad={};canvas.focus({preventScroll:true});},onComplete:(point,goal)=>{foot=point.y;player.set(point.x,foot+eyeHeight(),point.z);jumpState={feet:foot,height:0,velocity:0,grounded:true,origin:foot};yaw=Math.atan2(-(goal.x-player.x),-(goal.z-player.z));pitch=Math.atan2(goal.y-player.y,Math.hypot(goal.x-player.x,goal.z-player.z));sensorBase=null;}});
- const collection=window.TombCollection.create({THREE:T,scene,camera,loader:new T.GLTFLoader(),burialLayers,notebook,nameForCard:playLabel,onCoffinOpened:(id,options)=>burialFinds?.reveal(id,options)||0,contentsFor:id=>burialFinds?.contentsFor(id)||[],openLayers:index=>burialOpening.open(index),colliders,burialLayersSkipped:()=>!!burialOpening.lastResult?.skipped,groundHeight:(x=exteriorLink?.center.x,z=exteriorLink?.center.z)=>exteriorLink?.canOpen()?exteriorLink.height(x,z):0,openingGate:{canOpen:()=>exteriorLink?.canOpen()||false,canTransport:()=>exteriorLink?.openingGate.canTransport()||false,transport:moveBurialOutside},
+ const collection=window.TombCollection.create({THREE:T,scene,camera,loader:new T.GLTFLoader(),burialLayers,notebook,studyWornFinds:true,nameForCard:playLabel,onCoffinOpened:(id,options)=>burialFinds?.reveal(id,options)||0,contentsFor:id=>burialFinds?.contentsFor(id)||[],openLayers:index=>burialOpening.open(index),colliders,burialLayersSkipped:()=>!!burialOpening.lastResult?.skipped,groundHeight:(x=exteriorLink?.center.x,z=exteriorLink?.center.z)=>exteriorLink?.canOpen()?exteriorLink.height(x,z):0,openingGate:{canOpen:()=>exteriorLink?.canOpen()||false,canTransport:()=>exteriorLink?.openingGate.canTransport()||false,transport:moveBurialOutside},
   pause:options=>{if(!options?.preserveInspection)putBack();releaseMouse();clearInput();},resume:()=>{clearInput();canvas.focus({preventScroll:true});},
   aimAt:goal=>{yaw=Math.atan2(-(goal.x-player.x),-(goal.z-player.z));updateCamera();pitch=Math.atan2(goal.y-camera.position.y,Math.hypot(goal.x-camera.position.x,goal.z-camera.position.z));sensorBase=null;updateCamera();},
   openEnclosure:()=>aimBurialLayer(),approach:(goal,content)=>{

@@ -434,6 +434,10 @@
     return shop.fitted.length===3;
    });
    this.check('three chariot parts fitted',shop.fitted.length===3);
+   await this.frames(()=>this.game.held?.def.id==='chariot-ai'&&!this.game.held.loadingDetail);
+   this.check('chariot waits for notes',!this.game.collection.collected.includes('chariot-ai'));
+   this.doc.getElementById('study-collect').click();
+   this.check('assembled chariot collected',this.game.collection.collected.includes('chariot-ai'));
   }
   async throwing(course){
    const g=this.game,win=this.frameElement.contentWindow;
