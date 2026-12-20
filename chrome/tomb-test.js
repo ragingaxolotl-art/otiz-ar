@@ -387,27 +387,37 @@
    if(button.disabled||button.hidden)throw Error('The opening controls are unavailable');
    button.click();
   }
+  async confirmLayer(){
+   const doc=this.frameElement.contentDocument,button=doc.getElementById('open-layer');
+   if(!button)throw Error('The study page did not open');
+   const closed=new Promise(resolve=>doc.getElementById('field-notebook').addEventListener('close',resolve,{once:true}));
+   button.click();
+   await closed;
+  }
   async openLayer(index,area){
    const {opening,collection}=this.game;
    this.stage(area||'Preparing the stone sarcophagus',this.currentSize+' · Outdoor activity');
    this.click();
+   if(index===4)await this.confirmLayer();
    await this.frames(()=>opening.active||!collection.busy);
    if(!opening.active)throw Error('The shrine animation could not start');
    if(area)await this.sample(area,'opening',elapsed=>elapsed>=6500||!opening.active,0);
-   // The game has built-in skip controls. Use them for the intervening
-   // shrine layers and to finish the long sequences after a timed segment.
    if(opening.active)opening.skip();
    await this.frames(()=>!collection.busy);
-   if(collection.stage!==index+1)throw Error('The next burial layer did not open');
+   if(index===0){
+    const collect=this.frameElement.contentDocument.getElementById('collect-shrines');
+    if(!collect||collection.stage!==4)throw Error('Shrine notes did not open');
+    collect.click();
+    await this.frames(()=>!this.frameElement.contentDocument.getElementById('shrine-study'));
+   }else if(collection.stage!==index+1)throw Error('The next burial layer did not open');
   }
   async openCoffin(index,area){
    const {collection}=this.game;
    this.stage(area,this.currentSize+' · Opening the lid…');
    this.click();
+   await this.confirmLayer();
    await this.frames(()=>{
     if(!collection.busy)throw Error('The coffin animation could not start');
-    if(collection.state==='reveal')this.click();
-    if(collection.state==='card'&&!this.frameElement.contentDocument.getElementById('collection-confirm').hidden)this.click('confirm');
     return collection.state==='anticipation'||collection.state==='push';
    });
    await this.sample(area,'opening',()=>!collection.busy,0);
@@ -555,7 +565,8 @@
    this.loaded('Coffins outside');
    await this.walk('Study clearing',.45,.26);
    const before=game.collection.collected.length;
-   for(let i=0;i<5;i++)await this.openLayer(i,i===0?'Opening the shrine':i===4?'Stone sarcophagus':null);
+   await this.openLayer(0,'Opening the shrines');
+   await this.openLayer(4,'Stone sarcophagus');
    await this.openCoffin(5,'Outer coffin lid');
    await this.openCoffin(6,'Middle coffin lid');
    await this.walk('Gold coffin view',.29,0);

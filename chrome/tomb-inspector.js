@@ -87,7 +87,7 @@
    $('inspect-room').textContent = rooms[item.room] || (collect ? 'Tomb find' : 'From your collection');
    $('inspect-title').textContent = playLabel(item.name);
    $('book-observation-wrap').hidden = !showNotes;
-   const key = 'tomb-observation:' + item.id;
+   const key = 'tomb-observation:' + (item.observationId || item.id);
    notes.value = '';
    if (showNotes) {
     try { notes.value = localStorage.getItem(key) || ''; } catch {}

@@ -1,8 +1,8 @@
 /* Character actions on the actual game objects. The older study viewer is retained. */
 (function(root,factory){if(typeof module==='object'&&module.exports)module.exports=factory(require('./burial-character-action.js'));else root.BurialWorldOpening=factory(root.BurialCharacterAction);})(typeof window==='object'?window:globalThis,function(Character){'use strict';
  const ease=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
- function create({THREE:T,scene=null,camera,burialLayers,actorProvider,groundHeight=()=>0,pause=()=>{},resume=()=>{},onStatus=()=>{},onComplete=()=>{},sound=()=>{}}){
-  let active=false,loading=false,pending=null,resolveOpen,rejectOpen,steps=[],stepIndex=0,elapsed=0,pose=null,focus=null,result=null,lastCamera=null,clock=0,paused=false,speed=1.5,controls=null;const completed=new Set(),snapshots=[],created=[],v=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),box=o=>{o.updateWorldMatrix(true,true);return new T.Box3().setFromObject(o);};
+ function create({THREE:T,scene=null,camera,clearing=null,burialLayers,actorProvider,groundHeight=()=>0,pause=()=>{},resume=()=>{},onStatus=()=>{},onComplete=()=>{},sound=()=>{}}){
+  let active=false,loading=false,pending=null,resolveOpen,rejectOpen,steps=[],stepIndex=0,elapsed=0,pose=null,focus=null,result=null,lastCamera=null,clock=0,paused=false,speed=1.5,controls=null;const completed=new Map(),snapshots=[],created=[],v=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),box=o=>{o.updateWorldMatrix(true,true);return new T.Box3().setFromObject(o);};
   const corners=b=>[b.min.x,b.max.x].flatMap(x=>[b.min.y,b.max.y].flatMap(y=>[b.min.z,b.max.z].map(z=>v(x,y,z))));
   function remember(o){if(snapshots.some(s=>s.o===o))return;snapshots.push({o,parent:o.parent,p:o.position.clone(),q:o.quaternion.clone(),s:o.scale.clone(),visible:o.visible});}
   function place(o,world){o.position.copy(o.parent?o.parent.worldToLocal(world.clone()):world);o.updateWorldMatrix(false,true);}
@@ -13,7 +13,111 @@
   function walk(to,yaw,waypoints=[]){let from,length,curve;turn(()=>{const d=(waypoints[0]||to).clone().sub(pose.actor.position);return Math.atan2(d.x,d.z);});const step={duration:1,begin(){from=pose.actor.position.clone();curve=new T.CatmullRomCurve3([from,...waypoints,to],false,'centripetal');length=curve.getLength();step.duration=Math.max(.5,length/.75+.30);onStatus(waypoints.length?'Walking around the open door to the next grip…':'Walking to the next grip…');},update(t){const amount=travelRamp(t),point=curve.getPointAt(amount),direction=curve.getTangentAt(amount);point.y=groundHeight(point.x,point.z);animateBody({position:point,yaw:Math.atan2(direction.x,direction.z),clip:'Walking',clipTime:length*amount/1.45*1.033333,clipWeight:Math.min(1,t*9,(1-t)*9),loop:true,curl:.04});},end(){}};steps.push(step);turn(yaw);}
   function travelRamp(t){const ramp=.08;return t<ramp?t*t/(2*ramp*(1-ramp)):t>1-ramp?1-(1-t)*(1-t)/(2*ramp*(1-ramp)):(t-ramp/2)/(1-ramp);}
   function cameraView(dt=0){if(!focus)return;const target=focus.target,front=focus.front,side=v(front.z,0,-front.x),distance=focus.distance*Math.max(1,.95/camera.aspect),desired=target.clone().addScaledVector(front,distance*.98).addScaledVector(side,distance*.16);desired.y=target.y+distance*.23;camera.position.lerp(desired,dt?1-Math.exp(-dt*4):1);const q=camera.quaternion.clone();camera.lookAt(target);if(dt)camera.quaternion.slerpQuaternions(q,camera.quaternion.clone(),1-Math.exp(-dt*5));camera.updateMatrixWorld(true);}
-  function reviewControls(){if(typeof document==='undefined')return;if(!controls){controls=document.createElement('div');controls.style.cssText='position:fixed;bottom:85px;left:50%;transform:translateX(-50%);z-index:1000;display:flex;flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 24px);width:max-content;gap:8px;padding:8px;background:#19232de8;border-radius:8px;color:white';controls.setAttribute('aria-label','Opening animation playback');const button=document.createElement('button');button.textContent='Pause';button.onclick=()=>{paused=!paused;button.textContent=paused?'Resume':'Pause';};const select=document.createElement('select');select.setAttribute('aria-label','Animation speed');for(const [value,label]of [[1.5,'1.5× speed'],[1,'Normal speed'],[.5,'Half speed'],[.25,'Quarter speed']]){const option=document.createElement('option');option.value=value;option.textContent=label;select.append(option);}select.onchange=()=>speed=Number(select.value);const skipStep=document.createElement('button');skipStep.textContent='Skip step';skipStep.onclick=()=>skip(false);const skipAll=document.createElement('button');skipAll.textContent='Skip cutscene';skipAll.onclick=()=>skip(true);controls.append(button,select,skipStep,skipAll);document.body.append(controls);}controls.hidden=!active;controls.style.display=active?'flex':'none';controls.querySelector('button').textContent=paused?'Resume':'Pause';}
+  function reviewControls(){if(typeof document==='undefined')return;if(!controls){controls=document.createElement('div');controls.style.cssText='position:fixed;bottom:85px;left:50%;transform:translateX(-50%);z-index:1000;display:flex;flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 24px);width:max-content;gap:8px;padding:8px;background:#19232de8;border-radius:8px;color:white';controls.setAttribute('aria-label','Opening animation playback');const button=document.createElement('button');button.textContent='Pause';button.onclick=()=>{paused=!paused;button.textContent=paused?'Resume':'Pause';};const select=document.createElement('select');select.setAttribute('aria-label','Animation speed');for(const [value,label]of [[1.5,'1.5× speed'],[1,'Normal speed'],[.5,'Half speed'],[.25,'Quarter speed']]){const option=document.createElement('option');option.value=value;option.textContent=label;select.append(option);}select.onchange=()=>speed=Number(select.value);const skipStep=document.createElement('button');skipStep.textContent='Skip step';skipStep.onclick=()=>skip(false);const skipAll=document.createElement('button');skipAll.textContent='Skip cutscene';skipAll.onclick=()=>skip(true);controls.append(button,select,skipStep,skipAll);document.body.append(controls);}const reveal=active;
+   document.body.classList.toggle('shrine-reveal',reveal);
+   controls.id='burial-playback';
+   controls.style.bottom=reveal?'12px':'85px';
+   controls.hidden=!active;controls.style.display=active?'flex':'none';controls.querySelector('button').textContent=paused?'Resume':'Pause';}
+  // The clearing runs from the pot range on the left to the course on the
+  // right. +Z leads back to the tomb. The open doors face the middle aisle.
+  let clearShadows;
+  function revealShrines(){
+   const {x,z,width,length}=clearing,ground=groundHeight(x,z);
+   const left=x-width/2,near=z+length/2;
+   const rowX=left+2.95,caseX=x+2.4,caseZ=near-3.6;
+   const shrines=burialLayers.shrineObjects,stone=burialLayers.stoneObjects;
+   const lid=stone.find(o=>o.userData.stoneLid||o.name==='stone-sarcophagus-lid');
+   if(shrines.length!==4||!lid)throw Error('Incomplete shrine assembly');
+   const cargo=[...stone,burialLayers.coffinObject].map(o=>({o,home:o.getWorldPosition(v())}));
+   const caseBox=new T.Box3();
+   for(const o of stone)caseBox.union(box(o));
+   const caseCenter=caseBox.getCenter(v());
+   const caseDelta=v(caseX-caseCenter.x,groundHeight(caseX,caseZ)-caseBox.min.y,caseZ-caseCenter.z);
+   const shells=shrines.map((o,i)=>{
+    const hinges=['left','right'].map(side=>o.getObjectByName('shrine-door-'+side+'-hinge'));
+    if(hinges.some(h=>!h))throw Error('Shrine '+(i+1)+' is missing its hinged doors');
+    hinges.forEach(remember);
+    const bounds=box(o),home=o.getWorldPosition(v()),rowZ=near-3.4-i*(length-7)/3;
+    const end=v(rowX,groundHeight(rowX,rowZ)+home.y-bounds.min.y,rowZ);
+    // The shell has a floor. Slide it off the stack through the doorway
+    // before climbing or turning, allowing for the full open door leaves.
+    const inner=i<3?box(shrines[i+1]):caseBox;
+    const clear=inner.max.z-bounds.min.z+bounds.getSize(v()).x*.55+.4;
+    return {o,home,hinges,end,clear,yaw:o.rotation.y};
+   });
+   const actor=v(x+1.6,0,z-5.25);
+   actor.y=groundHeight(actor.x,actor.z);
+   const yaw=Math.atan2(x-actor.x,z-actor.z);
+   result={kind:'shrines',index:0,next:lid,front:v(0,0,-1),nextStage:4};
+   // Soft ground shadows keep the height of the floating shells readable
+   // on devices where real-time shadow maps are disabled.
+   const plane=new T.PlaneGeometry(1,1);
+   const shade=new T.ShaderMaterial({
+    transparent:true,depthWrite:false,
+    vertexShader:`varying vec2 at;
+     void main(){at=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader:`varying vec2 at;
+     void main(){vec2 d=abs(at);float edge=length(d*d);
+      gl_FragColor=vec4(.14,.08,.035,.32*(1.-smoothstep(.12,1.,edge)));}`
+   });
+   const shadows=new T.Group();
+   scene?.add(shadows);
+   clearShadows=()=>{shadows.removeFromParent();plane.dispose();shade.dispose();};
+   function shadow(size){
+    const mesh=new T.Mesh(plane,shade);
+    shadows.add(mesh);
+    mesh.rotation.x=-Math.PI/2;
+    mesh.scale.set(size.x*1.6,size.z*1.55,1);
+    return (p,yaw=0,visible=true)=>{
+     mesh.visible=visible;
+     mesh.position.set(p.x,groundHeight(p.x,p.z)+.045,p.z);
+     mesh.rotation.z=yaw;
+    };
+   }
+   for(const s of shells)s.shadow=shadow(box(s.o).getSize(v()));
+   const caseShadow=shadow(caseBox.getSize(v()));
+   shadow(v(.55,0,.48))(actor);
+   const spacing=2.65,release=spacing*3+2.45;
+   function frame(time){
+    const float=.88*ease(time/1.45)+.06*Math.sin(time*2.5)*ease(time/1.45);
+    for(const [i,s]of shells.entries()){
+     const t=time-i*spacing;
+     const open=ease((t-.25)/.95),slide=ease((t-1.2)/1.2);
+     const fly=ease((t-2.4)/2.85),land=ease((t-4.35)/.9);
+     s.hinges[0].rotation.y=-open*Math.PI*.53;
+     s.hinges[1].rotation.y=open*Math.PI*.53;
+     s.o.rotation.y=angle(s.yaw,Math.PI/2,ease((t-3.05)/1.55));
+     const p=s.home.clone();
+     p.x+=(s.end.x-p.x)*fly;
+     p.z+=s.clear*slide;
+     p.z+=(s.end.z-p.z)*ease((t-3.05)/2.2);
+     p.y+=float+2.4*Math.sin(Math.PI*fly);
+     p.y+=(s.end.y-p.y)*land;
+     place(s.o,p);
+     s.shadow(p,s.o.rotation.y,i===0||t>-.8);
+    }
+    const transfer=ease((time-release)/2.55);
+    const delta=caseDelta.clone().multiplyScalar(transfer);
+    delta.y+=float*(1-transfer)+.75*Math.sin(Math.PI*transfer);
+    for(const {o,home}of cargo)place(o,home.clone().add(delta));
+    caseShadow(caseCenter.clone().add(delta),0,time>release-1);
+    const look=ease(time/.95)*(1-ease((time-release)/2.2));
+    animateBody({position:actor,yaw,curl:.05,lookUp:.48*look,lookSide:-.4*ease((time-2.4)/2)*look});
+    // Start at shoulder height, then crane up to show the entire row.
+    const reaction=ease((time-.4)/1.45),wide=ease((time-2.1)/5.6),finish=ease((time-release)/2.6);
+    const target=v(x+1.5,ground+1.22,z-4.5)
+     .lerp(v(x+.4,ground+1.7,z-1.6),reaction)
+     .lerp(v(x-6,ground+1.3,z+1+finish*2),wide);
+    const offset=v(2.95,-.15,.15).lerp(v(4.9,0,-5.4),reaction)
+     .lerp(v(14,11,-7+finish*5),wide);
+    offset.multiplyScalar(Math.max(1,1.35/camera.aspect)*.73/Math.tan(camera.fov*Math.PI/360));
+    camera.position.copy(target).add(offset);camera.lookAt(target);camera.updateMatrixWorld(true);
+   }
+   focus=null;
+   frame(0);
+   for(let i=0;i<4;i++)add(spacing,t=>frame((i+t)*spacing),()=>onStatus('Opening shrine '+(i+1)+' of 4…'));
+   add(3.25,t=>frame(4*spacing+t*3.25),()=>onStatus('The sealed sarcophagus moves to the front of the clearing.'));
+  }
   function shrine(index){
    const current=burialLayers.shrineObjects[index],hinges=['shrine-door-left-hinge','shrine-door-right-hinge'].map(n=>current.getObjectByName(n));if(hinges.some(h=>!h))throw Error('Shrine '+(index+1)+' is missing its hinged doors');
    const outer=box(current),center=outer.getCenter(v()),front=v(0,0,1).transformDirection(current.matrixWorld),side=v(front.z,0,-front.x),floor=groundHeight(center.x,center.z),yaw=Math.atan2(-front.x,-front.z);
@@ -68,11 +172,11 @@
    });
    add(.35,t=>transferFade(1-ease(t)),()=>onStatus('The full-size coffins are outside the stone case, ready to open.'));
   }
-  function finish(error){if(!pending)return;const index=result?.index;let failure=error;try{if(!failure){const next=box(result.next),center=next.getCenter(v()),size=next.getSize(v()),point=center.clone().addScaledVector(result.front,Math.max(size.x,size.z)*.55+1.5);point.y=groundHeight(point.x,point.z);onComplete(point,center);completed.add(index);}}catch(e){failure=e;}try{if(failure)for(const s of snapshots){if(s.o.parent!==s.parent)s.parent?.add(s.o);s.o.position.copy(s.p);s.o.quaternion.copy(s.q);s.o.scale.copy(s.s);s.o.visible=s.visible;}}finally{transferFade(0);if(failure)created.forEach(o=>o.removeFromParent());pose?.restore();active=false;loading=false;reviewControls();burialLayers.setOpeningActive?.(false);if(lastCamera){camera.position.copy(lastCamera.p);camera.quaternion.copy(lastCamera.q);}const resolve=resolveOpen,reject=rejectOpen;pending=null;resolveOpen=rejectOpen=null;resume();if(failure)reject?.(failure);else resolve?.(index+1);}}
+  function finish(error){if(!pending)return;const index=result?.index;let failure=error;try{if(!failure){const next=box(result.next),center=next.getCenter(v()),size=next.getSize(v()),point=center.clone().addScaledVector(result.front,Math.max(size.x,size.z)*.55+1.5);point.y=groundHeight(point.x,point.z);onComplete(point,center);completed.set(index,result.nextStage??index+1);}}catch(e){failure=e;}try{if(failure)for(const s of snapshots){if(s.o.parent!==s.parent)s.parent?.add(s.o);s.o.position.copy(s.p);s.o.quaternion.copy(s.q);s.o.scale.copy(s.s);s.o.visible=s.visible;}}finally{clearShadows?.();clearShadows=null;transferFade(0);if(failure)created.forEach(o=>o.removeFromParent());pose?.restore();active=false;loading=false;reviewControls();burialLayers.setOpeningActive?.(false);if(lastCamera){camera.position.copy(lastCamera.p);camera.quaternion.copy(lastCamera.q);}const resolve=resolveOpen,reject=rejectOpen;pending=null;resolveOpen=rejectOpen=null;resume();if(failure)reject?.(failure);else resolve?.(completed.get(index));}}
   function beginStep(step){if(!step.started){step.started=true;step.begin();}}
-  function skip(all=true){if(!active)return;try{do{const step=steps[stepIndex];beginStep(step);clock+=Math.max(0,step.duration-elapsed);step.update(1);step.end();stepIndex++;elapsed=0;}while(all&&stepIndex<steps.length);if(stepIndex===steps.length)finish();else{beginStep(steps[stepIndex]);steps[stepIndex].update(0);cameraView();}}catch(error){finish(error);}}
+  function skip(all=true){if(!active)return;if(all)result.skipped=true;try{do{const step=steps[stepIndex];beginStep(step);clock+=Math.max(0,step.duration-elapsed);step.update(1);step.end();stepIndex++;elapsed=0;}while(all&&stepIndex<steps.length);if(stepIndex===steps.length)finish();else{beginStep(steps[stepIndex]);steps[stepIndex].update(0);cameraView();}}catch(error){finish(error);}}
   function update(dt){if(!active||paused)return;try{let remaining=Math.max(0,Math.min(dt,.1))*speed;while(remaining>0&&stepIndex<steps.length){const step=steps[stepIndex];beginStep(step);const advance=Math.min(remaining,step.duration-elapsed);elapsed+=advance;clock+=advance;remaining-=advance;step.update(Math.min(1,elapsed/step.duration));if(elapsed>=step.duration-1e-8){step.end();stepIndex++;elapsed=0;}}cameraView(dt);if(stepIndex===steps.length)finish();}catch(error){finish(error);}}
-  async function open(index){if(completed.has(index))return index+1;if(pending)return pending;if(index<0||index>4)throw Error('Unknown burial layer');pending=new Promise((resolve,reject)=>{resolveOpen=resolve;rejectOpen=reject;});loading=true;snapshots.length=0;created.length=0;result={index};lastCamera=null;const promise=pending;try{onStatus('Preparing the Adventurer opening animation…');const data=await actorProvider();pose=pose||Character.create({THREE:T,actorData:data});lastCamera={p:camera.position.clone(),q:camera.quaternion.clone()};snapshots.length=0;steps=[];stepIndex=elapsed=clock=0;paused=false;[...burialLayers.shrineObjects,...burialLayers.stoneObjects,burialLayers.coffinObject].filter(Boolean).forEach(remember);burialLayers.setWorldOpening?.(true);burialLayers.setOpeningActive?.(true);pause();active=true;loading=false;if(index<4)shrine(index);else stone();reviewControls();cameraView();}catch(error){finish(error);}return promise;}
+  async function open(index){if(completed.has(index))return completed.get(index);if(pending)return pending;if(index<0||index>4)throw Error('Unknown burial layer');pending=new Promise((resolve,reject)=>{resolveOpen=resolve;rejectOpen=reject;});loading=true;snapshots.length=0;created.length=0;result={index};lastCamera=null;const promise=pending;try{onStatus('Preparing the Adventurer opening animation…');const data=await actorProvider();pose=pose||Character.create({THREE:T,actorData:data});lastCamera={p:camera.position.clone(),q:camera.quaternion.clone()};snapshots.length=0;steps=[];stepIndex=elapsed=clock=0;paused=false;[...burialLayers.shrineObjects,...burialLayers.stoneObjects,burialLayers.coffinObject].filter(Boolean).forEach(remember);burialLayers.setWorldOpening?.(true);burialLayers.setOpeningActive?.(true);pause();active=true;loading=false;if(clearing&&index===0)revealShrines();else if(index<4)shrine(index);else stone();reviewControls();cameraView();}catch(error){finish(error);}return promise;}
   return{open,update,skip,skipStep:()=>skip(false),get active(){return active;},get busy(){return active||loading;},get lastResult(){return result;},setPaused(value){paused=!!value;},setSpeed(value){if([.25,.5,1,1.5].includes(value))speed=value;},get paused(){return paused;},get usedClips(){return pose?.usedClips||[];},get phase(){return active?stepIndex:loading?'loading':'idle';}};
  }
  return{create};

@@ -12,7 +12,8 @@
  function nextPart(fitted){return parts.find(p=>!fitted.includes(p.id))||null;}
  function canFit(id,collected,fitted){return nextPart(fitted)?.id===id&&collected.includes(id);}
  function create({T,scene,camera,height,isCollected,onVisit,onFind,onComplete=()=>{},message=()=>{},canAct=()=>true}){
-  const site={x:-11,z:-58},group=new T.Group(),assembled=new T.Group(),staged=new T.Group(),ghosts=new T.Group();group.name='Outdoor chariot workshop';group.position.set(site.x,height(site.x,site.z)+.06,site.z);scene.add(group);group.add(assembled,staged,ghosts);assembled.position.y=ghosts.position.y=.532074*scale+.04;
+  // Inside the front right rope, beside the throwing course and clear of Senet.
+  const site={x:17.8,z:-57.4},group=new T.Group(),assembled=new T.Group(),staged=new T.Group(),ghosts=new T.Group();group.name='Outdoor chariot workshop';group.position.set(site.x,height(site.x,site.z)+.06,site.z);scene.add(group);group.add(assembled,staged,ghosts);assembled.position.y=ghosts.position.y=.532074*scale+.04;
   const fitted=[],models=new Map(),staging=new Map(),outlines=new Map(),labels=new Map(),ray=new T.Raycaster();let ready=false,anim=null,announced=false,lastCollected='';
   const panel=document.createElement('section');panel.id='chariot-workshop';panel.hidden=true;panel.setAttribute('aria-label','Chariot workshop');panel.innerHTML='<strong>Build the golden chariot</strong><p id="chariot-progress" role="status"></p><p id="chariot-instruction"></p><div id="chariot-parts"></div><button id="chariot-fit">Fit next part</button><button id="chariot-find">Find next part in the tomb</button><button id="chariot-visit">Visit chariot workshop</button><small>92 cm wheels · scale follows Carter 122 · model details approximate</small>';document.getElementById('outside-transport').append(panel);
   const $=id=>panel.querySelector('#chariot-'+id),buttons=new Map();

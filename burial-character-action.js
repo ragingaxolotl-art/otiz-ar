@@ -16,7 +16,7 @@
    const sign=side==='Left'?1:-1,b=find(side+'Hand'),matrix=mode==='lift'?new T.Matrix4().set(0,0,sign,0,0,-1,0,0,sign,0,0,0,0,0,0,1):new T.Matrix4().set(0,0,-sign,0,sign,0,0,0,0,-1,0,0,0,0,0,1),turn=new T.Quaternion().setFromRotationMatrix(matrix),q=actor.quaternion.clone().multiply(turn).multiply(base.get(b).q),offset=v(sign*(mode==='lift'?.115:.055),mode==='lift'?-.006:-.014,mode==='lift'?.025:0).applyQuaternion(turn).applyQuaternion(actor.quaternion),pole=v(sign*.55,-.3,-.3).applyQuaternion(actor.quaternion),error=solve(find(side+'Arm'),find(side+'ForeArm'),b,target.clone().sub(offset),pole);worldRotation(b,q);chain.forEach((bone,i)=>bone.quaternion.slerpQuaternions(before[i],bone.quaternion.clone(),Math.max(0,Math.min(1,weight))));actor.updateMatrixWorld(true);return error;
   }
   const planted=new Map();motion.sample('Idle_11',0);actor.updateMatrixWorld(true);for(const side of sides){const foot=find(side+'Foot');planted.set(side,{p:foot.getWorldPosition(v()),q:foot.getWorldQuaternion(new T.Quaternion())});}reset();
-  function pose({position,yaw=0,lean=0,crouch=0,walkDistance=0,travelDirection=null,curl=.28,clip='Idle_11',clipTime=0,clipWeight=1,loop=false,normalizeHeading=false,contactPlane=null,plantFeet=false,footOrigin=position,clock=lastClock+.05}){
+  function pose({position,yaw=0,lookUp=0,lookSide=0,lean=0,crouch=0,walkDistance=0,travelDirection=null,curl=.28,clip='Idle_11',clipTime=0,clipWeight=1,loop=false,normalizeHeading=false,contactPlane=null,plantFeet=false,footOrigin=position,clock=lastClock+.05}){
    if(clip!==previousClip){transition=rest.map(r=>({p:r.o.position.clone(),q:r.o.quaternion.clone(),s:r.o.scale.clone()}));transitionStart=clock;previousClip=clip;}
    motion.sample(clip,clipTime,{weight:clipWeight,loop,idleTime:clock});lastClock=clock;actor.position.copy(position);actor.rotation.set(0,yaw,0);hip.position.x=hipRest.p.x;hip.position.z=hipRest.p.z;hip.position.y-=crouch;if(normalizeHeading){actor.updateMatrixWorld(true);const world=hip.getWorldQuaternion(new T.Quaternion()),delta=actor.quaternion.clone().invert().multiply(world).multiply(base.get(hip).q.clone().invert()),forward=v(0,0,1).applyQuaternion(delta),turn=Math.atan2(forward.x,forward.z);world.premultiply(new T.Quaternion().setFromAxisAngle(v(0,1,0),-turn));worldRotation(hip,world);}
    for(const name of ['Spine','Spine1','Spine2']){const b=find(name);if(b)b.quaternion.multiply(new T.Quaternion().setFromAxisAngle(v(1,0,0),lean/3));}
@@ -27,6 +27,17 @@
    if(plantFeet){hip.position.y=hipRest.p.y-crouch;actor.updateMatrixWorld(true);for(const side of sides){const anchor=planted.get(side),target=anchor.p.clone().applyQuaternion(actor.quaternion).add(footOrigin),pole=v(0,0,1).applyQuaternion(actor.quaternion);solve(find(side+'UpLeg'),find(side+'Leg'),find(side+'Foot'),target,pole);worldRotation(find(side+'Foot'),actor.quaternion.clone().multiply(anchor.q));}actor.updateMatrixWorld(true);}
    else{const lowest=Math.min(...sides.map(s=>find(s+'Foot').getWorldPosition(v()).y)),reference=Math.min(...sides.map(s=>base.get(find(s+'Foot')).p.y));hip.position.y+=position.y+reference-lowest;actor.updateMatrixWorld(true);}
    if(contactPlane){for(const side of sides){const upper=find(side+'UpLeg'),lower=find(side+'Leg'),foot=find(side+'Foot'),toe=find(side+'ToeBase'),at=foot.getWorldPosition(v()),toeAt=toe.getWorldPosition(v()),intrusion=Math.max(at.clone().sub(contactPlane.point).dot(contactPlane.normal),toeAt.clone().sub(contactPlane.point).dot(contactPlane.normal))+.10;if(intrusion>0){const orientation=foot.getWorldQuaternion(new T.Quaternion()),pole=lower.getWorldPosition(v()).sub(upper.getWorldPosition(v()));solve(upper,lower,foot,at.addScaledVector(contactPlane.normal,-intrusion),pole);worldRotation(foot,orientation);}}actor.updateMatrixWorld(true);}
+   if(lookUp||lookSide){
+    // Apply a fresh world-space offset to the sampled idle pose each frame.
+    const right=v(1,0,0).applyQuaternion(actor.quaternion);
+    for(const [joint,weight] of [['Spine2',.18],['Neck',.36],['Head',.46]]){
+     const b=find(joint);
+     if(!b)continue;
+     const turn=new T.Quaternion().setFromAxisAngle(v(0,1,0),lookSide*weight);
+     turn.multiply(new T.Quaternion().setFromAxisAngle(right,-lookUp*weight));
+     worldRotation(b,turn.multiply(b.getWorldQuaternion(new T.Quaternion())));
+    }
+   }
    actor.visible=true;
   }
   return{pose,hand,actor,model,motion,get usedClips(){return motion.usedClips;},restore(){actor.visible=false;previousClip=null;transition=null;reset();}};
