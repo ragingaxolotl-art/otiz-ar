@@ -24,17 +24,18 @@ button:disabled{opacity:.5;cursor:wait}
 .primary{background:var(--gold);color:#241c11;border-color:var(--gold)}
 .panel{background:#0a232ded;border:1px solid #caa56b77;border-radius:20px;box-shadow:0 20px 70px #00101a66;padding:clamp(18px,3vw,36px)}
 #intro{min-height:100dvh;display:grid;place-items:center;padding:16px}
-#intro section{width:min(680px,100%);text-align:center}
-#mask{height:clamp(62px,15vh,123px);display:block;margin:0 auto 12px;image-rendering:pixelated;filter:drop-shadow(0 6px 8px #0005)}
+#intro section{width:min(780px,100%);text-align:center;padding:clamp(18px,3vh,32px)}
+#mask{height:clamp(54px,11vh,95px);display:block;margin:0 auto 12px;image-rendering:pixelated;filter:drop-shadow(0 6px 8px #0005)}
 .row{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
-#intro .row{justify-content:center;margin:20px 0}
-#intro small{max-width:55ch;margin:auto}
+#intro .row{justify-content:center;margin:14px 0}
+#intro small{max-width:78ch;margin:auto}
 #warning,#notice{color:#ffd28b}
 #play{height:100dvh;display:flex;flex-direction:column;background:var(--deep)}
 header{padding:6px 12px;justify-content:space-between;border-bottom:1px solid var(--line);font-size:14px}
 header button,header select{padding:7px 12px;font-size:14px}
 #timer{font-variant-numeric:tabular-nums}
-#stage{flex:1;min-height:0;isolation:isolate;position:relative}
+#workspace{display:flex;flex:1;min-height:0;min-width:0}
+#stage{flex:1;min-width:0;min-height:0;isolation:isolate;position:relative}
 iframe{border:none;display:block;width:100%;height:100%}
 dialog{background:#071a23;color:inherit;max-width:100%;max-height:100%;width:100%;height:100%;border:none;padding:16px;margin:0}
 dialog[open]{display:grid;grid-template-columns:minmax(0,1fr) min(32vw,370px);gap:18px;align-items:center}
@@ -50,6 +51,25 @@ textarea{font:inherit;display:block;resize:vertical;border:1px solid var(--line)
 #list textarea{min-height:90px}
 #list button{font-size:13px;padding:6px 10px}
 #downloads{margin-top:16px}
+#intro h1{font-size:clamp(32px,5vw,48px)}
+#intro p{max-width:66ch;margin:8px auto 13px}
+#intro small{font-size:13px}
+#intro .record{font-size:14px;display:inline-flex;align-items:center;gap:7px;color:#ffdd99}
+input[type=checkbox]{width:17px;height:17px;accent-color:var(--gold)}
+header .row{gap:8px}
+#trace-count{color:var(--gold);font-variant-numeric:tabular-nums}
+summary{cursor:pointer;font-weight:650;color:var(--gold)}
+#review details,#recovery details{border-top:1px solid var(--line);margin:12px 0;padding-top:12px}
+#recovery details{text-align:left}
+#recovery pre,#incidents p,#route-review{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.55 system-ui,sans-serif}
+#incidents details{padding:10px 15px;background:#0c303a;border-radius:9px}
+#incidents h3{margin:18px 0 4px}
+#incidents p{margin:7px 0 0}
+#incidents strong{display:inline-block;margin-top:10px}
+#review #route-review{color:#d3e7de}
+#storage{font-size:12px;color:#ffbc8d}
+@media(max-width:1100px){header .tag{display:none}header .row{gap:6px}header button,header select{font-size:13px;padding:7px}}
+@media(max-width:910px){header.row{gap:4px;justify-content:center}header .row{flex-wrap:wrap;justify-content:center}}
 @media(max-width:740px){
  header .tag{display:none}
  dialog[open],#list article{display:block}
@@ -62,9 +82,10 @@ textarea{font:inherit;display:block;resize:vertical;border:1px solid var(--line)
 <main id="intro">
 <section class="panel">
 <img id="mask" src="paper-inventory/icons/mask.png" alt="">
-<div class="tag">Field lab &nbsp; / &nbsp; Chromebook playtest</div>
+<div class="tag">Chromebook playtest &nbsp; / &nbsp; Field lab</div>
 <h1>Tutankhamun’s tomb</h1>
-<p>Press <b>P</b> or choose <b>Screenshot</b> at any point. Each shot opens right away so you can write a note before you continue. The tester records game FPS, loads, errors and basic device details.</p>
+<p>Follow the checklist on the left. Press <b>P</b> for a screenshot and a note, or use <b>Flag pause</b> after a hitch. The tester records controls, objects, files and frame timing around pauses of ¼ second or longer.</p>
+<label class="record"><input type="checkbox" id="auto-freeze" checked> Open a screenshot for notes after a freeze of ¾ second or longer</label>
 <div class="row">
 <label>Capture <select id="rate">
 <option value="0">On demand</option>
@@ -75,18 +96,20 @@ textarea{font:inherit;display:block;resize:vertical;border:1px solid var(--line)
 </select></label>
 <button class="primary" id="start">Share this tab &amp; play</button>
 </div>
-<small>In Chrome, select <strong>This Tab</strong> or <strong>Tomb playtest</strong>. Screenshots include visible game notes. Keep personal information out of view. No audio is recorded. Screenshots and diagnostics stay in this tab until you export your report for guardh@danbury.k12.ct.us.</small>
+<small>Choose <strong>This Tab</strong> in Chrome. Screenshots can include game notes. Keep personal details out of view. No audio or typed text is logged by the freeze recorder. A small activity record stays on this device until you finish, or for recovery after a crash. Reopen this link to download or clear it. Old records are removed on your next visit after 24 hours.</small>
+<div id="recovery"></div>
 <p id="warning" role="alert" hidden></p>
 </section>
 </main>
 <section id="play" hidden>
 <header class="row">
-<div class="row"><span class="tag">Playtest</span><span id="timer"></span><b id="count"></b><strong id="fps" title="Recent 3D game frame rate"></strong></div>
+<div class="row"><span class="tag">Field lab</span><span id="timer"></span><b id="count"></b><strong id="fps" title="Recent 3D game frame rate"></strong><span id="trace-count">0 events</span><span id="storage" hidden>Recovery unavailable</span></div>
 <div class="row"><span id="interval"></span>
+<button id="flag" title="Record the last 10 seconds and add a screenshot note">Flag pause</button>
 <button id="snap" class="primary" aria-keyshortcuts="P">Screenshot (P)</button>
 <button id="finish">Finish &amp; review</button></div>
 </header>
-<div id="stage"><iframe id="game" title="Tutankhamun’s tomb on Chromebook" allow="autoplay"></iframe></div>
+<div id="workspace"><aside id="route" aria-label="Playtest checklist"></aside><div id="stage"><iframe id="game" title="Tutankhamun’s tomb on Chromebook" allow="autoplay"></iframe></div></div>
 </section>
 <video style="position:fixed;top:0;left:0;width:2px;height:2px;opacity:.01;pointer-events:none" muted playsinline id="feed"></video>
 <dialog id="editor" aria-labelledby="caption">
@@ -112,6 +135,8 @@ textarea{font:inherit;display:block;resize:vertical;border:1px solid var(--line)
 <p id="stats"></p>
 <p id="performance" style="white-space:pre-line"></p>
 <b id="flags"></b>
+<section id="incidents" aria-label="Freeze evidence"></section>
+<details><summary id="route-heading">Playtest checklist</summary><p id="route-review"></p></details>
 <details><summary>Device, loads and technical events</summary><p id="details" style="white-space:pre-line;overflow-wrap:anywhere"></p></details>
 <h2>Corrections and observations</h2>
 <p id="digest" style="white-space:pre-line;overflow-wrap:anywhere"></p>
@@ -122,6 +147,6 @@ textarea{font:inherit;display:block;resize:vertical;border:1px solid var(--line)
 <div id="list"></div>
 </section>
 </main>
-<script type="module" src="chrome/tomb-playtest.js?v=issues2"></script>
+<script type="module" src="chrome/tomb-playtest.js?v=trace1"></script>
 </body>
 </html>

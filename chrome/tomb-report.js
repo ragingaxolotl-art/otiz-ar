@@ -1,3 +1,4 @@
+import { runSummary, checklistLines, traceLines, traceData } from './tomb-incidents.mjs?v=trace1';
 // Everything is generated locally. Each PDF page pairs one screenshot with its note.
 import { reading, graphicsLine, overview, diagnostics, issueSummary, noteDigest } from './tomb-metrics.mjs?v=2';
 const recipient = 'guardh@danbury.k12.ct.us';
@@ -50,7 +51,7 @@ async function makePage(shot, index, total, date) {
   ctx.fillText('Screenshot ' + (index+1) + ' of ' + total,1480,91);
   ctx.textAlign = 'left';
   ctx.font = '34px Georgia, serif';
-  ctx.fillText(shot.time + '   /   ' + shot.place,40,91,1160);
+  ctx.fillText(shot.time + '   /   ' + shot.place + (shot.trigger && shot.trigger!=='Screenshot'?' · '+shot.trigger:''),40,91,1160);
   ctx.drawImage(image,(canvas.width - w)/2,140,w,h);
   image.close();
   ctx.fillStyle = '#1e4a52';
@@ -188,7 +189,7 @@ async function base64(blob) {
   return lines.join('\r\n');
 }
 
-async function draft(subject, body, pdf, name) {
+async function draft(subject, body, pdf, name, data) {
   const boundary = crypto.randomUUID();
   return new Blob([[
     'X-Unsent: 1','To: ' + recipient,'Subject: ' + subject,'MIME-Version: 1.0',
@@ -196,7 +197,10 @@ async function draft(subject, body, pdf, name) {
     '--' + boundary,'Content-Type: text/plain; charset=utf-8','Content-Transfer-Encoding: base64','',
     await base64(new Blob([body])),'--' + boundary,'Content-Type: application/pdf',
     'Content-Disposition: attachment; filename="' + name + '.pdf"','Content-Transfer-Encoding: base64','',
-    await base64(pdf),'--' + boundary + '--',''
+    await base64(pdf),
+    ...(data?['--' + boundary,'Content-Type: application/json',
+      'Content-Disposition: attachment; filename="' + name + '-events.json"','Content-Transfer-Encoding: base64','',
+      await base64(data)]:[]),'--' + boundary + '--',''
   ].join('\r\n')],{type:'message/rfc822'});
 }
 
@@ -206,11 +210,17 @@ export async function makeReports(shots, started, duration, metrics) {
   const flags = metrics ? issueSummary(metrics) : '';
   const technical = metrics ? diagnostics(metrics) : [];
   const technicalPages = metrics ? await textPages('Technical checks',[flags,'',...technical]) : [];
+  const timeline=traceLines(metrics,shots);
+  const tasks=checklistLines(metrics?.checklist);
+  const timelinePages=await textPages('Freezes and loading',traceLines(metrics,shots,6));
+  const taskPages=await textPages('Playtest checklist',tasks);
+  const data=metrics?.incidents?new Blob([JSON.stringify(traceData(metrics,shots,started),null,2)],{type:'application/json'}):null;
+  const overhead=[cover,...timelinePages,...taskPages,...technicalPages].reduce((n,p)=>n+(p?.jpeg.size||0),data?.size||0);
   const parts = [[]];
   let bytes = 0;
   for (const [i,shot] of shots.entries()) {
     const page = await makePage(shot,i,shots.length,date.toLocaleString());
-    if (bytes && bytes + page.jpeg.size > maxPart) {
+    if (bytes && overhead + bytes + page.jpeg.size > maxPart) {
       parts.push([]);
       bytes = 0;
     }
@@ -227,17 +237,18 @@ export async function makeReports(shots, started, duration, metrics) {
     const digest=noteDigest(selected,first);
     const notePages=await textPages('Corrections and observations',digest);
     const summary = ['Tutankhamun’s tomb · Chromebook playtest',date.toLocaleString() + ' · ' + duration + ' elapsed',
-      ...overview(metrics),flags,
+      ...overview(metrics),flags,runSummary(metrics),
       !shots.length ? 'No screenshots saved' : 'Screenshots ' + (first+1) + '–' + (first+pages.length) + ' of ' + shots.length,
       'See ' + name + '.pdf for the playtest report.'].join('\r\n');
     const notes = selected.map((s,j) =>
       (first+j+1) + '. ' + s.time + ' · ' + s.place + '\r\n' + [reading(s.metrics),graphicsLine(s.metrics),s.details].filter(Boolean).join('\r\n') + '\r\n' + (s.note || 'No note added.')).join('\r\n\r\n');
-    const pdf = makePdf([...(cover?[cover]:[]),...notePages,...technicalPages,...pages]);
+    const pdf = makePdf([...(cover?[cover]:[]),...notePages,...timelinePages,...taskPages,...technicalPages,...pages]);
     const sections = [summary, digest.length?'Corrections and observations':'', ...digest,
+      timeline.length?'Freezes and loading':'',...timeline,tasks.length?'Playtest checklist':'',...tasks,
       technical.length?'Technical checks':'',...technical,notes?'Screenshot notes':'',notes];
     const body=sections.filter(Boolean).join('\r\n');
     const text=new Blob([body],{type:'text/plain;charset=utf-8'});
-    const eml = await draft(subject, body,pdf,name);
+    const eml = await draft(subject, body,pdf,name,data);
     // Compose URLs have a practical length limit. Include only the excerpts
     // that fit, flag omissions, and keep all notes in the downloadable files.
     const compose = body => 'https://mail.google.com/mail/?' +

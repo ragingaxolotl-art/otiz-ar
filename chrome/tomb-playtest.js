@@ -1,4 +1,7 @@
-import { makeReports } from './tomb-report.js?v=issues2';
+import { createChecklist } from './tomb-checklist.mjs?v=trace1';
+import { createRecorder, showRecovery } from './tomb-recorder.mjs?v=trace1';
+import { incidentTitle, incidentLines, checklistLines, routeSummary, traceData } from './tomb-incidents.mjs?v=trace1';
+import { makeReports } from './tomb-report.js?v=trace1';
 import { Meter, reading, overview, diagnostics, issueSummary, noteDigest } from './tomb-metrics.mjs?v=2';
 
 const $ = id => document.getElementById(id);
@@ -12,9 +15,65 @@ let track, started, ended, next, timer, pending, state = 'intro', reason = '', r
 let generation = 0;
 const meter = new Meter();
 let paused = true, summary, observer, loadStart;
+let recorder, checklist, attaching, autoShot, lastAuto=-Infinity;
+showRecovery($('recovery'));
+const active=()=>state==='playing' && !document.hidden;
+function onIncident(i,count,rendering){
+  $('trace-count').textContent=count+(count===1?' event':' events');
+  $('trace-count').title=incidentTitle(i);
+  if (!rendering || !ready || !$('auto-freeze').checked || i.kind!=='Freeze' || i.ms<750 ||
+      autoShot || i.prompted || recorder.now()-lastAuto<30000) return;
+  // Never interrupt a game note or capture an older frame from the shared tab.
+  const doc=game.contentDocument;
+  if (doc?.activeElement?.closest('textarea,input,select,[contenteditable]')) return;
+  const id=generation;
+  i.prompted=true;
+  autoShot=setTimeout(()=>{
+    autoShot=null;
+    if(id!==generation || !ready || paused || !active() || doc!==game.contentDocument ||
+        doc.activeElement?.closest('textarea,input,select,[contenteditable]'))return;
+    lastAuto=recorder.now();
+    capture('After a freeze of '+i.ms+' ms');
+  },450);
+}
+function displayTrace(){
+  const root=$('incidents');
+  root.replaceChildren();
+  const heading=document.createElement('h3');
+  heading.textContent='Freezes and loading · '+summary.incidentCount+' recorded';
+  const intro=document.createElement('p');
+  intro.textContent=summary.incidentCount?'Open an event to see controls, files and browser timing. Activity at the same time can help explain a freeze. It cannot prove the cause.':'No pauses of 250 ms or more, slow loads or flags were recorded.';
+  root.append(heading,intro);
+  if(summary.incidents.length<summary.incidentCount)intro.append(' Showing '+summary.incidents.length+' events.');
+  for(const i of summary.incidents){
+    const row=document.createElement('details'),title=document.createElement('summary'),body=document.createElement('p');
+    title.textContent=incidentTitle(i)+' · '+i.step;
+    const lines=incidentLines(i,shots).slice(1);
+    for(const line of lines){
+      const text=document.createElement(/^[A-Za-z ]+$/.test(line)?'strong':'span');
+      text.textContent=line;
+      body.append(text,document.createElement('br'));
+    }
+    row.append(title,body);
+    root.append(row);
+  }
+  $('route-heading').textContent='Checklist · '+routeSummary(summary.checklist);
+  $('route-review').textContent=checklistLines(summary.checklist).slice(1).join('\n');
+}
+function startRecording(){
+  checklist=createChecklist({host:$('route'),focusGame:()=>game.focus(),onResize:refresh,
+    onChange:({title,status})=>recorder?.event('step',title+' · '+status)});
+  recorder=createRecorder({started,checklist,reading:()=>meter.snapshot(),active,
+    rendering:()=>!paused,onIncident,onStorage:()=>{$('storage').hidden=false;}});
+  // Include early requests made by scripts before the iframe load event.
+  attaching=setInterval(()=>recorder.attach(game.contentDocument),20);
+}
 game.tombPlaytest = {
   frame(time, area, canvas, info, graphics) {
-    if (state === 'playing' && !document.hidden && !paused) meter.frame(time,area,canvas,info,graphics,Date.now()-started);
+    if (active() && !paused) {
+      recorder.frame(meter.last ? time-meter.last.time : 0);
+      meter.frame(time,area,canvas,info,graphics,recorder.now());
+    }
   }
 };
 const checks = {tasks:null,taskMs:0,input:null,heap:0};
@@ -92,6 +151,7 @@ function observeGame(doc) {
   const recovery = doc.getElementById('graphics-recovery');
   function update() {
     const now = Date.now();
+    recorder.loading(!loading.hidden?'Starting the tomb':transition.open?doc.getElementById('room-destination').textContent.trim()||'Changing rooms':'');
     if (loading.hidden && !welcome.hidden && meter.startup===null) meter.startup = Math.round((now-started)/100)/10;
     if (transition.open && !loadStart) loadStart = now;
     if (!transition.open && loadStart) {
@@ -104,7 +164,7 @@ function observeGame(doc) {
   }
   observer = new MutationObserver(update);
   for (const el of [loading,transition,welcome,recovery,...modals]) observer.observe(el,{attributeFilter:['open','hidden']});
-  doc.addEventListener('webglcontextlost',()=>{meter.losses++; meter.pause();recordEvent('3D graphics interrupted');},true);
+  doc.addEventListener('webglcontextlost',()=>{meter.losses++; meter.pause();recorder.event('graphics','3D graphics interrupted');recordEvent('3D graphics interrupted');},true);
   doc.addEventListener('webglcontextrestored',()=>recordEvent('Graphics restored'),true);
   for (const id of ['retry','room-retry','room-cancel','graphics-reload']) {
     doc.getElementById(id)?.addEventListener('click',()=>recordEvent('Player selected '+id));
@@ -116,6 +176,8 @@ function stopSharing() {
   track?.stop();
   feed.srcObject = null;
   clearInterval(timer);
+  clearInterval(attaching);
+  clearTimeout(autoShot);
 }
 function selfTab() {
   return track?.readyState === 'live' && track.getSettings().displaySurface === 'browser'
@@ -151,6 +213,7 @@ function resume() {
   $('finish').disabled = false;
   track.enabled = true;
   state = 'playing';
+  recorder.reset();
   checks.since=game.contentDocument?.defaultView.performance.now() || 0;
   $('count').textContent = shots.length + (shots.length === 1 ? ' shot' : ' shots');
   game.inert = false;
@@ -164,28 +227,34 @@ function refresh() {
   const id = ++generation;
   ready = false;
   $('snap').disabled = true;
+  $('flag').disabled = true;
   if (state !== 'playing' || document.hidden) return;
   feed.requestVideoFrameCallback(() => feed.requestVideoFrameCallback(() => {
     if (id !== generation || state !== 'playing' || document.hidden) return;
     ready = true;
     $('snap').disabled = false;
+    $('flag').disabled = false;
   }));
 }
-function capture() {
+function capture(trigger='Screenshot') {
   if (state !== 'playing' || !ready || document.hidden || !selfTab() || track.muted) return;
   const canvas = document.createElement('canvas');
-  const top = Math.ceil(game.getBoundingClientRect().top * feed.videoHeight / innerHeight);
-  const height = feed.videoHeight - top;
-  const scale = Math.min(1, 1440 / feed.videoWidth, 1050 / height);
-  canvas.width = Math.round(feed.videoWidth * scale);
-  canvas.height = Math.round(height * scale);
-  if (height <= 0 || !canvas.width || !canvas.height) return;
-  canvas.getContext('2d').drawImage(feed, 0, top, feed.videoWidth, height, 0, 0, canvas.width, canvas.height);
+  const rect=game.getBoundingClientRect();
+  const x=feed.videoWidth/innerWidth, y=feed.videoHeight/innerHeight;
+  const left=Math.ceil(rect.left*x), top=Math.ceil(rect.top*y);
+  const width=Math.floor(rect.right*x)-left, height=Math.floor(rect.bottom*y)-top;
+  if(width<=0 || height<=0)return;
+  const scale=Math.min(1,1440/width,1050/height);
+  canvas.width=Math.round(width*scale);
+  canvas.height=Math.round(height*scale);
+  canvas.getContext('2d').drawImage(feed,left,top,width,height,0,0,canvas.width,canvas.height);
   const doc=game.contentDocument;
   const details=[doc?.querySelector('#inspector[open] #inspect-title')?.textContent,
     doc?.getElementById('position-readout')?.textContent,
     doc?.getElementById('notebook-open')?.textContent].filter(Boolean).join(' · ');
-  const shot = {details, time: clock(Date.now() - started), place: context(), note: '', metrics: meter.snapshot()};
+  const at=recorder.now();
+  recorder.event('marker',trigger);
+  const shot = {details, at, trigger, time:clock(at), place: context(), note: '', metrics: meter.snapshot()};
   $('finish').disabled = true;
   track.enabled = false;
   meter.pause();
@@ -202,7 +271,8 @@ function capture() {
       return resume();
     }
     pending = {...shot, blob, url: URL.createObjectURL(blob)};
-    $('stamp').textContent = 'Screenshot ' + (shots.length + 1) + '  /  ' + shot.time;
+    $('stamp').textContent = 'Screenshot ' + (shots.length + 1) + '  /  ' + shot.time +
+      (trigger!=='Screenshot'?' · '+trigger:'');
     $('caption').textContent = shot.place;
     $('shot-reading').textContent = reading(shot.metrics);
     $('preview').src = pending.url;
@@ -234,13 +304,14 @@ function finish(message = '') {
     $('save').hidden = true;
     return;
   }
+  const trace=recorder.end();
   state = 'review';
   ended = Date.now();
   observer?.disconnect();
   watchers.forEach(w=>w.disconnect());
   if (meter.startup===null) meter.event(clock(ended-started),'Startup','Welcome screen not reached');
   if (loadStart) meter.event(clock(ended-started),'Room load','Still loading when sharing stopped');
-  summary = {...meter.report(),...checks};
+  summary = {...meter.report(),...checks,...trace};
   $('flags').textContent=issueSummary(summary);
   $('details').textContent=diagnostics(summary).join('\n');
   $('performance').textContent = overview(summary).join('\n');
@@ -256,6 +327,7 @@ function invalidate() {
   $('digest').textContent=noteDigest(shots).join('\n') || 'No screenshot notes yet.';
 }
 function renderReview() {
+  displayTrace();
   invalidate();
   $('stats').textContent = clock(ended - started) + ' elapsed · ' + shots.length +
     (shots.length === 1 ? ' screenshot' : ' screenshots') + (shots.length ? '' : ' · Performance report only.');
@@ -304,9 +376,15 @@ $('generate').onclick = async () => {
   try {
     const reports = await makeReports(shots, started, clock(ended - started), summary);
     const info = document.createElement('p');
-    info.textContent = 'Download the PDF first. Open Gmail puts performance and short note excerpts in the compose link. Attach the PDF yourself before sending. Or download the email draft (.eml) with the PDF already attached for a compatible mail app.' +
+    info.textContent = 'The email draft (.eml) includes the PDF and the event data file. If you use Open Gmail, download and attach both files yourself before sending.' +
       (reports.length > 1 ? ' Send each numbered part separately.' : '');
+    info.append(' The data file contains the recorded timeline and checklist. Screenshots and notes are in the PDF.');
+    const json=new Blob([JSON.stringify(traceData(summary,shots,started),null,2)],{type:'application/json'});
     $('downloads').append(info);
+    const dataRow=document.createElement('div');
+    dataRow.className='row';
+    dataRow.append(download(json,reports[0].name+'-events.json','Download event data'));
+    $('downloads').append(dataRow);
     for (const report of reports) {
       const row = document.createElement('div'), gmail = document.createElement('a');
       row.className = 'row';
@@ -378,15 +456,17 @@ game.onload = () => {
     recordEvent('Game page incomplete',true);
     return finish('The game page did not finish loading. Please retry.');
   }
+  clearInterval(attaching);
+  recorder.attach(game.contentDocument);
   observeGame(game.contentDocument);
   hookFrame(game);
 };
 window.addEventListener('keydown', key, true);
 window.addEventListener('resize', refresh);
 for (const kind of ['online','offline']) window.addEventListener(kind,()=>{
-  if (started) recordEvent('Browser went '+kind);
+  if (started) {recordEvent('Browser went '+kind); recorder?.event('network','Browser went '+kind);}
 });
-document.addEventListener('visibilitychange', () => {meter.pause(); resetTimer(); refresh();});
+document.addEventListener('visibilitychange', () => {meter.pause(); recorder?.reset(); resetTimer(); refresh();});
 window.addEventListener('pagehide', stopSharing);
 window.addEventListener('beforeunload', e => {
   if (shots.length || pending) { e.preventDefault(); e.returnValue = true; }
@@ -408,23 +488,31 @@ $('start').onclick = async () => {
     $('intro').hidden = true;
     $('play').hidden = false;
     $('snap').disabled = true;
+    $('flag').disabled = true;
     $('finish').disabled = true;
     $('timer').textContent = 'Starting tab capture…';
     feed.srcObject = stream;
+    // A newly restored tab may be completely still. Give the capture stream
+    // fresh frames while Chrome starts playback and show elapsed startup time.
+    const sharingAt=performance.now();
+    const progress=setInterval(()=>{
+      $('timer').textContent='Starting tab capture · '+((performance.now()-sharingAt)/1000).toFixed(1)+' s';
+    },250);
     let timeout;
     try {
       await Promise.race([feed.play(), new Promise((_,reject) => {
         timeout = setTimeout(() => reject(Error('Tab capture did not start. Please try again.')), 15000);
       })]);
-    } finally { clearTimeout(timeout); }
+    } finally { clearTimeout(timeout); clearInterval(progress); }
     if (!selfTab()) throw Error('Sharing ended. Please try again.');
     track.onended = () => finish('Tab sharing stopped.');
     track.oncapturehandlechange = () => {if (!selfTab()) finish('The shared tab changed.');};
     $('interval').append(rate);
     rate.setAttribute('aria-label','Screenshot interval');
     rate.onchange = () => {resetTimer(); game.focus();};
-    game.src = 'tomb.html?version=inside&playtest=1';
     started = Date.now();
+    startRecording();
+    game.src = 'tomb.html?version=inside&playtest=1&tester=trace1';
     timer = setInterval(tick,250);
     resume();
   } catch (error) {
@@ -436,7 +524,12 @@ $('start').onclick = async () => {
     $('warning').hidden = false;
   } finally { $('start').disabled = false; }
 };
-$('snap').onclick = capture;
+$('snap').onclick = () => capture();
+$('flag').onclick = () => {
+  if (!active() || !ready) return;
+  recorder.flag();
+  capture('Player flag');
+};
 $('save').onclick = () => closeEditor(true,false);
 $('discard').onclick = () => closeEditor(false,false);
 $('last').onclick = () => closeEditor(true,true);
