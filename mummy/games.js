@@ -628,15 +628,19 @@ root.TombOutdoorGames={create({T,scene,camera,canvas,loader,height,textures,isUn
 
  function challenge(T,pool,{number=0,stationary=false,random=Math.random}={}){
   // Coordinates are relative to the throwing line, with negative Z downrange.
-  const slots=[[-1.12,-4.15],[2.25,-6.1],[-3.62,-8.1],[.22,-11.18],
-   [3.73,-9.16],[-.48,-7.56],[3.4,-4.29],[-2.24,-10.6],[1.6,-8.75],[-3.66,-5.58]];
+  // The first four span the whole pad even on lower-powered devices.
+  // Offset sightlines so short throws don't hide all the longer targets.
+  const slots=[[-1.97,-4.45],[3.35,-9.8],[-3.48,-16.25],[.72,-23.8],
+   [3.65,-5.54],[-.56,-12.3],[3.32,-19.35],[-2.39,-7.16],[-1.73,-21.6],[1.69,-14.34]];
   const members=[],targets=[];
   const headSize=new T.Vector3(.92,.92,.9),torsoSize=new T.Vector3(.58,1.08,.5);
   const center=new T.Vector3();
   const between=(lo,hi)=>lo+random()*(hi-lo);
   const pick=list=>list[Math.floor(random()*list.length)];
   const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
-  const inside=(x,z)=>Math.abs(x)<=4.26&&z<=-3.65&&x*x+z*z<132.25;
+  // Keep overlapping roaming areas, so the whole crowd can't drift to
+  // the middle of the pad after a few changes of direction.
+  const inside=(x,z,m)=>Math.abs(x)<=4.26&&z<=-3.65&&z>=-25&&Math.abs(z-m.home)<=3.65;
   const rests=['Idle','Sway','Reel'];
   // Clip speed in metres per second. Negative strides travel backwards.
   const gaits={Wander:.57,Retreat:-.58,Hurry:1.36,Veer:1.25,Backpedal:-1.16};
@@ -681,8 +685,8 @@ root.TombOutdoorGames={create({T,scene,camera,canvas,loader,height,textures,isUn
    let x,z;
    for(let tries=0;tries<16;tries++){
     x=between(-4.21,4.21);z=m.home+between(-3.3,3.3);
-    if(inside(x,z)&&space(x,z,m)>1.55&&(x-m.x)**2+(z-m.z)**2>3)break;
-    x=0;z=-7.5;
+    if(inside(x,z,m)&&space(x,z,m)>1.55&&(x-m.x)**2+(z-m.z)**2>3)break;
+    x=0;z=m.home;
    }
    m.goalX=x;m.goalZ=z;
    const choices=strides.filter(c=>c!==m.clip&&Math.sign(gaits[c])===Math.sign(z-m.z));
@@ -703,7 +707,7 @@ root.TombOutdoorGames={create({T,scene,camera,canvas,loader,height,textures,isUn
     let score=Math.cos(offset)+.56*Math.cos(a-m.angle);
     for(const step of [.35,.8,1.35]){
      const x=m.x+step*dx,z=m.z+step*dz;
-     if(!inside(x,z)){score-=1.85/step;break;}
+     if(!inside(x,z,m)){score-=1.85/step;break;}
      const clearance=space(x,z,m);
      if(clearance<1.05){score-=2/step;break;}
      if(clearance<1.85)score-=.36*(1.85-clearance);
@@ -728,7 +732,7 @@ root.TombOutdoorGames={create({T,scene,camera,canvas,loader,height,textures,isUn
     yaw=m.angle+(gaits[m.clip]<0?Math.PI:0);
     const step=dt*m.speed*Math.max(.13,Math.cos(turn));
     const x=m.x+step*Math.sin(m.angle),z=m.z+step*Math.cos(m.angle);
-    if(inside(x,z)&&space(x,z,m)>=1){
+    if(inside(x,z,m)&&space(x,z,m)>=1){
      m.x=x;m.z=z;m.blocked=0;
     }else if((m.blocked+=dt)>.34){
      m.blocked=0;rest(m);
@@ -741,7 +745,7 @@ root.TombOutdoorGames={create({T,scene,camera,canvas,loader,height,textures,isUn
   }
   function add(){
    const i=members.length,player=pool.get(i),slot=slots[i];
-   let x=slot[0]*flip+between(-.23,.23),z=slot[1]+between(-.23,.23);
+   let x=slot[0]*flip+between(-.42,.42),z=slot[1]+between(-.65,.65);
    // Automatic scaling can add a pair after walkers have left their starts.
    if(space(x,z)<1.82){
     let best=0;
@@ -791,6 +795,20 @@ root.TombOutdoorGames={create({T,scene,camera,canvas,loader,height,textures,isUn
    m.player.play(clip,(m.back?1.26:1)*between(.91,1.12),true,.11);
    for(const o of members)o.steerIn=0;
   }
+  function celebrate(){
+   phase='rise';
+   // Shuffle independently of distance and hit order. Space out the starts
+   // even in a small crowd, with no extra mixer ticks while waiting.
+   const order=members.slice(),tempos=members.map((_,i)=>.72+.62*i/(members.length-1));
+   const span=.78+.06*(members.length-4);
+   for(let i=0;i<members.length;i++){
+    const m=order.splice(Math.floor(random()*order.length),1)[0];
+    m.age=0;
+    m.delay=i===0?0:span*(i+between(-.18,.18))/(members.length-1);
+    m.riseRate=between(1.33,1.63);
+    m.clapRate=tempos.splice(Math.floor(random()*tempos.length),1)[0]+between(-.02,.02);
+   }
+  }
   function update(dt){
    // Measure real rendered frames, including the cost of the current crowd.
    // A slow window or the first hit fixes the goal for the rest of the round.
@@ -807,6 +825,11 @@ root.TombOutdoorGames={create({T,scene,camera,canvas,loader,height,textures,isUn
    }
    for(const m of members){
     const {player}=m;
+    if(phase==='rise'&&m.state==='down'){
+     m.delay-=dt;
+     if(m.delay>0)continue;
+     m.state='rise';player.play(m.back?'SitUp':'Rise',m.riseRate,true,.28);
+    }
     if(m.state==='live')walk(m,dt);
     else if(m.state==='fall'){
      m.age+=dt;
@@ -815,13 +838,16 @@ root.TombOutdoorGames={create({T,scene,camera,canvas,loader,height,textures,isUn
      player.tick(dt);pool.shadow(m.i,player.body,(m.back?-1:1)*Math.min(1,m.age*1.3));
      if(player.ended)m.state='down';
     }else if(m.state==='rise'){
-     m.age+=dt;player.tick(dt);
+     m.age+=dt*m.riseRate;player.tick(dt);
      // Turn in the final step of getting up, before the applause starts.
-     const u=Math.min(1,Math.max(0,(m.age-2.12)/.95));
+     const u=Math.min(1,Math.max(0,(m.age-3.14)/1.4));
      const yaw=m.yaw+m.turn;
      player.body.rotation.y=yaw+wrap(Math.atan2(-m.x,-m.z)-yaw)*u*u*(3-2*u);
-     pool.shadow(m.i,player.body,(m.back?-1:1)*Math.max(0,1-m.age/2.7));
-     if(player.ended){m.state='clap';player.play('Clap',m.rate,false,.17);}
+     pool.shadow(m.i,player.body,(m.back?-1:1)*Math.max(0,1-m.age/4));
+     if(player.ended){
+      m.state='clap';player.play('Clap',m.clapRate,false,.17);
+      player.seek(random());
+     }
     }else if(m.state==='clap'){
      player.tick(dt);
     }
@@ -829,10 +855,7 @@ root.TombOutdoorGames={create({T,scene,camera,canvas,loader,height,textures,isUn
    // No mixer updates or picking on downed mummies while others are in play.
    if(phase==='play'&&hits===members.length&&members.every(m=>m.state==='down')){
     wait+=dt;
-    if(wait>=.55){
-     phase='rise';
-     for(const m of members){m.age=0;m.state='rise';m.player.play(m.back?'SitUp':'Rise',1.48,true,.28);}
-    }
+    if(wait>=.55)celebrate();
    }else if(phase==='rise'&&members.every(m=>m.state==='clap')){
     phase='clap';return {message:'A round of applause! You got all '+hits+'.'};
    }
@@ -849,7 +872,7 @@ root.TombOutdoorGames={create({T,scene,camera,canvas,loader,height,textures,isUn
    get count(){return members.length;},get ready(){return hits<members.length;},
    get celebrating(){return phase==='rise';},
    get title(){return stationary?'Swaying mummies':'Wandering mummies';},
-   get instruction(){return stationary?'Knock them all down. They’ll stay in place.':'Hit every mummy. Aim just ahead of the walkers.';}};
+   get instruction(){return stationary?'Aim higher and use full power for distant mummies.':'Lead the walkers. Aim higher for long throws.';}};
  }
 
  root.RangeActor={actor,crowd,challenge};})(window);
