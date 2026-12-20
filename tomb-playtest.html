@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#09232c">
+<title>Tomb playtest</title>
+<link rel="icon" href="paper-inventory/icons/mask.png">
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+:root{color-scheme:dark;--gold:#ffd080;--ink:#fff3db;--muted:#bad1ce;--line:#42636a;--deep:#09232c}
+body{margin:0;color:var(--ink);font:16px/1.5 system-ui,sans-serif;background:radial-gradient(ellipse at 50% 120%,#936849 0,transparent 59%),linear-gradient(#071923,#164350);min-height:100dvh}
+h1,h2{font:normal clamp(32px,5vw,52px)/1.1 Georgia,serif;margin:10px 0 14px;text-wrap:balance}
+h2{font-size:30px}
+p{margin:8px 0 18px;color:var(--muted)}
+b,strong,kbd{color:var(--gold)}
+small{color:var(--muted);display:block;font-size:14px}
+.tag{font-size:12px;font-weight:750;letter-spacing:.17em;color:var(--gold);text-transform:uppercase}
+button,select,.link{font:600 15px/1.3 system-ui,sans-serif;border-radius:9px;color:var(--ink);background:#193d46;padding:10px 15px;border:1px solid var(--line);cursor:pointer;text-decoration:none;display:inline-block}
+button:hover,.link:hover,select:hover{border-color:var(--gold);filter:brightness(1.1)}
+button:disabled{opacity:.5;cursor:wait}
+:focus-visible{outline:3px solid #86ece5;outline-offset:2px}
+.primary{background:var(--gold);color:#241c11;border-color:var(--gold)}
+.panel{background:#0a232ded;border:1px solid #caa56b77;border-radius:20px;box-shadow:0 20px 70px #00101a66;padding:clamp(18px,3vw,36px)}
+#intro{min-height:100dvh;display:grid;place-items:center;padding:16px}
+#intro section{width:min(680px,100%);text-align:center}
+#mask{height:clamp(62px,15vh,123px);display:block;margin:0 auto 12px;image-rendering:pixelated;filter:drop-shadow(0 6px 8px #0005)}
+.row{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+#intro .row{justify-content:center;margin:20px 0}
+#intro small{max-width:55ch;margin:auto}
+#warning,#notice{color:#ffd28b}
+#play{height:100dvh;display:flex;flex-direction:column;background:var(--deep)}
+header{padding:6px 12px;justify-content:space-between;border-bottom:1px solid var(--line);font-size:14px}
+header button,header select{padding:7px 12px;font-size:14px}
+#timer{font-variant-numeric:tabular-nums}
+#stage{flex:1;min-height:0;isolation:isolate;position:relative}
+iframe{border:none;display:block;width:100%;height:100%}
+dialog{background:#071a23;color:inherit;max-width:100%;max-height:100%;width:100%;height:100%;border:none;padding:16px;margin:0}
+dialog[open]{display:grid;grid-template-columns:minmax(0,1fr) min(32vw,370px);gap:18px;align-items:center}
+#preview{width:100%;height:calc(100dvh - 32px);object-fit:contain}
+dialog section{max-height:calc(100dvh - 32px);overflow:auto;padding:5px}
+textarea{font:inherit;display:block;resize:vertical;border:1px solid var(--line);width:100%;border-radius:9px;background:#061b23;padding:12px;color:var(--ink);margin:8px 0 14px}
+#note{height:clamp(95px,28vh,260px)}
+#review{max-width:970px;padding:22px 14px 60px;margin:auto}
+#review h1{font-size:40px}
+#review .row{margin-top:12px}
+#list article{display:grid;grid-template-columns:40% 1fr;align-items:center;gap:20px;border-bottom:1px solid var(--line);padding:22px 0}
+#list img{display:block;width:100%;border-radius:6px}
+#list textarea{min-height:90px}
+#list button{font-size:13px;padding:6px 10px}
+#downloads{margin-top:16px}
+@media(max-width:740px){
+ header .tag{display:none}
+ dialog[open],#list article{display:block}
+ #preview{height:auto;max-height:46vh}
+ #note{height:95px}
+}
+</style>
+</head>
+<body>
+<main id="intro">
+<section class="panel">
+<img id="mask" src="paper-inventory/icons/mask.png" alt="">
+<div class="tag">Field lab &nbsp; / &nbsp; Chromebook playtest</div>
+<h1>Tutankhamun’s tomb</h1>
+<p>Press <b>P</b> or choose <b>Screenshot</b> at any point. Each shot opens right away so you can write a note before you continue. You can also set a timer.</p>
+<div class="row">
+<label>Capture <select id="rate">
+<option value="0">On demand</option>
+<option value="15">Every 15 seconds</option>
+<option value="30" selected>Every 30 seconds</option>
+<option value="60">Every minute</option>
+<option value="120">Every 2 minutes</option>
+</select></label>
+<button class="primary" id="start">Share this tab &amp; play</button>
+</div>
+<small>In Chrome, select <strong>This Tab</strong> or <strong>Tomb playtest</strong>. Screenshots include visible game notes. Keep personal information out of view. No audio is recorded. Pictures stay in this tab until you export your report for guardh@danbury.k12.ct.us.</small>
+<p id="warning" role="alert" hidden></p>
+</section>
+</main>
+<section id="play" hidden>
+<header class="row">
+<div class="row"><span class="tag">Playtest</span><span id="timer"></span><b id="count"></b></div>
+<div class="row"><span id="interval"></span>
+<button id="snap" class="primary" aria-keyshortcuts="P">Screenshot (P)</button>
+<button id="finish">Finish &amp; review</button></div>
+</header>
+<div id="stage"><iframe id="game" title="Tutankhamun’s tomb on Chromebook" allow="autoplay"></iframe></div>
+</section>
+<video style="position:fixed;top:0;left:0;width:2px;height:2px;opacity:.01;pointer-events:none" muted playsinline id="feed"></video>
+<dialog id="editor" aria-labelledby="caption">
+<img id="preview" alt="Your screenshot of the game">
+<section>
+<div class="tag" id="stamp"></div>
+<h2 id="caption"></h2>
+<label for="note">Screenshot notes</label>
+<textarea id="note" maxlength="600" placeholder="What happened? What were you expecting?"></textarea>
+<div class="row">
+<button id="save" class="primary">Save &amp; continue</button>
+<button id="discard">Discard</button>
+<button id="last">Save &amp; finish</button>
+</div>
+<p><small id="hint">Ctrl + Enter saves and continues. The screenshot timer waits while you write. Game animations may continue.</small></p>
+</section>
+</dialog>
+<main id="review" hidden>
+<section class="panel">
+<div class="tag">Field lab &nbsp; / &nbsp; Playtest complete</div>
+<h1>Review your report</h1>
+<p id="stats"></p>
+<p id="notice" role="status"></p>
+<p>Check your screenshots and edit the notes below. Your draft is addressed to <strong>guardh@danbury.k12.ct.us</strong>. Nothing sends automatically.</p>
+<div class="row"><button class="primary" id="generate">Prepare email report</button><button id="restart">New playtest</button></div>
+<div id="downloads" aria-live="polite"></div>
+<div id="list"></div>
+</section>
+</main>
+<script type="module" src="chrome/tomb-playtest.js"></script>
+</body>
+</html>
