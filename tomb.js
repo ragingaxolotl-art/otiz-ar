@@ -412,6 +412,7 @@
  }
  function chooseHeadrest(id){
   if(!held?.cabinet)return;
+  if(isHeadrestBox(held)&&(!choosingHeadrest()||id==='box'))return;
   detail.clear();
   if(!held.cabinet.select(id))return;
   if(mode==='landscape'&&id!=='box'){
@@ -460,7 +461,14 @@
   held.clipQuaternion=null;
  }
  function pickup(point){
-  if(travel||studyDialog.open)return;
+  if(travel)return;
+  if(studyDialog.open){
+   if(point&&choosingHeadrest()){
+    const id=held.cabinet.floatingHit(point,camera);
+    if(id)chooseHeadrest(id);
+   }
+   return;
+  }
   if(collection.busy){collection.interact();return;}
   if(!held){
    select();
@@ -569,16 +577,23 @@
  studyProgress.setAttribute('role','status');
  studyProgress.hidden=true;
  studyAction.before(studyProgress);
+ function choosingHeadrest(){
+  return !!headrestRun&&!headrestRun.opening&&held===headrestRun.box;
+ }
  function studyControls(){
   const box=isHeadrestBox(held);
   studyClose.hidden=!!headrestRun;
   studyProgress.hidden=!box&&!headrestRun;
-  if(box){
+  studyAction.hidden=choosingHeadrest();
+  if(choosingHeadrest()){
+   const remaining=held.cabinet.items.flatMap((item,i)=>item.collected?[]:[i+1]);
+   studyProgress.textContent='Click a floating headrest to examine it. You can also press '+remaining.join(' / ')+'.';
+  }else if(box){
    studyAction.textContent='Open box';
    studyProgress.textContent='Open to collect the box, then examine all four headrests.';
   }else if(headrestRun){
    const items=headrestRun.box.cabinet.items;
-   const number=items.findIndex(item=>item.id===held.def.id)+1;
+   const number=items.filter(item=>item.collected).length+1;
    studyProgress.textContent='Box collected · Headrest '+number+' of '+items.length;
    studyAction.textContent=number===items.length?'Collect item & resume':'Collect item';
   }else{
@@ -591,7 +606,7 @@
   // The cabinet normally animates in the room. Its clock stops in a dialog.
   box.cabinet.update(start,0);
   if(!box.cabinet.open())return;
-  headrestRun={box,start,opening:true};
+  headrestRun={box,start,opening:true,elapsed:0};
   studyClose.hidden=true;
   studyAction.disabled=true;
   studyAction.textContent='Opening…';
@@ -608,19 +623,21 @@
   studyProgress.textContent='Some headrests could not load. Try again or close the box.';
  }
  function updateHeadrests(time,dt){
-  const {box,start}=headrestRun;
-  // Pause before the floating menu would appear. Wait for all lightweight
-  // previews before committing the box so a failed download is recoverable.
-  box.cabinet.update(Math.min(time,start+1100),dt);
+  const run=headrestRun,{box,start}=run;
+  // Advance the original lid and staggered reveal inside the notes viewer.
+  // Wait at the open lid on slow connections so no headrest skips its rise.
+  const loading=!box.cabinet.items.every(item=>item.ready);
+  run.elapsed+=dt*1000;
+  if(loading)run.elapsed=Math.min(run.elapsed,1100);
+  box.cabinet.update(start+run.elapsed,dt);
   box.clipQuaternion=null;
-  if(time-start<900)return;
-  const items=box.cabinet.items;
-  if(!items.every(item=>item.ready)){
+  if(loading){
    if(time-start>30000)retryHeadrests();
    return;
   }
-  headrestRun.opening=false;
-  collection.collectArtifact(box.def,box.cabinet.sourceBox(),()=>chooseHeadrest(items[0].id),{instant:true});
+  if(!box.cabinet.revealed)return;
+  run.opening=false;
+  collection.collectArtifact(box.def,box.cabinet.sourceBox(),studyControls,{instant:true});
  }
  function advanceHeadrests(){
   if(held.loadingDetail||studyAction.disabled||headrestRun?.opening)return;
@@ -633,7 +650,9 @@
     returnToPlace(item);
     box.cabinet.collect(item.def.id);
     held=box;
-    chooseHeadrest(next.id);
+    box.group.visible=true;
+    resetStudy();
+    openStudy();
    }else{
     finishInspection(item);
     box.cabinet.collect(item.def.id);
@@ -656,6 +675,9 @@
   canvas.focus({preventScroll:true});
   drawStudy();
  }
+ function panStudy(pixels){
+  window.TombInspector.panVertical(held.group,camera,-held.group.position.z,1.03,pixels,study.stage.clientHeight);
+ }
  function resetStudy(){
   positionHeld();
   fitStudy();
@@ -663,12 +685,18 @@
  function fitStudy(){
   const {group,model,def}=held;
   group.scale.setScalar(.78*Math.min(1,camera.aspect)/def.size);
-  const required=window.TombInspector.fitDistance(T,group,model,camera);
-  if(required>1.03)group.scale.multiplyScalar(1.03/required);
-  if(headrestRun?.opening){
-   // Keep space for the extended lid above the box.
-   group.position.y=-.08;
-   group.scale.multiplyScalar(.70);
+  if(headrestRun&&held===headrestRun.box){
+   // Base the framing on the closed cabinet once. Re-fitting to the
+   // floating objects as each one disappears would move the click targets.
+   if(!headrestRun.fit){
+    const required=window.TombInspector.fitDistance(T,group,model,camera);
+    headrestRun.fit=.64*Math.min(1,1.03/required);
+   }
+   group.position.y=-.09;
+   group.scale.multiplyScalar(headrestRun.fit);
+  }else{
+   const required=window.TombInspector.fitDistance(T,group,model,camera);
+   if(required>1.03)group.scale.multiplyScalar(1.03/required);
   }
   held.clipQuaternion=null;
  }
@@ -691,7 +719,10 @@
  studyDialog.addEventListener('keydown',event=>{
   if(event.target.tagName==='TEXTAREA'||event.ctrlKey||event.altKey||event.metaKey||event.repeat)return;
   const key=event.key.toLowerCase();
-  if(key==='e')collectHeld();
+  if(choosingHeadrest()&&/^[1-4]$/.test(key)){
+   const item=held.cabinet.items[Number(key)-1];
+   if(item&&!item.collected)chooseHeadrest(item.id);
+  }else if(key==='e')collectHeld();
   else if(key==='q')putBack();
   else if(key==='r')resetStudy();
   else return;
@@ -1144,13 +1175,22 @@
  let drag=null;
  canvas.addEventListener('contextmenu',e=>e.preventDefault());canvas.addEventListener('auxclick',e=>{if(e.button===1)e.preventDefault()});
  canvas.addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey)return;if(viewerHud.wheel(e))return;if(!started||suspended)return;e.preventDefault();lastInput='mouse';
+  if(studyDialog.open&&(drag?.button===2||(e.buttons&2))){
+   if(drag)drag.moved=true;
+   panStudy(-C.wheelPixels(e.deltaY,e.deltaMode,study.stage.clientHeight));
+   return;
+  }
   if(held?.cabinet?.zoom(C.wheelPixels(e.deltaY,e.deltaMode,innerHeight))){held.clipQuaternion=null;return;}if(held){const result=constrainInspection(C.wheelPixels(e.deltaY,e.deltaMode,innerHeight));if(studyDialog.open)return;toast(result.atLimit?'Closest view · stopped before the surface':'Artifact zoom: '+(1.03/result.distance).toFixed(1)+'× · drag to turn or tilt');return;}
   if(mode==='cardboard')viewerFit.set(C.viewerWheel(fitSettings,'fov',e.deltaY,e.deltaMode,innerHeight));else{landscapeFov=C.viewerWheel({fov:landscapeFov},'fov',e.deltaY,e.deltaMode,innerHeight).fov;camera.fov=landscapeFov;camera.updateProjectionMatrix();}
   toast('View size: '+Math.round(camera.fov)+'° · wheel click resets');
  },{passive:false});
  canvas.addEventListener('pointerdown',e=>{if(viewerHud.pointerDown(e))return;if(!started||suspended||![0,1,2].includes(e.button))return;lastInput='mouse';canvas.focus({preventScroll:true});e.preventDefault();if(e.button===1&&!held){resetMouseView();return}drag={id:e.pointerId,x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,since:performance.now(),walkEligible:mode==='cardboard'&&!held&&e.button===0,walked:false,moved:false,button:e.button};if(document.pointerLockElement!==canvas)try{canvas.setPointerCapture?.(e.pointerId);}catch{}});
  canvas.addEventListener('click',e=>{if(viewerHud.click(e))e.preventDefault();});
- canvas.addEventListener('pointermove',e=>{if(viewerHud.pointerMove(e))return;if(!drag||drag.id!==e.pointerId||document.pointerLockElement===canvas)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.hypot(e.clientX-drag.startX,e.clientY-drag.startY)>5)drag.moved=true;if(drag.moved&&(!held||C.mouseRotationAllowed(drag.button,e.pointerType)))lookBy(dx,dy);drag.x=e.clientX;drag.y=e.clientY;});
+ canvas.addEventListener('pointermove',e=>{if(viewerHud.pointerMove(e))return;if(!drag||drag.id!==e.pointerId||document.pointerLockElement===canvas)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.hypot(e.clientX-drag.startX,e.clientY-drag.startY)>5)drag.moved=true;
+  if(drag.moved&&studyDialog.open&&drag.button===2)panStudy(dy);
+  else if(drag.moved&&(!held||C.mouseRotationAllowed(drag.button,e.pointerType)))lookBy(dx,dy);
+  drag.x=e.clientX;drag.y=e.clientY;
+ });
  canvas.addEventListener('pointerup',e=>{if(viewerHud.pointerUp(e))return;if(!drag||drag.id!==e.pointerId)return;const action=C.mouseReleaseAction(drag,performance.now(),!!held);drag=null;if(action==='pick'){const rect=canvas.getBoundingClientRect();pickup(document.pointerLockElement===canvas?null:new T.Vector2((e.clientX-rect.left)/rect.width*2-1,-(e.clientY-rect.top)/rect.height*2+1));}else if(action==='return')putBack();else if(action==='jump')jump();});canvas.addEventListener('pointercancel',e=>{viewerHud.pointerUp(e,true);drag=null;});canvas.addEventListener('lostpointercapture',e=>{viewerHud.pointerUp(e,true);drag=null;});
  document.querySelectorAll('[data-move]').forEach(b=>{b.addEventListener('pointerdown',e=>{e.preventDefault();touch[b.dataset.move]=1;b.setPointerCapture(e.pointerId)});for(const ev of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,()=>touch[b.dataset.move]=0)});
  function visitOutdoor(position,goal,activity='senet'){if(exteriorLink?.isCarrying()){toast('Set down the burial assembly before visiting the game table.');return;}putBack();clearInput();releaseMouse();foot=Number.isFinite(position.feet)?position.feet:exteriorLink.height(position.x,position.z);player.set(position.x,foot+eyeHeight(),position.z);jumpState={feet:foot,height:0,velocity:0,grounded:true,origin:foot};yaw=Math.atan2(-(goal.x-player.x),-(goal.z-player.z));pitch=0;updateCamera();pitch=Math.atan2(goal.y-camera.position.y,Math.hypot(goal.x-camera.position.x,goal.z-camera.position.z));sensorBase=null;updateCamera();canvas.focus({preventScroll:true});toast(activity==='senet'?'Click the Senet box on the table to play.':activity==='chariot'?'Fit the waiting chariot parts using the workshop controls.':'Back outside · the entrance stairs are ahead.');}
@@ -1168,7 +1208,7 @@
  const notebook=window.TombNotebook.create({THREE:T,catalog:[window.ChariotAssembly.record,...defs.filter(e=>e.id!=='nested-coffins-ai'),{id:'stone-sarcophagus',name:'Stone sarcophagus',room:'burial',credit:'akurtulus; Field Lab stone alignment and interior',url:'https://skfb.ly/ouRUN',license:'CC BY 4.0'},...window.TombNotebook.coffins,{id:'mask',name:'Gold funerary mask',room:'burial'},{id:'crook-staff-ai',name:'Crook and flail',room:'burial'},...window.HeadrestCabinet.items.map(e=>({...e,room:'annexe'})),...window.PaintedChestContents.items],onOpen:()=>{
   outdoorGames?.exit();releaseMouse();clearInput();suspended=true;
   const frame=$('pixel-book-frame');
-  if(!frame.hasAttribute('src'))frame.src='paper-inventory/finds.html?tomb=1&v=study-1';
+  if(!frame.hasAttribute('src'))frame.src='paper-inventory/finds.html?tomb=1&v=study-pan-1';
  },onClose:()=>{suspended=false;lastPad={};canvas.focus({preventScroll:true});}});
  // Fit the stone and lid off-scene before moving them into the outdoor assembly.
  const stoneStage=new T.Group();

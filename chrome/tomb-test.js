@@ -329,6 +329,8 @@
     action.click();
     const contents=item.cabinet.items;
     for(const part of contents){
+     await this.frames(()=>g.held===item&&item.cabinet.revealed&&g.collection.collected.includes(id),45000);
+     g.chooseHeadrest(part.id);
      await this.frames(()=>g.held?.def.id===part.id&&!g.held.loadingDetail,45000);
      this.check(part.id+' selected',item.cabinet.state.selected===part.id&&g.collection.collected.includes(id));
      if(part!==contents.at(-1))action.click();

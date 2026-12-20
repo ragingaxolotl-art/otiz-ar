@@ -32,6 +32,15 @@
   });
   return distance;
  }
+ // Convert a vertical drag in CSS pixels to a translation in the camera
+ // plane. Keep enough travel at close zoom to see the top and bottom.
+ function panVertical(group,camera,depth,homeDepth,pixels,height){
+  if(!(height>0&&depth>0))return;
+  const span=2*Math.tan(camera.fov*Math.PI/360);
+  const limit=.44*span*Math.max(depth,homeDepth);
+  const y=group.position.y-pixels*span*depth/height;
+  group.position.y=Math.max(-limit,Math.min(limit,y));
+ }
  function mount(dialog, {collect, close, zoom, reset} = {}) {
   dialog.classList.add('study');
   dialog.innerHTML = `
@@ -40,7 +49,7 @@
      <p id="model-status" role="status" hidden></p>
     </div>
     <div class="study-tools">
-     <p id="inspect-view-hint">Drag to rotate · Scroll to zoom</p>
+     <p id="inspect-view-hint">Drag to rotate · Scroll to zoom · Right-drag to pan vertically</p>
      <div id="inspect-view-controls">
       <button type="button" id="zoom-out">Zoom out</button>
       <button type="button" id="zoom-in">Zoom in</button>
@@ -103,5 +112,5 @@
    $('model-status').textContent = value ? 'Loading detail…' : '';
   }};
  }
- root.TombInspector = {mount, playLabel, fitDistance};
+ root.TombInspector = {mount, playLabel, fitDistance, panVertical};
 })(window);

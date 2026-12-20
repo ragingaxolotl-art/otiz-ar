@@ -31,6 +31,22 @@
   function close(){state=transition(state,'close');showMain('box');changed();}
   function visible(object){for(let o=object;o;o=o.parent)if(!o.visible)return false;return true;}
   function hit(point,camera){root.updateWorldMatrix(true,true);ray.setFromCamera(point,camera);for(const h of ray.intersectObject(root,true)){if(!visible(h.object))continue;for(let o=h.object;o&&o!==root;o=o.parent)if(o.userData.cabinetItem)return o.userData.cabinetItem;}return null;}
+  // Use the full outline so a click through the open centre of a headrest
+  // still selects it. Only the floating copies participate in this test.
+  const bounds=new T.Box3(),contact=new T.Vector3();
+  function floatingHit(point,camera){
+   root.updateWorldMatrix(true,true);
+   ray.setFromCamera(point,camera);
+   let nearest=Infinity,selected=null;
+   for(const [id,entry] of entries){
+    if(!entry.group.visible||collected.has(id))continue;
+    bounds.setFromObject(entry.group);
+    if(!ray.ray.intersectBox(bounds,contact))continue;
+    const distance=contact.distanceToSquared(ray.ray.origin);
+    if(distance<nearest){nearest=distance;selected=id;}
+   }
+   return selected;
+  }
   function update(time,dt){lastTime=time;const ease=1-Math.exp(-Math.min(.1,dt)*8);if(hinge){if(lidMotion==='lift'){hinge.position.lerp(lidHome.clone().add(new T.Vector3(state.open?.32:0,state.open?.28:0,0)),ease);}else hinge.rotation.x+=((state.open?-105*Math.PI/180:0)-hinge.rotation.x)*ease;}
    const inspecting=state.selected!=='box',boxScale=inspecting?.58:1;boxHolder.scale.lerp(new T.Vector3(boxScale,boxScale,boxScale),ease);boxHolder.position.lerp(new T.Vector3(inspecting?-.36:0,0,inspecting?-.12:0),ease);
    for(const e of entries.values()){const t=state.open?Math.max(0,Math.min(1,(time-Math.max(revealAt+e.index*140,e.readyAt))/700)):0;const desired=t*t*(3-2*t);e.progress+=(desired-e.progress)*ease;e.group.visible=!collected.has(e.def.id)&&e.progress>.005;e.group.position.set((e.index-(items.length-1)/2)*.31,.43+.42*e.progress+(e.progress>.99?Math.sin(time*.0018+e.index)*.012:0),.10);e.group.scale.setScalar(e.scale*Math.max(.001,e.progress));e.ring.material.color.set(e.def.id===state.selected?0xffffff:0xe8c77e);}
@@ -40,7 +56,9 @@
   function rotate(dx,dy){if(main){mainHolder.rotation.y+=dx;mainHolder.rotation.x+=dy;return true;}return false;}
   function zoom(delta){if(!main)return false;mainHolder.scale.setScalar(Math.max(.4,Math.min(2.2,mainHolder.scale.x*Math.exp(-delta*.001))));return true;}
   function dispose(){disposed=true;root.removeFromParent();requests.clear();entries.clear();}
-  return{root,init,open,select,close,hit,update,collect(id){if(!entries.has(id)||collected.has(id))return false;collected.add(id);entries.get(id).group.visible=false;state={...state,selected:'box'};showMain('box');changed();return true;},sourceBox(){const copy=boxHolder.clone(true);copy.position.set(0,0,0);copy.scale.setScalar(1);const lid=copy.getObjectByName(lidNode);if(lid){lid.position.copy(lidHome);lid.rotation.x=0;}return copy;},get empty(){return items.every(i=>collected.has(i.id));},rotate,zoom,dispose,inspectTarget:()=>main||boxDetail,get state(){return{...state}},get ready(){return loaded},get selectedName(){return state.selected==='box'?boxName:items.find(i=>i.id===state.selected)?.name;},get items(){return items.map(i=>({...i,ready:entries.has(i.id),collected:collected.has(i.id)}));}};
+  return{root,init,open,select,close,hit,floatingHit,update,
+   get revealed(){return state.open&&items.every(item=>entries.get(item.id)?.progress>=.99);},
+   collect(id){if(!entries.has(id)||collected.has(id))return false;collected.add(id);entries.get(id).group.visible=false;state={...state,selected:'box'};showMain('box');changed();return true;},sourceBox(){const copy=boxHolder.clone(true);copy.position.set(0,0,0);copy.scale.setScalar(1);const lid=copy.getObjectByName(lidNode);if(lid){lid.position.copy(lidHome);lid.rotation.x=0;}return copy;},get empty(){return items.every(i=>collected.has(i.id));},rotate,zoom,dispose,inspectTarget:()=>main||boxDetail,get state(){return{...state}},get ready(){return loaded},get selectedName(){return state.selected==='box'?boxName:items.find(i=>i.id===state.selected)?.name;},get items(){return items.map(i=>({...i,ready:entries.has(i.id),collected:collected.has(i.id)}));}};
  }
  return{items,transition,create};
 });
