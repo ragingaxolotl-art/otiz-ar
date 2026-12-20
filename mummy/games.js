@@ -203,9 +203,22 @@
  const finish=30.7;
  const clamp=t=>Math.max(0,Math.min(1,t));
  const smooth=t=>clamp(t)**2*(3-2*clamp(t));
- // The two staggered barriers leave the right lane open first, then the left.
+ // Each pass has its own stride, steering rhythm and sequence of jumps.
+ const styles=[
+  {stride:'Running',rate:1,jumps:[1,2,1]},
+  {stride:'LooseRun',rate:1.15,jumps:[3,1,2]},
+  {stride:'BankedRun',rate:1.2,jumps:[2,3,4]}
+ ];
+ const leaps=['','Jump_Over_Obstacle_1_inplace','Jump_Over_Obstacle_2_inplace','Jump_Over_Obstacle','Run_and_Jump'];
+ // The two staggered barriers must be passed on the left and then the right.
  function lane(d,run){
-  const wave=1.52*Math.sin((d-2)*.87+run*2.12);
+  const q=d-2,offset=Math.floor(run/3)*1.91;
+  let wave;
+  switch(run%3){
+   case 0:wave=1.52*Math.sin(q*.87+offset);break;
+   case 1:wave=1.36*Math.sin(q*.64+2+offset)+.33*Math.sin(q*1.77+offset);break;
+   case 2:wave=1.49*Math.tanh(1.85*Math.sin(q*.73+4.2+offset));break;
+  }
   if(d<17)return wave;
   if(d<20)return wave+(1.38-wave)*smooth((d-17)/3);
   if(d<20.88)return 1.38;
@@ -215,26 +228,46 @@
  }
  function pose(distance,run){
   const d=distance,x=lane(d,run);
-  let y=0,clip='Running',phase=null,height=1.82;
+  const style=styles[run%3];
+  let y=0,clip=style.stride,phase=null,height=1.82;
   if(d>8.9&&d<13.3){
    clip='Crawl_and_Look_Back';phase=(13.3-d)/4.4;height=.95;
   }else if(d>=13.3&&d<=20.1){
    y=.8*Math.min(clamp((d-13.65)/2.55),clamp((20.1-d)/2.55));
   }else{
-   for(const [center,span,rise,variant] of [[4.3,1.3,.57,1],[7.8,1.08,.77,2],[25.05,1.63,.53,1]]){
-    if(Math.abs(d-center)>span)continue;
-    phase=.5-(d-center)/(2*span);
-    clip='Jump_Over_Obstacle_'+variant+'_inplace';
-    y=rise*4*phase*(1-phase);
+   for(const [center,span,rise,index] of [[4.3,1.3,.57,0],[7.8,1.08,.77,1],[25.05,1.63,.53,2]]){
+    const jump=style.jumps[index];
+    const delta=d-center;
+    if(Math.abs(delta)>span)continue;
+    const arc=.5-delta/(2*span);
+    // The original jump clips have different amounts of run-up and landing.
+    // Place their take-off, apex and recovery at the actual obstacle.
+    if(jump===3)phase=.09+arc*.60;
+    else if(jump===4)phase=arc<.5?.12+arc*.52:.38+(arc-.5)*1.24;
+    else phase=arc;
+    clip=leaps[jump];
+    y=rise*4*arc*(1-arc);
     break;
+   }
+   if(run%3===2&&d<3){
+    clip='Sprint_and_Sudden_Stop';
+    phase=clamp((3-d)/2.6)*.52;
    }
   }
   const slope=(lane(d+.12,run)-lane(d-.12,run))/.24;
-  return {x,y,z:-d,clip,phase,height,yaw:-Math.atan(slope),slope};
+  return {x,y,z:-d,clip,phase,height,yaw:-Math.atan(slope),slope,rate:style.rate};
  }
+ // Use all three styles before repeating. A new game also changes the
+ // starting style, even if the player presses Play again immediately.
+ let previous=-1;
  function create(T,player){
   const body=player.body,target={bounds:new T.Box3()},size=new T.Vector3(),center=new T.Vector3();
-  let origin,stops,attempt,d,age,state,distance;
+  let origin,stops,attempt,d,age,state,distance,rate;
+  function pickRoute(){
+   const style=previous<0?Math.floor(Math.random()*3):(previous+1+Math.floor(Math.random()*2))%3;
+   attempt=style+3*Math.floor(Math.random()*32);
+   previous=style;
+  }
   function position(dt,runner={x:0,z:.5}){
    const p=pose(d,attempt);
    body.position.set(origin.x+p.x,origin.y+.02+p.y,origin.z+p.z);
@@ -247,7 +280,7 @@
    const dx=origin.x+runner.x-body.position.x;
    distance=Math.hypot(dx,gap);
    body.rotation.y=p.yaw+(Math.atan2(dx,Math.max(.1,gap))-p.yaw)*homeIn;
-   player.play(p.clip,p.phase===null?1:0,false,.09);
+   player.play(p.clip,p.phase===null?p.rate*rate:0,false,.09);
    if(p.phase!==null)player.seek(p.phase);
    player.tick(dt);
    size.set(.84,p.height,p.height<1?1.42:.7);
@@ -255,7 +288,7 @@
    target.bounds.setFromCenterAndSize(center,size);
   }
   function lineUp(automatic=false){
-   state=automatic?'countdown':'waiting';age=0;d=finish;target.broken=false;
+   state=automatic?'countdown':'waiting';age=0;rate=.92+stops*.11;d=finish;target.broken=false;
    body.visible=true;body.scale.setScalar(1);player.fade?.(1);position(0);player.play('Idle',1,false,0);player.tick(0);
   }
   function update(dt,moving,runner={x:0,z:.5}){
@@ -268,7 +301,8 @@
    }
    if(state==='running'){
     const p=pose(d,attempt);
-    const speed=[2.45,3.05,3.65][stops];
+    const rhythm=attempt%3===1?1+.16*Math.sin(d*1.3):attempt%3===2?1+.18*Math.cos(d*.83):1;
+    const speed=[2.45,3.05,3.65][stops]*rhythm;
     d-=dt*(p.height<1?1.55:speed)/Math.sqrt(1+.65*p.slope*p.slope);
     position(dt,runner);
     if(distance<=1.2||d+runner.z<=.4){
@@ -284,14 +318,14 @@
     player.tick(dt);
     if(state!=='won'&&age>=1.96){
      const automatic=state==='down';
-     attempt++;lineUp(automatic);if(automatic)body.scale.setScalar(.12);
+     attempt++;previous=attempt%3;lineUp(automatic);if(automatic)body.scale.setScalar(.12);
      return {restart:true,message:automatic?'Get ready for run '+(stops+1)+'!':'Move or charge to try again.'};
     }
    }
   }
   return {
    count:3,targets:[target],update,
-   reset(at){origin=at;stops=attempt=0;lineUp();},
+   reset(at){origin=at;stops=0;pickRoute();lineUp();},
    miss(){},
    hit(){
     stops++;age=0;target.broken=true;state=stops===3?'won':'down';
