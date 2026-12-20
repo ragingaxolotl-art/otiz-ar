@@ -120,7 +120,7 @@
   }
   camera.position.set(0,1.25,3.9);camera.lookAt(0,.99,0);
   requestAnimationFrame(frame);
-  const [model,orange]=await Promise.all([loader.loadAsync('mummy/tiny-mummy.glb?v=5'),loader.loadAsync('mummy/orange-mummy.glb?v=1'),games.init()]);
+  const [model,orange]=await Promise.all([loader.loadAsync('mummy/tiny-mummy.glb?v=5'),loader.loadAsync('mummy/orange-mummy.glb?v=2'),games.init()]);
   pool=RangeActor.crowd(T,orange);scene.add(pool.host.body);
   actor=RangeActor.actor(T,model);scene.add(actor.body);
   document.querySelectorAll('.throw-exit').forEach(button=>button.textContent='Games · Esc');
