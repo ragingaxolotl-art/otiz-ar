@@ -1,5 +1,5 @@
-import { makeReports } from './tomb-report.js?v=fps1';
-import { Meter, reading, overview } from './tomb-metrics.mjs?v=1';
+import { makeReports } from './tomb-report.js?v=issues2';
+import { Meter, reading, overview, diagnostics, issueSummary, noteDigest } from './tomb-metrics.mjs?v=2';
 
 const $ = id => document.getElementById(id);
 const game = $('game'), feed = $('feed'), rate = $('rate'), editor = $('editor');
@@ -14,9 +14,75 @@ const meter = new Meter();
 let paused = true, summary, observer, loadStart;
 game.tombPlaytest = {
   frame(time, area, canvas, info, graphics) {
-    if (state === 'playing' && !document.hidden && !paused) meter.frame(time,area,canvas,info,graphics);
+    if (state === 'playing' && !document.hidden && !paused) meter.frame(time,area,canvas,info,graphics,Date.now()-started);
   }
 };
+const checks = {tasks:null,taskMs:0,input:null,heap:0};
+const watchers = [];
+function recordEvent(kind,error=false) {
+  if (state !== 'review') return meter.event(clock(Date.now()-started),context(),kind,error);
+}
+function fileName(url) {
+  try {
+    const parsed = new URL(url);
+    if (parsed.origin===location.origin) return parsed.pathname.split('/').pop().slice(0,90);
+  } catch {}
+  return 'asset';
+}
+function monitor(doc) {
+  const win = doc.defaultView;
+  // The DOM and Resource Timing can both report the same failed asset.
+  const failures=new Map();
+  function failed(url,status) {
+    const name=fileName(url), now=performance.now(), previous=failures.get(name);
+    if (previous && now-previous.time<750 && status!==previous.status) {
+      if (status) previous.event.kind='HTTP '+status+' · '+name;
+      failures.delete(name);
+      return;
+    }
+    const event=recordEvent(status?'HTTP '+status+' · '+name:'Load failed for '+name,true);
+    if (event) failures.set(name,{time:now,status,event});
+  }
+  win.addEventListener('error',event=>{
+    if (event.target===win) {
+      recordEvent('Script error in '+fileName(event.filename)+' line '+event.lineno,true);
+    } else if (event.target.src || event.target.href) {
+      failed(event.target.src||event.target.href,0);
+    }
+  },true);
+  win.addEventListener('unhandledrejection',()=>recordEvent('Unhandled asynchronous error',true));
+  if (doc !== game.contentDocument) return;
+  checks.version = 'Game '+(doc.querySelector('script[src*="tomb.js?"]')?.src.split('?v=')[1] || 'version unavailable');
+  checks.device = [/CrOS/.test(navigator.userAgent) ? 'ChromeOS' : navigator.userAgentData?.platform || 'Browser',navigator.userAgent.match(/Chrome\/\d+/)?.[0],
+    navigator.deviceMemory && navigator.deviceMemory+' GB estimated RAM',
+    navigator.hardwareConcurrency && navigator.hardwareConcurrency+' logical CPUs',
+    game.clientWidth+'×'+game.clientHeight+' initial viewport','pixel ratio '+devicePixelRatio].filter(Boolean).join(' · ');
+  let slowest=0;
+  for (const type of ['resource','longtask','event']) {
+    if (!win.PerformanceObserver?.supportedEntryTypes.includes(type)) continue;
+    const watcher = new win.PerformanceObserver(list=>{
+      for (const item of list.getEntries()) {
+        if (type==='resource') {
+          if (item.responseStatus>=400) failed(item.name,item.responseStatus);
+          if (item.duration>slowest) {
+            slowest=item.duration;
+            checks.slowest=fileName(item.name)+' · '+Math.round(slowest)+' ms';
+          }
+        } else if (state==='playing' && !document.hidden && !paused && item.startTime>=checks.since) {
+          if (type==='longtask') {
+            checks.tasks++;
+            checks.taskMs=Math.max(checks.taskMs,Math.round(item.duration));
+          } else checks.input=Math.max(checks.input,Math.round(item.processingStart-item.startTime));
+        }
+      }
+    });
+    watcher.observe(type==='event'?{type,durationThreshold:40}:{type,buffered:type==='resource'});
+    if (type==='longtask') checks.tasks=0;
+    if (type==='event') checks.input=0;
+    watchers.push(watcher);
+  }
+  checks.since=win.performance.now();
+}
 function observeGame(doc) {
   observer?.disconnect();
   meter.pause();
@@ -34,10 +100,15 @@ function observeGame(doc) {
     }
     paused = !loading.hidden || !welcome.hidden || !recovery.hidden || transition.open || modals.some(d => d.open);
     if (paused) meter.pause();
+    else checks.since=doc.defaultView.performance.now();
   }
   observer = new MutationObserver(update);
   for (const el of [loading,transition,welcome,recovery,...modals]) observer.observe(el,{attributeFilter:['open','hidden']});
-  doc.addEventListener('webglcontextlost',()=>{meter.losses++; meter.pause();},true);
+  doc.addEventListener('webglcontextlost',()=>{meter.losses++; meter.pause();recordEvent('3D graphics interrupted');},true);
+  doc.addEventListener('webglcontextrestored',()=>recordEvent('Graphics restored'),true);
+  for (const id of ['retry','room-retry','room-cancel','graphics-reload']) {
+    doc.getElementById(id)?.addEventListener('click',()=>recordEvent('Player selected '+id));
+  }
   update();
 }
 
@@ -70,6 +141,8 @@ function tick() {
   if (!selfTab()) return finish('Tab sharing stopped.');
   const seconds = Math.max(0, Math.ceil((next - Date.now()) / 1000));
   $('timer').textContent = clock(Date.now() - started) + (Number(rate.value) ? ' · Next in ' + seconds + 's' : '');
+  const heap = game.contentDocument?.defaultView.performance.memory?.usedJSHeapSize;
+  if (heap) checks.heap=Math.max(checks.heap,Math.round(heap/1048576));
   const recent = meter.snapshot();
   $('fps').textContent = recent ? recent.fps+' FPS' : paused ? 'FPS —' : 'Measuring…';
   if (!seconds && Number(rate.value) && !document.hidden && ready) capture();
@@ -78,6 +151,7 @@ function resume() {
   $('finish').disabled = false;
   track.enabled = true;
   state = 'playing';
+  checks.since=game.contentDocument?.defaultView.performance.now() || 0;
   $('count').textContent = shots.length + (shots.length === 1 ? ' shot' : ' shots');
   game.inert = false;
   game.focus();
@@ -107,7 +181,11 @@ function capture() {
   canvas.height = Math.round(height * scale);
   if (height <= 0 || !canvas.width || !canvas.height) return;
   canvas.getContext('2d').drawImage(feed, 0, top, feed.videoWidth, height, 0, 0, canvas.width, canvas.height);
-  const shot = {time: clock(Date.now() - started), place: context(), note: '', metrics: meter.snapshot()};
+  const doc=game.contentDocument;
+  const details=[doc?.querySelector('#inspector[open] #inspect-title')?.textContent,
+    doc?.getElementById('position-readout')?.textContent,
+    doc?.getElementById('notebook-open')?.textContent].filter(Boolean).join(' · ');
+  const shot = {details, time: clock(Date.now() - started), place: context(), note: '', metrics: meter.snapshot()};
   $('finish').disabled = true;
   track.enabled = false;
   meter.pause();
@@ -159,7 +237,12 @@ function finish(message = '') {
   state = 'review';
   ended = Date.now();
   observer?.disconnect();
-  summary = meter.report();
+  watchers.forEach(w=>w.disconnect());
+  if (meter.startup===null) meter.event(clock(ended-started),'Startup','Welcome screen not reached');
+  if (loadStart) meter.event(clock(ended-started),'Room load','Still loading when sharing stopped');
+  summary = {...meter.report(),...checks};
+  $('flags').textContent=issueSummary(summary);
+  $('details').textContent=diagnostics(summary).join('\n');
   $('performance').textContent = overview(summary).join('\n');
   $('play').hidden = true;
   game.src = 'about:blank';
@@ -170,7 +253,7 @@ function finish(message = '') {
 function invalidate() {
   $('downloads').replaceChildren();
   exports.splice(0).forEach(url => URL.revokeObjectURL(url));
-  $('generate').hidden = false;
+  $('digest').textContent=noteDigest(shots).join('\n') || 'No screenshot notes yet.';
 }
 function renderReview() {
   invalidate();
@@ -221,7 +304,7 @@ $('generate').onclick = async () => {
   try {
     const reports = await makeReports(shots, started, clock(ended - started), summary);
     const info = document.createElement('p');
-    info.textContent = 'For Gmail, download the PDF, open Gmail and attach the PDF before sending. Or download the email draft (.eml) with the PDF already attached for a compatible mail app.' +
+    info.textContent = 'Download the PDF first. Open Gmail puts performance and short note excerpts in the compose link. Attach the PDF yourself before sending. Or download the email draft (.eml) with the PDF already attached for a compatible mail app.' +
       (reports.length > 1 ? ' Send each numbered part separately.' : '');
     $('downloads').append(info);
     for (const report of reports) {
@@ -233,7 +316,7 @@ $('generate').onclick = async () => {
       gmail.className = 'link primary';
       gmail.textContent = 'Open Gmail';
       row.append(report.part, download(report.pdf, report.name + '.pdf', 'Download PDF'), gmail,
-        download(report.eml, report.name + '.eml', 'Download email draft'));
+        download(report.eml, report.name + '.eml', 'Download email draft'), download(report.text, report.name + '.txt', 'Full text'));
       $('downloads').append(row);
     }
   } catch {
@@ -264,6 +347,7 @@ document.addEventListener('fullscreenchange', () => {
 function hookFrame(frame) {
   const doc = frame.contentDocument;
   if (!doc || doc.URL === 'about:blank') return;
+  monitor(doc);
   frame.contentWindow.addEventListener('keydown', key, true);
   doc.addEventListener('click', event => {
     if (event.target.closest?.('#fullscreen-button')) {
@@ -283,15 +367,25 @@ function hookFrame(frame) {
 }
 game.onload = () => {
   if (state === 'review' || game.contentDocument?.URL === 'about:blank') return;
-  if (!game.contentDocument ||
-      game.contentWindow.location.pathname !== new URL('tomb.html', location.href).pathname) {
+  if (!game.contentDocument) {
+    recordEvent('Game frame unavailable',true);
+    return finish('The game could not load. Check the connection and try a new playtest.');
+  }
+  if (game.contentWindow.location.pathname !== new URL('tomb.html', location.href).pathname) {
     return finish('Left the game. Tab sharing stopped.');
+  }
+  if (!game.contentDocument.getElementById('room-transition')) {
+    recordEvent('Game page incomplete',true);
+    return finish('The game page did not finish loading. Please retry.');
   }
   observeGame(game.contentDocument);
   hookFrame(game);
 };
 window.addEventListener('keydown', key, true);
 window.addEventListener('resize', refresh);
+for (const kind of ['online','offline']) window.addEventListener(kind,()=>{
+  if (started) recordEvent('Browser went '+kind);
+});
 document.addEventListener('visibilitychange', () => {meter.pause(); resetTimer(); refresh();});
 window.addEventListener('pagehide', stopSharing);
 window.addEventListener('beforeunload', e => {

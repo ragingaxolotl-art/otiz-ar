@@ -1,5 +1,5 @@
 // Everything is generated locally. Each PDF page pairs one screenshot with its note.
-import { reading, graphicsLine, overview } from './tomb-metrics.mjs?v=1';
+import { reading, graphicsLine, overview, diagnostics, issueSummary, noteDigest } from './tomb-metrics.mjs?v=2';
 const recipient = 'guardh@danbury.k12.ct.us';
 const maxPart = 10 * 1024 * 1024;
 
@@ -36,7 +36,7 @@ async function makePage(shot, index, total, date) {
   const scale = Math.min(1440/image.width, 950/image.height);
   const h = Math.round(image.height * scale), w = Math.round(image.width * scale);
   canvas.width = 1520;
-  canvas.height = 310 + h + lines.length * 34;
+  canvas.height = 344 + h + lines.length * 34;
   ctx.fillStyle = '#fffaf0';
   ctx.fillRect(0,0,canvas.width,canvas.height);
   ctx.fillStyle = '#0c3039';
@@ -58,11 +58,12 @@ async function makePage(shot, index, total, date) {
   ctx.fillText(reading(shot.metrics),40,h+182,1430);
   ctx.font = '23px sans-serif';
   ctx.fillText(graphicsLine(shot.metrics),40,h+217,1430);
+  ctx.fillText(shot.details || '',40,h+251,1435);
   ctx.font = 'bold 19px sans-serif';
-  ctx.fillText('PLAYTEST NOTES',40,h+263);
+  ctx.fillText('PLAYTEST NOTES',40,h+297);
   ctx.fillStyle = '#172327';
   ctx.font = font;
-  lines.forEach((line,i) => ctx.fillText(line,40,h+302+i*34));
+  lines.forEach((line,i) => ctx.fillText(line,40,h+336+i*34));
   return encodePage(canvas);
 }
 
@@ -111,6 +112,30 @@ async function performancePage(summary, date, duration) {
   ctx.fillText('P95 is the frame gap that 95% of measured gaps stayed at or below. Draws shows peak draw calls per frame.',40,y+135,1435);
   ctx.fillText('Each screenshot shows up to five seconds of recent play. Sharing a tab can affect performance.',40,y+176,1435);
   return encodePage(canvas);
+}
+
+async function textPages(title, items) {
+  const canvas=document.createElement('canvas'), ctx=canvas.getContext('2d');
+  const pages=[];
+  canvas.width=1520;
+  ctx.font='26px sans-serif';
+  const lines=items.flatMap(item=>wrap(ctx,item,1410));
+  while (lines.length) {
+    const part=lines.splice(0,31);
+    canvas.height=Math.max(590,182+42*part.length);
+    ctx.fillStyle='#fffaf0';
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.fillStyle='#0c3039';
+    ctx.fillRect(0,0,canvas.width,104);
+    ctx.fillStyle='#ffd18a';
+    ctx.font='40px Georgia,serif';
+    ctx.fillText(title+(pages.length?'   /   continued':''),44,66);
+    ctx.font='26px sans-serif';
+    ctx.fillStyle='#123c45';
+    part.forEach((line,i)=>ctx.fillText(line,44,157+42*i));
+    pages.push(await encodePage(canvas));
+  }
+  return pages;
 }
 
 async function encodePage(canvas) {
@@ -178,6 +203,9 @@ async function draft(subject, body, pdf, name) {
 export async function makeReports(shots, started, duration, metrics) {
   const date = new Date(started), stamp = date.toISOString().slice(0,19).replace(/:/g,'-');
   const cover = metrics ? await performancePage(metrics,date.toLocaleString(),duration) : null;
+  const flags = metrics ? issueSummary(metrics) : '';
+  const technical = metrics ? diagnostics(metrics) : [];
+  const technicalPages = metrics ? await textPages('Technical checks',[flags,'',...technical]) : [];
   const parts = [[]];
   let bytes = 0;
   for (const [i,shot] of shots.entries()) {
@@ -195,17 +223,37 @@ export async function makeReports(shots, started, duration, metrics) {
     const part = parts.length > 1 ? 'Part ' + (i+1) + ' of ' + parts.length : '';
     const name = 'tomb-playtest-' + stamp + (part ? '-' + (i+1) : '');
     const subject = ('Chromebook tomb playtest - ' + stamp.slice(0,10) + ' ' + part).trim();
+    const selected=shots.slice(first,first+pages.length);
+    const digest=noteDigest(selected,first);
+    const notePages=await textPages('Corrections and observations',digest);
     const summary = ['Tutankhamun’s tomb · Chromebook playtest',date.toLocaleString() + ' · ' + duration + ' elapsed',
-      ...overview(metrics),
+      ...overview(metrics),flags,
       !shots.length ? 'No screenshots saved' : 'Screenshots ' + (first+1) + '–' + (first+pages.length) + ' of ' + shots.length,
       'See ' + name + '.pdf for the playtest report.'].join('\r\n');
-    const notes = shots.slice(first, first + pages.length).map((s,j) =>
-      (first+j+1) + '. ' + s.time + ' · ' + s.place + '\r\n' + reading(s.metrics) + '\r\n' + (s.note || 'No note added.')).join('\r\n\r\n');
-    const pdf = makePdf(cover ? [cover,...pages] : pages);
-    const eml = await draft(subject, summary + '\r\n\r\n' + notes,pdf,name);
-    // Do not include private notes or images in the compose URL.
-    const params = new URLSearchParams({view:'cm',fs:'1',to:recipient,su:subject,body:summary});
-    reports.push({pdf,eml,name,part,gmail:'https://mail.google.com/mail/?' + params});
+    const notes = selected.map((s,j) =>
+      (first+j+1) + '. ' + s.time + ' · ' + s.place + '\r\n' + [reading(s.metrics),graphicsLine(s.metrics),s.details].filter(Boolean).join('\r\n') + '\r\n' + (s.note || 'No note added.')).join('\r\n\r\n');
+    const pdf = makePdf([...(cover?[cover]:[]),...notePages,...technicalPages,...pages]);
+    const sections = [summary, digest.length?'Corrections and observations':'', ...digest,
+      technical.length?'Technical checks':'',...technical,notes?'Screenshot notes':'',notes];
+    const body=sections.filter(Boolean).join('\r\n');
+    const text=new Blob([body],{type:'text/plain;charset=utf-8'});
+    const eml = await draft(subject, body,pdf,name);
+    // Compose URLs have a practical length limit. Include only the excerpts
+    // that fit, flag omissions, and keep all notes in the downloadable files.
+    const compose = body => 'https://mail.google.com/mail/?' +
+      new URLSearchParams({view:'cm',fs:'1',to:recipient,su:subject,body});
+    let brief=summary;
+    if (digest.length) {
+      brief+='\r\n\r\nCorrections and observations';
+      for (const [j,line] of digest.entries()) {
+        if (compose(brief+'\r\n'+line).length>1850) {
+          brief+='\r\n'+(digest.length-j)+' more in the report.';
+          break;
+        }
+        brief+='\r\n'+line;
+      }
+    }
+    reports.push({pdf,eml,text,name,part,gmail:compose(brief)});
     first += pages.length;
   }
   return reports;

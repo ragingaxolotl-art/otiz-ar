@@ -64,7 +64,7 @@ textarea{font:inherit;display:block;resize:vertical;border:1px solid var(--line)
 <img id="mask" src="paper-inventory/icons/mask.png" alt="">
 <div class="tag">Field lab &nbsp; / &nbsp; Chromebook playtest</div>
 <h1>Tutankhamun’s tomb</h1>
-<p>Press <b>P</b> or choose <b>Screenshot</b> at any point. Each shot opens right away so you can write a note before you continue. The tester measures game FPS, slow frames and load times while you play.</p>
+<p>Press <b>P</b> or choose <b>Screenshot</b> at any point. Each shot opens right away so you can write a note before you continue. The tester records game FPS, loads, errors and basic device details.</p>
 <div class="row">
 <label>Capture <select id="rate">
 <option value="0">On demand</option>
@@ -111,6 +111,10 @@ textarea{font:inherit;display:block;resize:vertical;border:1px solid var(--line)
 <h1>Review your report</h1>
 <p id="stats"></p>
 <p id="performance" style="white-space:pre-line"></p>
+<b id="flags"></b>
+<details><summary>Device, loads and technical events</summary><p id="details" style="white-space:pre-line;overflow-wrap:anywhere"></p></details>
+<h2>Corrections and observations</h2>
+<p id="digest" style="white-space:pre-line;overflow-wrap:anywhere"></p>
 <p id="notice" role="status"></p>
 <p>Check your screenshots and edit the notes below. Your draft is addressed to <strong>guardh@danbury.k12.ct.us</strong>. Nothing sends automatically.</p>
 <div class="row"><button class="primary" id="generate">Prepare email report</button><button id="restart">New playtest</button></div>
@@ -118,6 +122,6 @@ textarea{font:inherit;display:block;resize:vertical;border:1px solid var(--line)
 <div id="list"></div>
 </section>
 </main>
-<script type="module" src="chrome/tomb-playtest.js?v=fps1"></script>
+<script type="module" src="chrome/tomb-playtest.js?v=issues2"></script>
 </body>
 </html>
