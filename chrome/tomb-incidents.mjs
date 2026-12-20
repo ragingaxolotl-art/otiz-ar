@@ -92,6 +92,8 @@ export function incidentTitle(i){
   return timestamp(i.at)+' · '+i.kind+(i.ms?' · '+i.ms.toLocaleString('en-US')+' ms':'');
 }
 export function routeSummary(rows=[]){
+  if(rows.some(x=>x.status==='Captured'||x.status==='Running'||x.status==='Stopped'))return rows.filter(x=>x.status==='Captured').length+' of '+rows.length+' captured · '+
+    rows.filter(x=>x.status==='Issue').length+' test issues · '+rows.filter(x=>x.status==='Unchecked'||x.status==='Running'||x.status==='Stopped').length+' unfinished';
   return rows.filter(x=>x.status!=='Unchecked').length+' of '+rows.length+' checked · '+
     rows.filter(x=>x.status==='Issue').length+' flagged';
 }
@@ -150,11 +152,11 @@ export function traceLines(m,shots=[],limit=30){
     ...selected.flatMap(i=>['',...incidentLines(i,shots)])];
 }
 export function checklistLines(rows=[]){
-  return rows.length?[routeSummary(rows),...rows.map((r,n)=>(n+1)+'. '+r.title+' · '+r.status)]:[];
+  return rows.length?[routeSummary(rows),...rows.map((r,n)=>(n+1)+'. '+r.title+' · '+r.status+(r.error?' · '+r.error:''))]:[];
 }
 export function traceData(m,shots=[],started){
   return {format:'tomb-playtest-1',recorder:'trace1',started:new Date(started).toISOString(),timeUnit:'milliseconds from session start',
     version:m.version,device:m.device,settings:m.settings,loads:m.loads,errors:m.errors,events:m.events,
-    incidentCount:m.incidentCount,incidents:m.incidents,checklist:m.checklist,
-    screenshots:shots.map((s,n)=>({number:n+1,at:s.at,trigger:s.trigger}))};
+    mode:m.mode,incidentCount:m.incidentCount,incidents:m.incidents,checklist:m.checklist,
+    screenshots:shots.map((s,n)=>({number:n+1,at:s.at,trigger:s.trigger,...(s.auto?{auto:s.auto,flagged:!!s.flagged,reviewed:!!s.reviewed,annotated:!!s.marks?.length}:{})}))};
 }

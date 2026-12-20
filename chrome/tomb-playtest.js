@@ -1,7 +1,9 @@
-import { createChecklist } from './tomb-checklist.mjs?v=trace1';
+import { markPhoto } from './tomb-markup.mjs?v=tour1';
+import { createPhotoReview } from './tomb-photo-review.mjs?v=tour1';
+import { createChecklist } from './tomb-checklist.mjs?v=tour1';
 import { createRecorder, showRecovery } from './tomb-recorder.mjs?v=trace1';
-import { incidentTitle, incidentLines, checklistLines, routeSummary, traceData } from './tomb-incidents.mjs?v=trace1';
-import { makeReports } from './tomb-report.js?v=trace1';
+import { incidentTitle, incidentLines, checklistLines, routeSummary, traceData } from './tomb-incidents.mjs?v=tour1';
+import { makeReports } from './tomb-report.js?v=tour1';
 import { Meter, reading, overview, diagnostics, issueSummary, noteDigest } from './tomb-metrics.mjs?v=2';
 
 const $ = id => document.getElementById(id);
@@ -16,8 +18,86 @@ let generation = 0;
 const meter = new Meter();
 let paused = true, summary, observer, loadStart;
 let recorder, checklist, attaching, autoShot, lastAuto=-Infinity;
+let automatic=false,tourPaused=false,tour,runner,stepNumber=1,photoReview,startingTimeout,wakeLock;
 showRecovery($('recovery'));
-const active=()=>state==='playing' && !document.hidden;
+function chooseMode(auto){
+  automatic=auto;
+  $('manual-mode').setAttribute('aria-pressed',String(!auto));
+  $('auto-mode').setAttribute('aria-pressed',String(auto));
+  $('manual-options').hidden=auto;
+  $('rate-label').hidden=auto;
+  $('tour-intro').hidden=!auto;
+  $('start').textContent=auto?'Share this tab & run self-test':'Share this tab & play';
+  $('warning').hidden=true;
+}
+$('auto-mode').onclick=()=>chooseMode(true);
+$('manual-mode').onclick=()=>chooseMode(false);
+chooseMode(new URLSearchParams(location.search).get('mode')==='auto');
+
+const active=()=>state==='playing' && !document.hidden && !tourPaused;
+const stopped=()=>tourPaused||document.hidden;
+function updateProgress(n,title){
+  stepNumber=n;
+  $('run-step').textContent=n+' / '+checklist.rows().length+' · '+title;
+  $('run-step').title=title;
+  checklist.describe(title);
+}
+function toggleTourPause(){
+  tourPaused=!tourPaused;
+  $('pause-tour').textContent=tourPaused?'Resume':'Pause';
+  $('pause-tour').setAttribute('aria-pressed',String(tourPaused));
+  meter.pause();
+  recorder.reset();
+  refresh();
+}
+$('pause-tour').onclick=toggleTourPause;
+async function keepAwake(){
+  if(!automatic||!active()||!navigator.wakeLock||wakeLock&&!wakeLock.released)return;
+  try{
+    const lock=await navigator.wakeLock.request('screen');
+    if(state==='review')await lock.release();
+    else wakeLock=lock;
+  }catch{}
+}
+function bootTour(){
+  tour=new AbortController();
+  const {signal}=tour;
+  game.credentialless=true;
+  const module=import('./tomb-tour.mjs?v=tour1');
+  module.catch(()=>{if(!signal.aborted)finish('The self-test files could not load. Please try again.');});
+  startingTimeout=setTimeout(()=>{if(!runner)finish('The game took too long to start. Please retry.');},120000);
+  game.tombTest={
+    get paused(){return stopped()||signal.aborted;},
+    fail(message){
+      if(signal.aborted)return;
+      recordEvent('Game load failed',true);
+      finish(message||'The game stopped loading. Review the screenshots collected so far.');
+    },
+    frame(time){
+      if(!runner||runner.movingRoom||signal.aborted)return;
+      const doc=game.contentDocument,canvas=runner.renderer.domElement;
+      const area=doc.getElementById('asset-status')?.textContent.trim()||runner.room;
+      game.tombPlaytest.frame(time,area+(doc.getElementById('inspector')?.open?' / study':''),canvas,runner.renderer.info,runner.settings);
+    },
+    async ready(g){
+      if(signal.aborted||runner)return;
+      runner=g;
+      clearTimeout(startingTimeout);
+      g.renderer.info.autoReset=false;
+      keepAwake();
+      try{
+        const {runTour}=await module;
+        if(signal.aborted)return;
+        const {completed,issues}=await runTour({g,doc:game.contentDocument,checklist,saveView,signal,paused:stopped,
+          progress:updateProgress,record:(kind,detail)=>recorder.event(kind,detail)});
+        if(!signal.aborted)finish(completed+' steps tested · '+issues+(issues===1?' automated issue.':' automated issues.')+' Check the images for visual problems.');
+      }catch(error){
+        if(!signal.aborted)finish('Self-test interrupted. Review the completed screenshots. '+error.message.slice(0,120));
+      }
+    }
+  };
+}
+
 function onIncident(i,count,rendering){
   $('trace-count').textContent=count+(count===1?' event':' events');
   $('trace-count').title=incidentTitle(i);
@@ -61,7 +141,7 @@ function displayTrace(){
   $('route-review').textContent=checklistLines(summary.checklist).slice(1).join('\n');
 }
 function startRecording(){
-  checklist=createChecklist({host:$('route'),focusGame:()=>game.focus(),onResize:refresh,
+  checklist=createChecklist({automatic,host:$('route'),focusGame:()=>game.focus(),onResize:refresh,
     onChange:({title,status})=>recorder?.event('step',title+' · '+status)});
   recorder=createRecorder({started,checklist,reading:()=>meter.snapshot(),active,
     rendering:()=>!paused,onIncident,onStorage:()=>{$('storage').hidden=false;}});
@@ -152,7 +232,7 @@ function observeGame(doc) {
   function update() {
     const now = Date.now();
     recorder.loading(!loading.hidden?'Starting the tomb':transition.open?doc.getElementById('room-destination').textContent.trim()||'Changing rooms':'');
-    if (loading.hidden && !welcome.hidden && meter.startup===null) meter.startup = Math.round((now-started)/100)/10;
+    if (loading.hidden && (automatic || !welcome.hidden) && meter.startup===null) meter.startup = Math.round((now-started)/100)/10;
     if (transition.open && !loadStart) loadStart = now;
     if (!transition.open && loadStart) {
       meter.loads.push({name:doc.getElementById('room-destination').textContent.trim(),seconds:Math.round((now-loadStart)/100)/10});
@@ -173,6 +253,9 @@ function observeGame(doc) {
 }
 
 function stopSharing() {
+  tour?.abort();
+  clearTimeout(startingTimeout);
+  wakeLock?.release().catch(()=>{});
   track?.stop();
   feed.srcObject = null;
   clearInterval(timer);
@@ -202,12 +285,12 @@ function tick() {
   if (state !== 'playing') return;
   if (!selfTab()) return finish('Tab sharing stopped.');
   const seconds = Math.max(0, Math.ceil((next - Date.now()) / 1000));
-  $('timer').textContent = clock(Date.now() - started) + (Number(rate.value) ? ' · Next in ' + seconds + 's' : '');
+  $('timer').textContent = clock(Date.now() - started) + (automatic?(tourPaused?' · Paused':''):Number(rate.value) ? ' · Next in ' + seconds + 's' : '');
   const heap = game.contentDocument?.defaultView.performance.memory?.usedJSHeapSize;
   if (heap) checks.heap=Math.max(checks.heap,Math.round(heap/1048576));
   const recent = meter.snapshot();
   $('fps').textContent = recent ? recent.fps+' FPS' : paused ? 'FPS —' : 'Measuring…';
-  if (!seconds && Number(rate.value) && !document.hidden && ready) capture();
+  if (!automatic && !seconds && Number(rate.value) && !document.hidden && ready) capture();
 }
 function resume() {
   $('finish').disabled = false;
@@ -216,8 +299,8 @@ function resume() {
   recorder.reset();
   checks.since=game.contentDocument?.defaultView.performance.now() || 0;
   $('count').textContent = shots.length + (shots.length === 1 ? ' shot' : ' shots');
-  game.inert = false;
-  game.focus();
+  game.inert = automatic;
+  if(!automatic)game.focus();
   resetTimer();
   tick();
   // Ignore frames queued before the editor closed or the game was resized.
@@ -228,15 +311,15 @@ function refresh() {
   ready = false;
   $('snap').disabled = true;
   $('flag').disabled = true;
-  if (state !== 'playing' || document.hidden) return;
+  if (!active()) return;
   feed.requestVideoFrameCallback(() => feed.requestVideoFrameCallback(() => {
-    if (id !== generation || state !== 'playing' || document.hidden) return;
+    if (id !== generation || !active()) return;
     ready = true;
     $('snap').disabled = false;
     $('flag').disabled = false;
   }));
 }
-function capture(trigger='Screenshot') {
+function readScreen(trigger) {
   if (state !== 'playing' || !ready || document.hidden || !selfTab() || track.muted) return;
   const canvas = document.createElement('canvas');
   const rect=game.getBoundingClientRect();
@@ -255,6 +338,63 @@ function capture(trigger='Screenshot') {
   const at=recorder.now();
   recorder.event('marker',trigger);
   const shot = {details, at, trigger, time:clock(at), place: context(), note: '', metrics: meter.snapshot()};
+  return {canvas,shot};
+}
+function videoFrame(signal){
+  return new Promise((resolve,reject)=>{
+    function done(){
+      clearTimeout(timeout);
+      signal.removeEventListener('abort',abort);
+      resolve();
+    }
+    function abort(){
+      clearTimeout(timeout);
+      feed.cancelVideoFrameCallback(id);
+      reject(signal.reason);
+    }
+    const id=feed.requestVideoFrameCallback(done);
+    const timeout=setTimeout(()=>{feed.cancelVideoFrameCallback(id);done();},1450);
+    signal.addEventListener('abort',abort,{once:true});
+  });
+}
+async function saveView(auto){
+  const signal=tour.signal;
+  let frame;
+  for(let attempt=0;attempt<4&&!frame;attempt++){
+    signal.throwIfAborted();
+    while(stopped()){
+      await new Promise(resolve=>setTimeout(resolve,120));
+      signal.throwIfAborted();
+    }
+    const version=generation;
+    // Wait for the new scene to reach the tab feed before taking the crop.
+    await videoFrame(signal);
+    await videoFrame(signal);
+    if(version===generation&&active())frame=readScreen('Self-test');
+  }
+  if(!frame)throw Error('No current tab image available');
+  return appendView(frame,auto);
+}
+async function appendView({canvas,shot},auto){
+  const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.88));
+  tour.signal.throwIfAborted();
+  if(!blob)throw Error('Screenshot unavailable');
+  const image={...shot,blob,url:URL.createObjectURL(blob),auto};
+  const index=shots.findIndex(s=>s.at>shot.at);
+  if(index<0)shots.push(image);
+  else shots.splice(index,0,image);
+  $('count').textContent=shots.length+(shots.length===1?' shot':' shots');
+}
+function capture(trigger='Screenshot') {
+  if(!active())return;
+  const frame=readScreen(trigger);
+  if(!frame)return;
+  if(automatic){
+    const title=trigger==='Screenshot'?'Extra screenshot':trigger;
+    appendView(frame,{step:stepNumber,title,prompt:checklist.current()}).catch(()=>{if(active())recordEvent('Extra screenshot unavailable',true);});
+    return;
+  }
+  const {canvas,shot}=frame;
   $('finish').disabled = true;
   track.enabled = false;
   meter.pause();
@@ -305,13 +445,16 @@ function finish(message = '') {
     return;
   }
   const trace=recorder.end();
+  if(automatic)for(const task of trace.checklist)if(task.status==='Running')task.status='Stopped';
   state = 'review';
   ended = Date.now();
   observer?.disconnect();
   watchers.forEach(w=>w.disconnect());
   if (meter.startup===null) meter.event(clock(ended-started),'Startup','Welcome screen not reached');
   if (loadStart) meter.event(clock(ended-started),'Room load','Still loading when sharing stopped');
-  summary = {...meter.report(),...checks,...trace};
+  summary = {...meter.report(),...checks,...trace,mode:automatic?'self-test':'manual'};
+  runner=null;
+  delete game.tombTest;
   $('flags').textContent=issueSummary(summary);
   $('details').textContent=diagnostics(summary).join('\n');
   $('performance').textContent = overview(summary).join('\n');
@@ -319,7 +462,23 @@ function finish(message = '') {
   game.src = 'about:blank';
   $('review').hidden = false;
   $('notice').textContent = reason;
+  if(automatic){
+    $('review').classList.add('auto');
+    $('review-title').textContent='Review your screenshots';
+    $('photo-review').hidden=false;
+    $('go-report').hidden=false;
+    $('go-report').onclick=()=>$('report-help').scrollIntoView({block:'center'});
+    photoReview=createPhotoReview({host:$('photo-review'),shots,onEdit:invalidate,
+      onMarkup:shot=>markPhoto(shot,()=>{invalidate();photoReview.refresh();}).catch(()=>{$('notice').textContent='Could not open this image. Your notes are still here.';}),
+      onRemove:index=>{
+      if(!confirm('Remove this screenshot and its notes?'))return;
+      URL.revokeObjectURL(shots[index].url);
+      shots.splice(index,1);
+      renderReview();
+    }});
+  }
   renderReview();
+  window.scrollTo(0,0);
 }
 function invalidate() {
   $('downloads').replaceChildren();
@@ -331,6 +490,7 @@ function renderReview() {
   invalidate();
   $('stats').textContent = clock(ended - started) + ' elapsed · ' + shots.length +
     (shots.length === 1 ? ' screenshot' : ' screenshots') + (shots.length ? '' : ' · Performance report only.');
+  if(automatic){photoReview.refresh();return;}
   $('list').replaceChildren();
   for (const [i,shot] of shots.entries()) {
     const row = document.createElement('article'), image = new Image(), details = document.createElement('div');
@@ -370,7 +530,7 @@ function download(blob, name, text) {
 }
 $('generate').onclick = async () => {
   invalidate();
-  $('list').inert = true;
+  $('list').inert = $('photo-review').inert = true;
   $('generate').disabled = true;
   $('generate').textContent = 'Preparing report…';
   try {
@@ -400,7 +560,7 @@ $('generate').onclick = async () => {
   } catch {
     $('downloads').textContent = 'Could not build the report. Your screenshots are still here. Please try again.';
   } finally {
-    $('list').inert = false;
+    $('list').inert = $('photo-review').inert = false;
     $('generate').disabled = false;
     $('generate').textContent = 'Prepare email report';
   }
@@ -466,16 +626,17 @@ window.addEventListener('resize', refresh);
 for (const kind of ['online','offline']) window.addEventListener(kind,()=>{
   if (started) {recordEvent('Browser went '+kind); recorder?.event('network','Browser went '+kind);}
 });
-document.addEventListener('visibilitychange', () => {meter.pause(); recorder?.reset(); resetTimer(); refresh();});
+document.addEventListener('visibilitychange', () => {meter.pause(); recorder?.reset(); resetTimer(); refresh();keepAwake();});
 window.addEventListener('pagehide', stopSharing);
 window.addEventListener('beforeunload', e => {
   if (shots.length || pending) { e.preventDefault(); e.returnValue = true; }
 });
 $('start').onclick = async () => {
   $('warning').hidden = true;
-  $('start').disabled = true;
+  $('start').disabled = $('manual-mode').disabled = $('auto-mode').disabled = true;
   const media = navigator.mediaDevices;
   try {
+    if (automatic && !('credentialless' in game))throw Error('This browser cannot isolate the test from your saved notes. Try a current version of Chrome or Play myself.');
     if (!media?.setCaptureHandleConfig || window.top !== window)
       throw Error('Open this link directly in a current version of Chrome that allows tab sharing.');
     media.setCaptureHandleConfig({handle, permittedOrigins:[location.origin]});
@@ -507,12 +668,17 @@ $('start').onclick = async () => {
     if (!selfTab()) throw Error('Sharing ended. Please try again.');
     track.onended = () => finish('Tab sharing stopped.');
     track.oncapturehandlechange = () => {if (!selfTab()) finish('The shared tab changed.');};
-    $('interval').append(rate);
+    $('play').classList.toggle('auto',automatic);
+    $('run-step').hidden=$('pause-tour').hidden=!automatic;
+    $('finish').textContent=automatic?'Stop & review':'Finish & review';
+    if(automatic)$('run-step').textContent='Loading the valley…';
+    else $('interval').append(rate);
     rate.setAttribute('aria-label','Screenshot interval');
     rate.onchange = () => {resetTimer(); game.focus();};
     started = Date.now();
     startRecording();
-    game.src = 'tomb.html?version=inside&playtest=1&tester=trace1';
+    if(automatic)bootTour();
+    game.src = 'tomb.html?version=inside&playtest=1&tester=tour1'+(automatic?'&graphics=low&benchmark=1':'');
     timer = setInterval(tick,250);
     resume();
   } catch (error) {
@@ -522,7 +688,7 @@ $('start').onclick = async () => {
     $('warning').textContent = error.name === 'Error' ? error.message :
       'Could not share the game. Choose This Tab in Chrome. If sharing is disabled on this device, try a device that allows it.';
     $('warning').hidden = false;
-  } finally { $('start').disabled = false; }
+  } finally { $('start').disabled = $('manual-mode').disabled = $('auto-mode').disabled = false; }
 };
 $('snap').onclick = () => capture();
 $('flag').onclick = () => {
@@ -539,5 +705,5 @@ $('note').addEventListener('keydown', e => {
   if (e.repeat && e.key.length === 1 && !$('note').value) e.preventDefault();
 });
 $('note').onkeydown = e => {if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) closeEditor(true, !!reason);};
-$('finish').onclick = () => finish();
+$('finish').onclick = () => finish(automatic?'Stopped early. Your completed screenshots are ready for notes.':'');
 $('restart').onclick = () => location.reload();

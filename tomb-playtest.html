@@ -76,6 +76,39 @@ summary{cursor:pointer;font-weight:650;color:var(--gold)}
  #preview{height:auto;max-height:46vh}
  #note{height:95px}
 }
+#modes{display:inline-flex;gap:4px;background:#041b24;border:1px solid #47626a;padding:4px;border-radius:12px;margin:0 auto 5px}
+#modes button{background:transparent;border-color:transparent;font-size:15px;padding:8px 22px;color:#d1dfdf}
+#modes button[aria-pressed=true]{background:#235059;border-color:#588283;color:#ffde9f}
+#tour-intro{max-width:62ch}
+#run-step{max-width:clamp(130px,20vw,330px);text-overflow:ellipsis;overflow:hidden;white-space:nowrap;color:var(--gold)}
+#review-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#review.auto{max-width:1130px;padding-top:10px}
+#review.auto>.panel{padding:14px clamp(12px,2vw,24px)}
+#review.auto h1{font-size:clamp(24px,3vw,32px);margin:2px 0 4px}
+#review.auto #stats,#review.auto #notice{margin:2px 0 10px;font-size:14px}
+#review.auto #notice:empty{display:none}
+#go-report{padding:7px 12px}
+#review.auto #performance{margin-top:30px;border-top:1px solid var(--line);padding-top:20px}
+#play.auto #game{pointer-events:none}
+#play.auto #stage{background:radial-gradient(ellipse at top,#173e47,#061b23)}
+#play.auto .tag{display:none}
+@media(max-height:650px){
+ #intro{padding:8px}
+ #intro section{padding:15px 18px}
+ #intro h1{font-size:35px;margin:6px 0 9px}
+ #intro #mask{height:48px;margin-bottom:5px}
+ #intro .row{margin:9px 0}
+ #intro p{margin:4px auto 9px}
+}
+#markup[open]{display:grid;grid-template-columns:1fr;grid-template-rows:auto auto minmax(0,1fr);align-items:stretch;padding:12px;gap:9px}
+#markup .mark-bar,#mark-tools,#markup .mark-end{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+#markup .mark-end{margin-left:auto}
+#mark-message{font-size:14px;color:#c2dbd8}
+#markup button,#markup select{font-size:14px;padding:8px 12px}
+#mark-tools button[aria-pressed=true]{border-color:var(--gold);color:var(--gold);background:#284c54}
+#mark-input{padding:8px 12px;border-radius:6px;font:16px system-ui;width:min(390px,100%);background:#12353f;border:1px solid #9abcb9}
+#mark-area{display:grid;min-height:0;min-width:0;place-items:center;overflow:hidden;background:#020d13}
+#mark-area canvas{touch-action:none;cursor:crosshair;max-width:100%}
 </style>
 </head>
 <body>
@@ -84,10 +117,17 @@ summary{cursor:pointer;font-weight:650;color:var(--gold)}
 <img id="mask" src="paper-inventory/icons/mask.png" alt="">
 <div class="tag">Chromebook playtest &nbsp; / &nbsp; Field lab</div>
 <h1>Tutankhamun’s tomb</h1>
+<div id="modes" role="group" aria-label="How to playtest">
+<button id="manual-mode" aria-pressed="true">Play myself</button>
+<button id="auto-mode" aria-pressed="false">Self-test</button>
+</div>
+<p id="tour-intro" hidden>Watch the game visit 26 checkpoints and take screenshots. Keep this tab visible. At the end, draw or type on each screenshot, add notes and flag issues. Your regular game stays separate.</p>
+<div id="manual-options">
 <p>Follow the checklist on the left. Press <b>P</b> for a screenshot and a note, or use <b>Flag pause</b> after a hitch. The tester records controls, objects, files and frame timing around pauses of ¼ second or longer.</p>
 <label class="record"><input type="checkbox" id="auto-freeze" checked> Open a screenshot for notes after a freeze of ¾ second or longer</label>
+</div>
 <div class="row">
-<label>Capture <select id="rate">
+<label id="rate-label">Capture <select id="rate">
 <option value="0">On demand</option>
 <option value="15">Every 15 seconds</option>
 <option value="30" selected>Every 30 seconds</option>
@@ -104,7 +144,8 @@ summary{cursor:pointer;font-weight:650;color:var(--gold)}
 <section id="play" hidden>
 <header class="row">
 <div class="row"><span class="tag">Field lab</span><span id="timer"></span><b id="count"></b><strong id="fps" title="Recent 3D game frame rate"></strong><span id="trace-count">0 events</span><span id="storage" hidden>Recovery unavailable</span></div>
-<div class="row"><span id="interval"></span>
+<div class="row"><span id="run-step" hidden></span><span id="interval"></span>
+<button id="pause-tour" hidden>Pause</button>
 <button id="flag" title="Record the last 10 seconds and add a screenshot note">Flag pause</button>
 <button id="snap" class="primary" aria-keyshortcuts="P">Screenshot (P)</button>
 <button id="finish">Finish &amp; review</button></div>
@@ -131,8 +172,10 @@ summary{cursor:pointer;font-weight:650;color:var(--gold)}
 <main id="review" hidden>
 <section class="panel">
 <div class="tag">Field lab &nbsp; / &nbsp; Playtest complete</div>
-<h1>Review your report</h1>
-<p id="stats"></p>
+<div id="review-head"><h1 id="review-title">Review your report</h1>
+<button id="go-report" hidden>Go to report ↓</button></div>
+<p id="stats"></p><p id="notice" role="status"></p>
+<div id="photo-review" hidden></div>
 <p id="performance" style="white-space:pre-line"></p>
 <b id="flags"></b>
 <section id="incidents" aria-label="Freeze evidence"></section>
@@ -140,13 +183,13 @@ summary{cursor:pointer;font-weight:650;color:var(--gold)}
 <details><summary>Device, loads and technical events</summary><p id="details" style="white-space:pre-line;overflow-wrap:anywhere"></p></details>
 <h2>Corrections and observations</h2>
 <p id="digest" style="white-space:pre-line;overflow-wrap:anywhere"></p>
-<p id="notice" role="status"></p>
-<p>Check your screenshots and edit the notes below. Your draft is addressed to <strong>guardh@danbury.k12.ct.us</strong>. Nothing sends automatically.</p>
+
+<p id="report-help">Check your screenshots and notes. Your draft is addressed to <strong>guardh@danbury.k12.ct.us</strong>. Nothing sends automatically.</p>
 <div class="row"><button class="primary" id="generate">Prepare email report</button><button id="restart">New playtest</button></div>
 <div id="downloads" aria-live="polite"></div>
 <div id="list"></div>
 </section>
 </main>
-<script type="module" src="chrome/tomb-playtest.js?v=trace1"></script>
+<script type="module" src="chrome/tomb-playtest.js?v=tour1"></script>
 </body>
 </html>

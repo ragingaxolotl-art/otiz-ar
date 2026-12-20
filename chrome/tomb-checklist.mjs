@@ -90,7 +90,7 @@ const styles = `
 #route .route-task[aria-current] {background:#163b45; border-color:#b08e59}
 #route .route-task[aria-current] .route-title {color:#ffd080}
 #route .route-task[aria-current] .route-badge {background:#ffd080; border-color:#ffd080; color:#241c11}
-#route .route-task[data-status=Done] .route-badge {background:#164e47; border-color:#72bca9; color:#aeefdb; font-size:14px}
+#route .route-task:is([data-status=Done],[data-status=Captured]) .route-badge {background:#164e47; border-color:#72bca9; color:#aeefdb; font-size:14px}
 #route .route-task[data-status=Issue] .route-badge {background:#572f2a; border-color:#e49676; color:#ffc8ac; font-size:14px}
 #route-guidance {padding:0 9px 9px}
 #route-detail {color:#e1eeee; font-size:13px; line-height:1.42; margin:0 0 9px}
@@ -108,7 +108,7 @@ const styles = `
 }
 `;
 
-export function createChecklist({host, onChange=()=>{}, onResize=()=>{}, focusGame=()=>{}}) {
+export function createChecklist({host,automatic=false, onChange=()=>{}, onResize=()=>{}, focusGame=()=>{}}) {
   const doc=host.ownerDocument;
   const tasks=[], views=[];
   let active=0;
@@ -138,16 +138,22 @@ export function createChecklist({host, onChange=()=>{}, onResize=()=>{}, focusGa
   const done=make(actions,'button',{id:'route-done',type:'button'});
   const issue=make(actions,'button',{id:'route-issue',type:'button'});
 
+  const autoLabels={1:'Valley start',3:'Antechamber',5:'Rotate & zoom',7:'Three sandal pairs',11:'Headrest studies'};
   for(const [area,steps] of route){
     make(list,'h3',{},area);
-    for(const [title,detail] of steps){
+    for(const [original,detail] of steps){
       const i=tasks.length;
-      tasks.push({title,detail,status:'Unchecked'});
+      const title=automatic?(autoLabels[i+1]||original):original;
+      tasks.push({title,detail:automatic?'':detail,status:'Unchecked'});
       const row=make(list,'div',{class:'route-task'});
       const button=make(row,'button',{type:'button',class:'route-title'});
       const badge=make(button,'span',{class:'route-badge','aria-hidden':'true'});
       make(button,'span',{},title);
-      button.onclick=()=>select(i);
+      if(automatic){
+        button.setAttribute('aria-disabled','true');
+        button.tabIndex=-1;
+        button.style.cursor='default';
+      }else button.onclick=()=>select(i);
       views.push({row,button,badge});
     }
   }
@@ -167,7 +173,8 @@ export function createChecklist({host, onChange=()=>{}, onResize=()=>{}, focusGa
     row.setAttribute('aria-current','step');
     button.setAttribute('aria-expanded','true');
     button.setAttribute('aria-describedby','route-detail');
-    instruction.textContent=detail;
+    instruction.textContent=automatic?'Taking screenshots for review…':detail;
+    actions.hidden=automatic;
     done.textContent=status==='Done'?'Undo done':'✓ Done';
     issue.textContent=status==='Issue'?'Clear issue':'Flag issue';
     done.setAttribute('aria-pressed',String(status==='Done'));
@@ -183,16 +190,17 @@ export function createChecklist({host, onChange=()=>{}, onResize=()=>{}, focusGa
     row.setAttribute('data-status',status);
     button.setAttribute('aria-label',title+', '+status);
     button.setAttribute('aria-expanded','false');
-    badge.textContent=status==='Done'?'✓':status==='Issue'?'!':String(index+1);
+    badge.textContent=(status==='Done'||status==='Captured')?'✓':status==='Issue'?'!':String(index+1);
   }
 
   function summarize(){
-    const checked=tasks.filter(t=>t.status!=='Unchecked').length;
+    const checked=tasks.filter(t=>t.status!=='Unchecked'&&t.status!=='Running').length;
     const flagged=tasks.filter(t=>t.status==='Issue').length;
-    count.textContent=checked+' of '+tasks.length+' checked';
+    count.textContent=checked+' of '+tasks.length+(automatic?' tested':' checked');
     issues.textContent=flagged+' issue'+(flagged===1?'':'s');
     issues.toggleAttribute('data-flagged',flagged>0);
     meter.style.width=(100*checked/tasks.length)+'%';
+    if(automatic)complete.textContent='Test finished. Review the screenshots next.';
     complete.hidden=checked!==tasks.length;
   }
 
@@ -239,6 +247,15 @@ export function createChecklist({host, onChange=()=>{}, onResize=()=>{}, focusGa
     if(event.matches&&!panel.hidden)collapse(true);
   });
   return {
+    visit(n,status,error=''){
+      if(!automatic)return;
+      const i=n-1;
+      Object.assign(tasks[i],{status,error});
+      update(i);summarize();select(i);
+    },
+    describe(text){
+      if(automatic && active>=0){instruction.textContent=text;tasks[active].detail=text;}
+    },
     current:()=>tasks[active]?.title||'Checklist complete',
     rows:()=>tasks.map(task=>({...task}))
   };
