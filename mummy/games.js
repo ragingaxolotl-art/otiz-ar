@@ -157,7 +157,10 @@
  function create({world,floorAt,origin={x:-28,z:-52,y:.06},bounds={minX:-5.3,maxX:5.3,minZ:-32,maxZ:3},reducedMotion=false}){
   const reset=()=>({x:0,z:.5,feet:.01,height:1.75,velocity:0,grounded:true,crouched:false,running:false,motion:C.locomotionStep(null,0),reducedMotion});
   function supportAt(x,z,ceiling){let best=-Infinity;for(const[dx,dz]of[[0,0],[.24,0],[-.24,0],[0,.24],[0,-.24]]){const y=floorAt(x+dx,z+dz,ceiling);if(Number.isFinite(y))best=Math.max(best,y);}return best===-Infinity?NaN:best;}
-  function jump(state){return state.grounded&&!state.crouched?{...state,velocity:4.2,grounded:false}:state;}
+  function jump(state){
+   if(state.crouched)return crouch(state);
+   return state.grounded?{...state,velocity:4.2,grounded:false}:state;
+  }
   function crouch(state){const stand=world.clear(origin.x+state.x,origin.z+state.z,origin.y+state.feet,1.75,.24);return state.crouched&&!stand?state:{...state,crouched:!state.crouched,height:state.crouched?1.75:1};}
   function step(state,{side=0,forward=0,yaw=0,run=false,dt=0}){
    const running=run&&forward>.2&&!state.crouched,speed=C.locomotionSpeed({outside:true,running,crouched:state.crouched}),delta=C.movement(side,forward,yaw,speed,dt),old={x:origin.x+state.x,z:origin.z+state.z,feet:origin.y+state.feet};
@@ -1135,7 +1138,9 @@ root.TombOutdoorGames={create({T,scene,camera,canvas,loader,height,textures,isUn
    const m=course.movement,z=m.z-origin.z;
    status.querySelector('#course-stage').textContent=course.challenge?'Stop the mummy':z>-3?'Start · run and throw':z>-9?'Hurdles · Space to jump':z>-12.5?'Low passage · C to crouch':z>-19.5?'Steps · climb and descend':z>-23.5?'Weave · A / D':z>-27?'Gap · run and Space':'Finish';
    status.querySelector('#course-instruction').textContent=course.challenge?course.challenge.hint:course.timedFinish?'Finished in '+course.timedFinish+' s':z<=-30.7?'Finish the remaining pots. The clock is still running.':course.potsDone?'All pots down! Cross the finish line.':'Double-tap W / Shift runs · Space jumps · C crouches · hold left-click to charge · release to throw';
-   status.querySelector('#course-progress').textContent=(!root.MummyChase?'':course.challenge?'':course.clock+' s · ')+(m.crouched?'Crouching':!m.grounded?'Airborne':m.running?'Running':'Walking')+' · '+(m.motion?.speed||0).toFixed(1)+' m/s · '+Math.max(0,-z).toFixed(1)+' m along course';run.setAttribute('aria-pressed',String(m.running));crouch.setAttribute('aria-pressed',String(m.crouched));crouch.textContent=m.crouched?'Stand · C':'Crouch · C';},
+   status.querySelector('#course-progress').textContent=(!root.MummyChase?'':course.challenge?'':course.clock+' s · ')+(m.crouched?'Crouching':!m.grounded?'Airborne':m.running?'Running':'Walking')+' · '+(m.motion?.speed||0).toFixed(1)+' m/s · '+Math.max(0,-z).toFixed(1)+' m along course';run.setAttribute('aria-pressed',String(m.running));crouch.setAttribute('aria-pressed',String(m.crouched));crouch.textContent=m.crouched?'Stand · C':'Crouch · C';
+   const action=m.crouched?'Stand · Space':'Jump · Space';
+   if(jump.textContent!==action)jump.textContent=action;},
   updatePlayer(avatar,audio,dt){if(!course.active)return;const m=course.movement;avatar.update(dt,{x:m.x,z:m.z,feet:m.feet,height:m.height,grounded:m.grounded,crouched:m.crouched,started:true,paused,running:m.running,animationSpeed:m.motion?.speed,playbackRate:m.motion?.playbackRate,bodyEyeOffset:.24});audio.update({x:m.x,z:m.z,grounded:m.grounded,crouched:m.crouched,active:!paused,stepLength:m.motion?.stride});},
   updateCamera(camera){
    const active=(course.active?course:range).updateCamera(camera);
