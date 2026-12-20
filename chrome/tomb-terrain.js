@@ -49,10 +49,15 @@
   }
   const geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3));geometry.setAttribute('uv',new T.Float32BufferAttribute(uvs,2));geometry.setIndex(indices);geometry.computeVertexNormals();colorGeometry(geometry);
   const terrain=new T.Mesh(geometry,groundMaterial);terrain.name='original-valley-terrain';terrain.receiveShadow=true;scene.add(terrain);
+  // Leave the valley surface, cliffs, sky and lighting available to the
+  // range without drawing clearing props or scattering rocks across the pad.
+  const exploration=new T.Group();
+  exploration.name='Valley exploration details';
+  scene.add(exploration);
   function box(w,h,d,x,y,z,material=rockMaterial,jitter=0){
    const g=new T.BoxGeometry(w,h,d,2,Math.max(1,Math.floor(h/1.3)),2),p=g.attributes.position;
    if(jitter)for(let i=0;i<p.count;i++){const a=p.getX(i),b=p.getY(i),c=p.getZ(i);p.setXYZ(i,a+C.noise(b*1.1+x,c*2+z)*jitter,b+C.noise(a*3+x,c*2+z)*jitter*.35,c+C.noise(a*1.4+x,b*1.7+z)*jitter);}
-   g.computeVertexNormals();colorGeometry(g,.07);const mesh=new T.Mesh(g,material);mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);return mesh;
+   g.computeVertexNormals();colorGeometry(g,.07);const mesh=new T.Mesh(g,material);mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;exploration.add(mesh);return mesh;
   }
   // One continuous, fractured limestone face. Irregular vertical joints interrupt
   // broad bedding planes; there is no repeated row of freestanding pillars.
@@ -87,7 +92,7 @@
     dummy.scale.set(r*(.8+random()*.6),r*.55,r);
     dummy.updateMatrix();stones.setMatrixAt(i++,dummy.matrix);
    }
-   stones.receiveShadow=true;scene.add(stones);
+   stones.receiveShadow=true;exploration.add(stones);
   }
   scatter('Limestone chips',360,false);
   scatter('Valley boulders',48,true);
@@ -103,11 +108,11 @@
   const points=[[0,6],[5,13],[3,25],[-2,35],[0,49],[4,65],[1,82],[-5,106]];
   const path=new T.CatmullRomCurve3(points.map(([x,z])=>new T.Vector3(x,0,z))),verts=[],puv=[],ix=[];
   for(let i=0;i<=150;i++){const t=i/150,p=path.getPoint(t),d=path.getTangent(t),side=new T.Vector3(d.z,0,-d.x).normalize();for(const sign of[-1,1]){const q=p.clone().addScaledVector(side,sign*1.1);verts.push(q.x,surfaceHeight(q.x,q.z)+.018,q.z);puv.push(sign>0?1:0,t*55);}if(i<150){const a=i*2;ix.push(a,a+2,a+1,a+1,a+2,a+3);}}
-  const pg=new T.BufferGeometry();pg.setAttribute('position',new T.Float32BufferAttribute(verts,3));pg.setAttribute('uv',new T.Float32BufferAttribute(puv,2));pg.setIndex(ix);pg.computeVertexNormals();scene.add(new T.Mesh(pg,pathMaterial));
+  const pg=new T.BufferGeometry();pg.setAttribute('position',new T.Float32BufferAttribute(verts,3));pg.setAttribute('uv',new T.Float32BufferAttribute(puv,2));pg.setIndex(ix);pg.computeVertexNormals();exploration.add(new T.Mesh(pg,pathMaterial));
   const c=C.site.clearing,ropeMaterial=new T.MeshStandardMaterial({color:0x7a6541,roughness:1});
   for(const x of[-c.width/2,c.width/2])for(const z of[c.z-c.length/2,c.z,c.z+c.length/2])box(.06,.55,.06,x,.275,z,wood,.005);
   for(const z of[c.z-c.length/2,c.z+c.length/2])for(const x of[-10,0,10])box(.06,.55,.06,x,.275,z,wood,.005);
-  function rope(a,b){const v=new T.Vector3().subVectors(b,a),m=new T.Mesh(new T.CylinderGeometry(.009,.009,v.length(),5),ropeMaterial);m.position.copy(a).add(b).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.normalize());scene.add(m);}
+  function rope(a,b){const v=new T.Vector3().subVectors(b,a),m=new T.Mesh(new T.CylinderGeometry(.009,.009,v.length(),5),ropeMaterial);m.position.copy(a).add(b).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.normalize());exploration.add(m);}
   for(const sign of[-1,1])rope(new T.Vector3(sign*20,.34,34),new T.Vector3(sign*20,.34,64));
   // Leave the middle of both short edges open as a clear carrying route.
   for(const z of[34,64])for(const sign of[-1,1])rope(new T.Vector3(sign*5,.34,z),new T.Vector3(sign*20,.34,z));
@@ -117,7 +122,7 @@
   scene.fog=new T.FogExp2(0xd8cbb0,.0021);
   scene.add(new T.HemisphereLight(0xe8f0ef,0xb3a07e,1.65));
   const sun=new T.DirectionalLight(0xfff0cf,2.7);sun.position.set(-65,110,55);sun.target.position.set(0,0,20);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-85;sun.shadow.camera.right=85;sun.shadow.camera.top=95;sun.shadow.camera.bottom=-80;sun.shadow.camera.near=1;sun.shadow.camera.far=260;sun.shadow.bias=-.00012;sun.shadow.normalBias=.06;scene.add(sun,sun.target);
-  return{terrain,colliders,features,floorAt:C.floorAt,groundHeight:C.groundHeight,surfaceHeight,terrainCut,site:C.site,textures:{limestone,gravel}};
+  return{terrain,exploration,colliders,features,floorAt:C.floorAt,groundHeight:C.groundHeight,surfaceHeight,terrainCut,site:C.site,textures:{limestone,gravel}};
  }
  root.ExteriorWorld={create};
 })(window);

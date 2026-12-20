@@ -9,7 +9,10 @@
  // range and camera together, preserving the valley and all collected items.
  const left=options.isolateRange?new T.Group():scene;
  if(left!==scene){left.name='Left throwing range';scene.add(left);}
- let arena=null,cameraHome=null,playing=null;
+ // The existing terrain group includes the valley sky and lights. Exhibits,
+ // the other course and the workshop remain outside the active scene.
+ const landscape=options.rangeLandscape,details=options.rangeDetails;
+ let arena=null,valleyRange=null,courseArena=null,cameraHome=null,playing=null;
  function arenaScene(){
   const world=new T.Scene(),y=height(-28,-52);
   world.name='Throwing range only';
@@ -36,20 +39,31 @@
   if(left===scene||next===playing)return;
   const camera=options.camera;
   if(playing){
+   if(playing===left&&landscape){
+    if(details)landscape.add(details);
+    scene.add(landscape);
+   }
    scene.add(playing);cameraHome.add(camera);cameraHome=null;
   }
   playing=next;
-  if(playing){
-   arena??=arenaScene();
-   // Share the same background on both sides, aligned with the pad.
+  if(!playing){arena=null;return;}
+  if(playing===left&&landscape){
+   valleyRange??=new T.Scene();
+   arena=valleyRange;
+   arena.fog=landscape.fog;
+   details?.removeFromParent();
+   arena.add(landscape);
+  }else{
+   courseArena??=arenaScene();
+   arena=courseArena;
    const offset=playing===right?site.x+28:0;
    for(const child of arena.children)if(child.isMesh){
     child.userData.homeX??=child.position.x;
     child.position.x=child.userData.homeX+offset;
    }
-   cameraHome=camera.parent;
-   arena.add(playing,camera);
   }
+  cameraHome=camera.parent;
+  arena.add(playing,camera);
  }
  const games=side=>({...options,onRangeExit(position,goal,hosted){
   focusRange(null);

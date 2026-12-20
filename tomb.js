@@ -893,7 +893,7 @@
   // These optional activities must never prevent reaching the clearing.
   try{
    outdoorGames=window.TombOutdoorActivities.create({T,scene:outdoors,camera,canvas,loader,height:(x,z)=>exteriorLink.height(x,z),textures:exteriorLink.world.textures,isUnlocked:id=>collection.collected.includes(id),getSenet:()=>window.TombBookBridge.getSource('senet'),onSenet:openSenetGame,onVisit:visitOutdoor,
-    isolateRange:true,
+    isolateRange:true,rangeLandscape:exteriorLink.group,rangeDetails:world.exploration,
     mummyRevealed:()=>collection.stage>=8,
     onMummyMenu:open=>{suspended=open;clearInput();releaseMouse();lastPad={};if(!open)canvas.focus({preventScroll:true});},
     onRangeStart:async()=>{if(collection.busy){toast('Finish collecting the object before practising.');return false;}if(exteriorLink.isCarrying()){toast('Set down the burial assembly before practising.');return false;}await setMode('landscape');putBack();clearInput();releaseMouse();suspended=true;return true;},onRangeExit:(position,goal,activity='practice')=>{suspended=false;clearInput();inspectionLighting.release();visitOutdoor(position,goal,activity);canvas.focus({preventScroll:true});},onImpact:()=>tombAudio.potImpact(),onClatter:()=>tombAudio.stickClatter(),onSpin:options=>tombAudio.spin(options),message:toast});
