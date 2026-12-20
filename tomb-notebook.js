@@ -3,20 +3,21 @@
  const coffins=[['outer-coffin-ai','Outermost coffin'],['middle-coffin-ai','Middle coffin'],['inner-coffin-ai','Innermost gold coffin']].map(([id,name])=>({id,name,room:'burial'}));
  const canopic=[['canopic-heads','Four head-shaped canopic stoppers'],['canopic-chest','Calcite canopic chest and lid'],['canopic-wood','Gilded wooden canopic shrine']].map(([id,name])=>({id,name,room:'treasury'}));
  function roomOf(e){if(e.room)return e.room;if(e.placement?.room)return e.placement.room;const n=(e.note||'').toLowerCase();return ['burial','treasury','annexe','antechamber'].find(room=>n.startsWith(room))||'entrance';}
- root.TombNotebook={coffins,canopic,create({THREE:T,renderer,loadFindDetail=null,catalog=[],onOpen=()=>{},onClose=()=>{}}){
+ root.TombNotebook={coffins,canopic,create({THREE:T,renderer,loadFindDetail=null,stoneStudy=null,catalog=[],onOpen=()=>{},onClose=()=>{}}){
  const $=id=>document.getElementById(id),dialog=$('field-notebook'),button=$('notebook-open'),frame=$('pixel-book-frame');
- const entries=new Map();let ready=false,pending=null;
+ const entries=new Map();let ready=false,pending=null,restoreSize=null;
+ const stoneView=id=>id==='stone-sarcophagus'?stoneStudy:null;
  const extraNumbers={'diadem-ai':'256,4,o','stone-sarcophagus':'240','canopic-heads':'266b','canopic-chest':'266b','canopic-wood':'266a'};
  const numberOf=entry=>entry.carterNumber||entry.placement?.comparison||root.EgyptCatalog?.names[entry.id]?.[0]||extraNumbers[entry.id]||entry.name?.match(/\bCarter\s+([0-9][0-9A-Za-z,–.\-]*)/i)?.[1]||null;
  for(const entry of [...catalog,...canopic])if(!entries.has(entry.id))entries.set(entry.id,{...entry,carterNumber:numberOf(entry),room:roomOf(entry),collected:false});
  const origin=root.location.origin;
  const send=data=>{if(ready)frame.contentWindow.postMessage(data,origin);};
  function count(){return [...entries.values()].filter(e=>e.collected).length;}
- function sync(){button.textContent='Pixel book ('+count()+'/'+entries.size+')';send({kind:'tomb-book-sync',entries:[...entries.values()].map(e=>({id:e.id,name:e.name,carterNumber:e.carterNumber,credit:e.credit,source:e.url?new URL(e.url,root.location.href).href:undefined,license:e.license,room:e.room,note:e.collected?e.note:undefined,collected:e.collected,observationId:e.observationId,analysisRotation:e.analysisRotation}))});}
+ function sync(){button.textContent='Pixel book ('+count()+'/'+entries.size+')';send({kind:'tomb-book-sync',entries:[...entries.values()].map(e=>({id:e.id,name:e.name,carterNumber:e.carterNumber,credit:e.credit,source:e.url?new URL(e.url,root.location.href).href:undefined,license:e.license,room:e.room,note:e.collected?e.note:undefined,collected:e.collected,observationId:e.observationId,analysisRotation:stoneView(e.id)?.rotation||e.analysisRotation}))});}
  // Sources never travel through postMessage. Only collected originals can be inspected.
  root.TombBookBridge={getSource(id){const e=entries.get(id);return e?.collected?e.source?.():null;}};
  // Draw each model only on demand, using the paused game's graphics context.
- function miniature(canvas,model,shrine=false){
+ function miniature(canvas,model,shrine=false,stone=null){
   const scene=new T.Scene(),turn=new T.Group(),copy=model.clone(true);
   copy.traverse(o=>o.layers.set(0));
   const bounds=new T.Box3().setFromObject(copy);
@@ -30,22 +31,33 @@
   scene.add(turn,sun,new T.HemisphereLight(0xfff8ed,0xb4b1a6,1.9));
   turn.add(copy);
   function reset(){
-   turn.rotation.set(shrine ? .28 : .16,shrine ? -.65 : -.42,0,'XYZ');
+   if(stone)turn.rotation.set(...stone.rotation);
+   else turn.rotation.set(shrine ? .28 : .16,shrine ? -.65 : -.42,0,'XYZ');
    camera.zoom=1;turn.position.set(0,0,0);
    draw();
   }
   const ctx=canvas.getContext('2d');
   function draw(){
-   const source=renderer.domElement,ratio=renderer.getPixelRatio();
+   const source=renderer.domElement;
    const aspect=canvas.clientWidth/canvas.clientHeight;
    if(!Number.isFinite(aspect)||aspect<=0)return;
    // Keep a wide viewing area for the long shrine roofs, including at close zoom.
-   const halfHeight=radius/Math.min(aspect,shrine ? 1.28 : 1);
+   const halfHeight=radius/Math.min(aspect,stone ? 1.36 : shrine ? 1.28 : 1);
    camera.right=halfHeight*aspect;camera.left=-camera.right;
    camera.top=halfHeight;camera.bottom=-halfHeight;
    camera.updateProjectionMatrix();
-   const height=Math.min(960,source.height,Math.floor(Math.min(1280,source.width)/aspect));
-   const width=Math.round(height*aspect);
+   let height=Math.min(960,source.height,Math.floor(Math.min(1280,source.width)/aspect));
+   if(stone){
+    // Supersample the stationary case on the paused game's context. Limit
+    // the buffer to about two megapixels, including on high-DPI screens.
+    height=Math.max(1,Math.floor(Math.min(2*canvas.clientHeight,1440,2048/aspect,Math.sqrt(1920000/aspect))));
+   }
+   const width=Math.max(1,Math.round(height*aspect));
+   if(stone&&(source.width!==width||source.height!==height)){
+    restoreSize=stone.restore;
+    renderer.setDrawingBufferSize(width,height,1);
+   }
+   const ratio=renderer.getPixelRatio();
    if(canvas.width!==width||canvas.height!==height){
     canvas.width=width;canvas.height=height;
    }
@@ -84,20 +96,29 @@
   }
   canvas.onpointerdown=e=>{
    if(pointers.size>=2)return;
+   if(e.button===1)e.preventDefault();
    canvas.setPointerCapture(e.pointerId);
-   pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+   pointers.set(e.pointerId,{x:e.clientX,y:e.clientY,vertical:e.button===1});
   };
   canvas.onpointermove=e=>{
    if(!pointers.has(e.pointerId))return;
    const before=gesture();
-   pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+   const point=pointers.get(e.pointerId);
+   pointers.set(e.pointerId,{x:e.clientX,y:e.clientY,vertical:point.vertical});
    const after=gesture();
    if(pointers.size===2)zoom(after.span/before.span,before,after);
+   else if(point.vertical){
+    const dy=(after.y-before.y)*2*camera.top/(canvas.clientHeight*camera.zoom);
+    const limit=Math.max(.5*radius,radius*(1-1/camera.zoom));
+    turn.position.y=Math.max(-limit,Math.min(limit,turn.position.y-dy));
+    draw();
+   }
    else if(e.shiftKey||e.buttons&2)zoom(1,before,after);
    else rotate((after.x-before.x)*.014,(after.y-before.y)*.014);
   };
   canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>pointers.delete(e.pointerId);
   canvas.oncontextmenu=e=>e.preventDefault();
+  canvas.onauxclick=e=>{if(e.button===1)e.preventDefault();};
   canvas.onwheel=e=>{
    e.preventDefault();
    const rate=e.ctrlKey ? .012 : e.deltaMode ? .05 : .002;
@@ -122,7 +143,7 @@
      <canvas id="${id}-model" tabindex="0" aria-describedby="${id}-hint"></canvas>
     </div>
     <div class="notebook-controls">
-     <span id="${id}-hint">Drag to rotate · Scroll to zoom · Right-drag to pan</span>
+     <span id="${id}-hint">Drag to rotate · Scroll to zoom · Hold the wheel and drag to pan vertically</span>
      <button type="button" id="${id}-out">Zoom out</button>
      <button type="button" id="${id}-in">Zoom in</button>
      <button type="button" id="${id}-reset">Reset view</button>
@@ -141,7 +162,7 @@
   return (layer,model)=>{
    page.querySelector('h2').textContent=layer.name;
    canvas.setAttribute('aria-label','Rotate '+layer.name);
-   viewer=miniature(canvas,model,id==='shrine');
+   viewer=miniature(canvas,model,id==='shrine',stoneView(layer.id));
   };
  }
  // Wait for the dialog's close event before starting the clip. The main
@@ -252,11 +273,12 @@
   if(!dialog.open){onOpen({study:true});dialog.showModal();}
   select(layers[0],row.firstElementChild);
  }
- function open(id){if(page||document.body?.classList.contains('shrine-reveal')||document.body?.classList.contains('coffin-playback'))return;pending=entries.has(id)?id:null;if(!dialog.open){onOpen();dialog.showModal();}if(!frame.getAttribute('src'))frame.src='paper-inventory/?tomb=1&v=shrines-1';sync();send({kind:'tomb-book-open',id:pending});if(ready)pending=null;frame.focus();}
+ function open(id){if(page||document.body?.classList.contains('shrine-reveal')||document.body?.classList.contains('coffin-playback'))return;pending=entries.has(id)?id:null;if(!dialog.open){onOpen();dialog.showModal();}if(!frame.getAttribute('src'))frame.src='paper-inventory/?tomb=1&v=wheel-pan-1';sync();send({kind:'tomb-book-open',id:pending});if(ready)pending=null;frame.focus();}
  function close(){if(dialog.open)dialog.close();}
  root.addEventListener('message',event=>{if(event.origin!==origin||event.source!==frame.contentWindow)return;const kind=event.data?.kind;if(kind==='tomb-book-ready'){ready=true;$('pixel-book-loading').hidden=true;sync();send({kind:dialog.open?'tomb-book-open':'tomb-book-hide',id:pending});pending=null;}else if(kind==='tomb-book-close')close();});
  dialog.addEventListener('close',()=>{
   if(page){page.remove();page=null;dialog.classList.remove('studying-shrines','studying-layer');}
+  if(restoreSize){restoreSize();restoreSize=null;}
   send({kind:'tomb-book-hide'});onClose();
   const begin=afterClose;
   afterClose=null;

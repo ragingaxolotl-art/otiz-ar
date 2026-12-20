@@ -151,20 +151,35 @@ function initializeViewer() {
  scene.add(new T.HemisphereLight(0xfff3d4,0x638b78,2));
  for(const [color,intensity,x,y,z] of [[0xfff5d9,3,3,5,5],[0xb7dfd6,2,-4,2,1],[0xffd48d,2,0,3,-4]]){const l=new T.DirectionalLight(color,intensity);l.position.set(x,y,z);scene.add(l);}
  const canvas=renderer.domElement;canvas.setAttribute('aria-label','Rotatable 3D model of the selected object');$('model-stage').append(canvas);
- canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);dragPoints.set(e.pointerId,{x:e.clientX,y:e.clientY});pinchDistance=0;});
+ if(GAME_MODE)$('inspect-view-hint').textContent='Drag to rotate · Scroll to zoom · Hold the wheel or right button and drag to pan vertically';
+ const pan=dy=>window.TombInspector.panVertical(group,camera,distance,defaultDistance,dy,canvas.clientHeight);
+ canvas.addEventListener('contextmenu',e=>e.preventDefault());
+ canvas.addEventListener('auxclick',e=>{if(e.button===1)e.preventDefault();});
+ canvas.addEventListener('pointerdown',e=>{
+  if(e.button===1)e.preventDefault(); // Keep the browser from starting autoscroll.
+  canvas.setPointerCapture(e.pointerId);
+  dragPoints.set(e.pointerId,{x:e.clientX,y:e.clientY,pan:e.button===1||e.button===2});
+  pinchDistance=0;
+ });
  canvas.addEventListener('pointermove',e=>{
   const prev=dragPoints.get(e.pointerId);if(!prev)return;
-  if(dragPoints.size===1){group.rotation.y+=(e.clientX-prev.x)*.012;group.rotation.x=Math.max(-Math.PI,Math.min(Math.PI,group.rotation.x+(e.clientY-prev.y)*.012));}
-  dragPoints.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(dragPoints.size===1&&prev.pan)pan(e.clientY-prev.y);
+  else if(dragPoints.size===1){group.rotation.y+=(e.clientX-prev.x)*.012;group.rotation.x=Math.max(-Math.PI,Math.min(Math.PI,group.rotation.x+(e.clientY-prev.y)*.012));}
+  prev.x=e.clientX;prev.y=e.clientY;
   if(dragPoints.size===2){const [a,b]=[...dragPoints.values()],d=Math.hypot(a.x-b.x,a.y-b.y);if(pinchDistance)zoom(pinchDistance/d);pinchDistance=d;}
  });
  const end=e=>{dragPoints.delete(e.pointerId);pinchDistance=0;};canvas.addEventListener('pointerup',end);canvas.addEventListener('pointercancel',end);
- canvas.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(e.deltaY*.001));},{passive:false});
+ canvas.addEventListener('lostpointercapture',end);
+ canvas.addEventListener('wheel',e=>{
+  e.preventDefault();
+  if((e.buttons&6)||[...dragPoints.values()].some(p=>p.pan))pan(-e.deltaY);
+  else zoom(Math.exp(e.deltaY*.001));
+ },{passive:false});
  new ResizeObserver(resizeViewer).observe($('model-stage'));
 }
 function resizeViewer(){if(!renderer||!$('inspector').open)return;const {width,height}=$('model-stage').getBoundingClientRect();renderer.setSize(width,height,false);camera.aspect=width/height;camera.updateProjectionMatrix();}
 function zoom(factor){distance=Math.max(defaultDistance*.45,Math.min(defaultDistance*2.3,distance*factor));}
-function resetView(){if(group)group.rotation.set(0,0,0);distance=defaultDistance;}
+function resetView(){if(group){group.rotation.set(0,0,0);group.position.y=0;}distance=defaultDistance;}
 function disposeModel(){if(!modelRoot)return;group.remove(modelRoot);const textures=new Set(),materials=new Set();modelRoot.traverse(o=>{if(!o.isMesh)return;o.geometry.dispose();for(const m of(Array.isArray(o.material)?o.material:[o.material])){materials.add(m);for(const value of Object.values(m))if(value?.isTexture)textures.add(value);}});textures.forEach(x=>x.dispose());materials.forEach(x=>x.dispose());modelRoot=null;}
 function draw(){if(!$('inspector').open)return;camera.position.set(0,0,distance);camera.lookAt(0,0,0);renderer.render(scene,camera);raf=requestAnimationFrame(draw);}
 async function openInspector(item) {

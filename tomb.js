@@ -1001,7 +1001,9 @@
  async function prepareShrines(){
   const shrines=burialLayers.layers.slice(0,4).map(layer=>exhibits.find(e=>e.def.id===layer.id));
   const [stone]=await Promise.all([
-   loader.loadAsync('assets/egypt/walkthrough/tomb-stone.glb?v=packed-1'),
+   // The observation page and the saved book both reuse this stone model.
+   // Preserve its 1024px artwork instead of decoding a 512px walking copy.
+   sourceLoader.loadAsync('assets/egypt/walkthrough/tomb-stone.glb?v=packed-1'),
    exteriorLink.loadShrines()
   ]);
   const models=shrines.map(e=>exteriorLink.replaceShrine(e));
@@ -1018,6 +1020,11 @@
   });
   stone.scene.updateMatrixWorld(true);
   await graphics.prepare(stone.scene);
+  const detail=Math.min(4,renderer.capabilities.getMaxAnisotropy());
+  stone.scene.traverse(o=>{
+   if(!o.isMesh)return;
+   for(const m of [o.material].flat())if(m.map)m.map.anisotropy=Math.max(detail,m.map.anisotropy);
+  });
   return {shrines,models,stone};
  }
  loadCoffins=async active=>{
@@ -1321,10 +1328,10 @@
  const viewerFit=window.TombViewer.create({change:applyFit,test:value=>{lensMat.uniforms.fitTest.value=value==='dots'?1:value==='edges'?2:0;},pause:()=>{suspended=true;clearInput();releaseMouse();},resume:()=>{suspended=false;lastPad={};},recenter,focus:()=>canvas.focus({preventScroll:true})});
  const screenTools=window.TombInterface.create({focus:()=>canvas.focus({preventScroll:true}),pause:()=>{suspended=true;clearInput();releaseMouse();},resume:()=>{suspended=viewerFit.open;lastPad={};},message:toast});
  const tombAudio=window.TombAudio.create({button:$('tomb-sound')});
- const notebook=window.TombNotebook.create({THREE:T,renderer,loadFindDetail:walk.inspect,catalog:[window.ChariotAssembly.record,...defs.filter(e=>e.id!=='nested-coffins-ai'),{id:'stone-sarcophagus',name:'Stone sarcophagus',room:'burial',credit:'akurtulus; Field Lab stone alignment and interior',url:'https://skfb.ly/ouRUN',license:'CC BY 4.0'},...window.TombNotebook.coffins,{id:'mask',name:'Gold funerary mask',room:'burial'},{id:'crook-staff-ai',name:'Crook and flail',room:'burial'},...window.HeadrestCabinet.items.map(e=>({...e,room:'annexe'})),...window.PaintedChestContents.items],onOpen:({study=false}={})=>{
+ const notebook=window.TombNotebook.create({THREE:T,renderer,loadFindDetail:walk.inspect,stoneStudy:{rotation:[.2,-1.24,0],restore:resize},catalog:[window.ChariotAssembly.record,...defs.filter(e=>e.id!=='nested-coffins-ai'),{id:'stone-sarcophagus',name:'Stone sarcophagus',room:'burial',credit:'akurtulus; Field Lab stone alignment and interior',url:'https://skfb.ly/ouRUN',license:'CC BY 4.0'},...window.TombNotebook.coffins,{id:'mask',name:'Gold funerary mask',room:'burial'},{id:'crook-staff-ai',name:'Crook and flail',room:'burial'},...window.HeadrestCabinet.items.map(e=>({...e,room:'annexe'})),...window.PaintedChestContents.items],onOpen:({study=false}={})=>{
   outdoorGames?.exit();releaseMouse();clearInput();suspended=true;
   const frame=$('pixel-book-frame');
-  if(!study&&!frame.hasAttribute('src'))frame.src='paper-inventory/finds.html?tomb=1&v=shrines-1';
+  if(!study&&!frame.hasAttribute('src'))frame.src='paper-inventory/finds.html?tomb=1&v=wheel-pan-1';
  },onClose:()=>{suspended=false;lastPad={};canvas.focus({preventScroll:true});}});
  // Fit the stone and lid off-scene before moving them into the outdoor assembly.
  const stoneStage=new T.Group();
