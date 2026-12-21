@@ -10,7 +10,7 @@
  const timingSpecs=[['cameraFadeOut','Fade out of first person',.35,.05,2,.05],['cameraFadeIn','Fade into third person',.4,.05,2,.05],['cardDelay','Delay before card appears',0,0,3,.05],['slamDuration','Pixel slam duration',.35,.05,2,.05],['collectDelay','Collect appears after slam',.25,0,3,.05],['cardHold','Extra time on collection card',2,0,5,.1],['animationDelay','Pause after clicking Collect',0,0,2,.05],['speed','Push animation speed',1,.25,2,.05],['releaseHold','Pause before lid tips',.12,0,2,.02],['stepBackDuration','Hands release / step back',.55,.1,2,.05],['tipDuration','Tip over the rim',.65,.15,2,.05],['dropDuration','Fall to the floor',.9,.2,3,.05],['fadeStart','Disappear starts into fall',.2,0,1,.05],['fadeDuration','Disappear fade duration',.35,.05,2,.05],['bottomFadeDuration','Bottom / box disappears',.35,.05,2,.05]];
  function readTiming(storage){let saved={};try{saved=JSON.parse(storage.getItem('adventurer-lid-timing-v1'))||{};}catch{}return Object.fromEntries(timingSpecs.map(([key,,value,min,max])=>[key,Number.isFinite(saved[key])?Math.max(min,Math.min(max,saved[key])):value]));}
  function visible(object){for(let o=object;o;o=o.parent)if(!o.visible)return false;return true;}
- function create({THREE:T,scene,camera,loader,burialLayers,notebook,studyWornFinds=false,colliders=null,burialLayersSkipped=()=>false,loadExplorer=()=>loader.loadAsync('assets/egypt/chrome-v1/adventurer.glb'),pause=()=>{},resume=()=>{},aimAt=()=>{},approach=()=>{},openEnclosure=()=>{},openLayers=null,onCoffinOpened=()=>0,contentsFor=()=>[],changed=()=>{},sound=()=>{},message=()=>{},nameForCard=name=>name,labelFor=e=>nameForCard(e.name),openingGate=null,groundHeight=()=>0}){
+ function create({THREE:T,scene,camera,picking,loader,burialLayers,notebook,studyWornFinds=false,colliders=null,burialLayersSkipped=()=>false,loadExplorer=()=>loader.loadAsync('assets/egypt/chrome-v1/adventurer.glb'),pause=()=>{},resume=()=>{},aimAt=()=>{},approach=()=>{},openEnclosure=()=>{},openLayers=null,onCoffinOpened=()=>0,contentsFor=()=>[],changed=()=>{},sound=()=>{},message=()=>{},nameForCard=name=>name,labelFor=e=>nameForCard(e.name),openingGate=null,groundHeight=()=>0}){
   const $=id=>document.getElementById('collection-'+id),timing=readTiming(localStorage),collected=new Set(),snapshots=new Map();
   const host=document.createElement('section');host.id='tomb-collection';host.hidden=true;host.setAttribute('aria-label','Burial collection');
   host.innerHTML='<p id="collection-progress"></p><p id="collection-status" role="status">Loading burial collection…</p><button id="collection-action" type="button">Open outermost shrine</button><button id="collection-skip" type="button" hidden>Skip cutscene</button><div id="collection-aim-tools" hidden><button id="collection-aim-mask" type="button">Look at mask</button><button id="collection-aim-staff" type="button">Look at crook and flail</button></div><button id="collection-analyze" type="button" hidden>Analyze in book</button><details><summary>Sequence timing</summary><p>Saved timing from the test. Changes save automatically.</p><div id="collection-timings"></div></details>';
@@ -18,7 +18,7 @@
   const overlay=document.createElement('div');overlay.id='collection-overlay';overlay.innerHTML='<div id="collection-fade" aria-hidden="true"></div><section id="collection-card" hidden aria-label="Collect item"><img id="collection-art" width="128" height="128" alt=""><h2 id="collection-name"></h2><p id="collection-card-action">COLLECT</p><button id="collection-confirm" type="button" hidden>Collect</button></section>';document.body.append(overlay);
   for(const [key,label,,min,max,step]of timingSpecs){const row=document.createElement('label'),out=document.createElement('output'),input=document.createElement('input');input.type='range';input.min=min;input.max=max;input.step=step;input.value=timing[key];input.id='collection-timing-'+key;row.htmlFor=input.id;row.append(label+' ',out);const display=()=>out.textContent=key==='fadeStart'?Math.round(timing[key]*100)+'%':timing[key].toFixed(2)+(key==='speed'?'×':'s');display();input.oninput=()=>{timing[key]=Number(input.value);display();try{localStorage.setItem('adventurer-lid-timing-v1',JSON.stringify(timing));}catch{}};$('timings').append(row,input);}
   let exhibits=[],assembly=null,items=[],index=0,state='idle',time=0,ready=false,near=false,enabled=false,current=null,lastCollected=null,lastCollectedName='',push=null,actorData=null,actorLoading=null,bodyFade=null,revealDuration=0;
-  const ray=new T.Raycaster(),center=new T.Vector2(),cameraHome=new T.Vector3();let third=false,aimed=null;
+  const ray=new T.Raycaster(),aimPoint=new T.Vector2(),aimBox=new T.Box3(),cameraHome=new T.Vector3();let third=false,aimed=null;
   const api={attach,attachCoffins,warmOuterLid,update,interact,studyFind,open:()=>{if(!ready)return;host.hidden=false;refresh();},get busy(){return state!=='idle'&&state!=='done';},get thirdPerson(){return third;},get aimedItem(){return aimed;},get ready(){return ready;},get stage(){return index;},
    get nextLayer(){return ready&&enabled&&near&&!api.busy?entry():null;},
    collectArtifact(entry,node,onDone=()=>{},options={}){
@@ -57,7 +57,14 @@
      copy.traverse(mesh=>{if(mesh.isMesh)mesh.geometry=originals.get(mesh.geometry);});
     }
    }
-   const mummy=assembly.model.getObjectByName('fully-wrapped-mummy');items=[{id:'mask',name:'Gold funerary mask',node:mummy.getObjectByName('gold-mask-over-wrapped-head-and-shoulders')},{id:'crook-staff-ai',name:'Crook and flail',node:mummy.getObjectByName('crook-and-flail-on-wrappings')}];for(const item of items){if(!item.node)throw Error('Final burial item is missing');snapshot(item.id,item.node);}
+   const mummy=assembly.model.getObjectByName('fully-wrapped-mummy');items=[{id:'mask',name:'Gold funerary mask',node:mummy.getObjectByName('gold-mask-over-wrapped-head-and-shoulders')},{id:'crook-staff-ai',name:'Crook and flail',node:mummy.getObjectByName('crook-and-flail-on-wrappings')}];
+   // Both finds fall below the usual 60k triangle cutoff. Index them for
+   // repeated aiming probes without changing the visible or notebook mesh.
+   for(const item of items){
+    if(!item.node)throw Error('Final burial item is missing');
+    snapshot(item.id,item.node);
+    picking?.prepare(item.node,10000);
+   }
    // The mask belongs inside the coffin. Remove the separate old comparison display.
    const duplicate=exhibits.find(e=>e.def.id==='mask');if(duplicate)duplicate.group.visible=false;
    // The book copies include their complete decoration. Draw the contents in
@@ -304,7 +311,7 @@
    });
    return true;
   }
-  function interact(lookingAtLayer=false){
+  function interact(lookingAtLayer=false,point){
    if(api.busy){
     if(state==='card'&&!$('confirm').hidden)$('confirm').click();
     else if(state==='reveal')reveal();
@@ -313,7 +320,7 @@
    if(!enabled||!near||!ready)return false;
    if(shrineNotes&&lookingAtLayer){reviewShrines();return true;}
    if(index>=8){
-    const item=findAimed();
+    const item=findAimed(point);
     if(!item)return false;
     if(studyWornFinds){
      // Keep the originals on the wrappings until the player accepts the notes.
@@ -522,7 +529,30 @@
   function thirdCamera(){if(!push)return;const c=push.center;camera.position.set(c.x+2.15,groundHeight()+2.35,c.z-2.65);camera.lookAt(c.x-.3,c.y,c.z);camera.updateMatrixWorld(true);}
   function aimItem(i){if(index<8||api.busy||collected.has(items[i].id))return;const item=items[i],meshes=[];item.node.updateWorldMatrix(true,true);item.node.traverse(o=>{if(o.isMesh)meshes.push(o);});for(const mesh of meshes){const p=mesh.geometry.attributes.position,index=mesh.geometry.index,count=index?index.count:p.count,step=Math.max(3,Math.floor(count/160/3)*3);for(let n=0;n<count-2;n+=step){const goal=new T.Vector3();for(let k=0;k<3;k++)goal.add(new T.Vector3().fromBufferAttribute(p,index?index.getX(n+k):n+k));goal.multiplyScalar(1/3);mesh.localToWorld(goal);aimAt(goal);if(findAimed()===item)return;}}aimAt(new T.Box3().setFromObject(item.node).getCenter(new T.Vector3()));}
   $('aim-mask').onclick=()=>aimItem(0);$('aim-staff').onclick=()=>aimItem(1);
-  function findAimed(){if(index<8||api.busy||!enabled||!near)return null;camera.updateMatrixWorld(true);ray.setFromCamera(center,camera);ray.far=3.5;const candidates=items.filter(i=>!collected.has(i.id)),hits=ray.intersectObjects(candidates.map(i=>i.node),true).filter(h=>visible(h.object));if(!hits.length)return null;const hit=hits[0];ray.far=Math.max(0,hit.distance-.008);const mummy=assembly.model.getObjectByName('fully-wrapped-mummy'),occluders=mummy.children.filter(c=>!items.some(i=>i.node===c));if(ray.intersectObjects(occluders,true).some(h=>visible(h.object)))return null;return candidates.find(i=>{for(let o=hit.object;o;o=o.parent)if(o===i.node)return true;return false;})||null;}
+  function findAimed(point){
+   if(index<8||api.busy||!enabled||!near)return null;
+   const candidates=items.filter(i=>!collected.has(i.id)&&visible(i.node));
+   if(!candidates.length)return null;
+   camera.updateMatrixWorld(true);
+   const nodes=candidates.map(i=>i.node),mummy=assembly.model.getObjectByName('fully-wrapped-mummy');
+   const occluders=mummy.children.filter(c=>!nodes.includes(c));
+   const range=3.5,x=point?.x||0,y=point?.y||0;
+   ray.firstHitOnly=true;
+   function probe(u,v){
+    ray.setFromCamera(aimPoint.set(u,v),camera);ray.far=range;
+    const hit=ray.intersectObjects(nodes,true).find(h=>visible(h.object));
+    if(!hit)return null;
+    ray.far=Math.max(0,hit.distance-.008);
+    if(ray.intersectObjects(occluders,true).some(h=>visible(h.object)))return null;
+    return candidates.find(i=>{for(let o=hit.object;o;o=o.parent)if(o===i.node)return true;return false;})||null;
+   }
+   const exact=probe(x,y);
+   if(exact||!picking)return exact;
+   const height=globalThis.innerHeight||720,margin=picking.margin(camera,height,range);
+   if(!nodes.some(node=>aimBox.setFromObject(node).distanceToPoint(camera.position)<=range&&
+    ray.ray.intersectsBox(aimBox.expandByScalar(margin))))return null;
+   return picking.nearby(x,y,camera,height,probe);
+  }
   function returnFromCoffin(skip=false){
    const layer=push.e;
    onCoffinOpened(layer.id,{skip:true});

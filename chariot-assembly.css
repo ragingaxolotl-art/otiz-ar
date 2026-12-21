@@ -17,3 +17,49 @@
 body:is(.throwing-practice,.cardboard,.quiet-view) #chariot-workshop.chariot-compact,
 body:has(#chariot-workshop.chariot-compact).at-chariot-workshop #outside-transport{display:none}
 @media(max-width:920px){#chariot-workshop.chariot-compact{top:58px}}
+
+#chariot-workshop.chariot-compact{display:flex;gap:8px;width:max-content;max-width:94vw}
+#chariot-workshop.chariot-compact[hidden]{display:none}
+#chariot-workshop.chariot-compact #chariot-replay{background:#243c3a;color:#ffe6a6}
+body:has(#chariot-ride[open]) > :not(#viewport,#chariot-ride,script,style){visibility:hidden!important}
+#chariot-ride{
+ position:fixed;inset:0;margin:0;padding:0;max-width:none;max-height:none;width:100%;height:100%;
+ border:none;border-radius:0;background:transparent;overflow:hidden;touch-action:none;
+ color:#fff6d9;font:600 15px/1.4 system-ui,sans-serif;user-select:none;
+ --ride-bg:#132d2ded;--ride-gold:#ffdb7c;
+}
+#chariot-ride::backdrop{background:transparent}
+#chariot-ride header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 18px}
+#chariot-ride header>div,#chariot-ride .ride-guide,#chariot-ride button{
+ background:var(--ride-bg);border:1px solid #e3bc65a3;border-radius:12px;box-shadow:0 2px 7px #210e0033;
+ padding:10px 16px;color:inherit;white-space:nowrap
+}
+#chariot-ride header>div{display:flex;gap:14px;align-items:center;font-variant-numeric:tabular-nums}
+#chariot-ride header b{font:700 19px Georgia,serif;color:var(--ride-gold)}
+#chariot-ride .ride-route{position:absolute;left:50%;transform:translateX(-50%);gap:9px}
+#chariot-ride [data-bearing]{font:700 25px/1 system-ui;color:var(--ride-gold);display:inline-block}
+#chariot-ride button{font-weight:700}
+#chariot-ride [data-exit]{background:var(--ride-gold);color:#1e2e29}
+#chariot-ride [data-reset]{position:absolute;top:74px;right:18px;font-size:13px;min-height:36px;padding:6px 12px}
+#chariot-ride button:active{transform:translateY(2px)}
+#chariot-ride button:focus-visible{outline:2px solid white;outline-offset:2px}
+#chariot-ride .ride-guide{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);text-align:center}
+#chariot-ride .ride-guide div{margin-top:8px;font-size:13px}
+#chariot-ride.moving .ride-guide div{display:none}
+#chariot-ride.moving .ride-guide{background:#132d2dcf;padding:6px 14px}
+#chariot-ride [data-status]{color:var(--ride-gold);font-size:17px}
+#chariot-ride kbd{font:700 13px system-ui;padding:2px 5px;margin:0 2px 0 8px;border-radius:5px;border:1px solid currentColor;color:inherit}
+#chariot-ride .ride-pedals{display:none;position:absolute;bottom:14px;left:14px;right:14px;justify-content:space-between}
+#chariot-ride .ride-pedals button{font-size:22px;min-width:58px;height:57px;margin:2px;touch-action:none}
+@media(any-pointer:coarse),(max-width:760px){
+ #chariot-ride .ride-pedals{display:flex}
+ #chariot-ride .ride-guide div,#chariot-ride header b,#chariot-ride kbd{display:none}
+ #chariot-ride header{padding:8px}
+ #chariot-ride [data-reset]{top:65px;right:8px}
+ #chariot-ride .ride-guide{bottom:86px;max-width:95vw;white-space:normal}
+ #chariot-ride [data-status]{font-size:14px}
+}
+@media(max-width:540px){
+ #chariot-ride .ride-route{top:65px;left:8px;transform:none;font-size:13px;padding:5px 8px}
+ #chariot-ride .ride-guide{bottom:82px;width:max-content;padding:6px 9px}
+}

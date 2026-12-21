@@ -33,7 +33,18 @@
    mixer.setTime(Math.min(metres,clip.duration));
   }
   pose(0);
-  return {horse,pose};
+  // Crossfade the moving strides of the short demonstration, skipping
+  // its start and stop. Keep the original one-shot action for replays.
+  const cycle=mixer.clipAction(clip.clone());
+  function poseRide(distance){
+   const stride=1.30,phase=((distance%stride)+stride)%stride;
+   const blend=Math.max(0,(phase-(stride-.28))/.28);
+   walk.paused=false;walk.enabled=true;walk.time=.49+phase;
+   cycle.play();cycle.time=Math.max(0,.49+phase-stride);
+   cycle.weight=blend*blend*(3-2*blend);walk.weight=1-cycle.weight;
+   mixer.update(0);
+  }
+  return {horse,poseRide,pose(metres){cycle.stop();walk.weight=1;pose(metres);}};
  }
  async function prepare(T){
   let timer;
@@ -174,7 +185,7 @@
     pos.needsUpdate=true;mat.computeVertexNormals();
    }
   }
-  return {horse,pose};
+  return {horse,pose,poseRide:(distance,amount)=>pose((distance%1.54+1.54)%1.54,amount)};
  }
 
 })(window);

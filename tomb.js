@@ -84,7 +84,7 @@
  let renderer;try{renderer=new T.WebGLRenderer({antialias:initialGraphics.id!=='low',powerPreference:'high-performance'});}catch{fail('This browser could not start 3D graphics. Try Safari on the iPhone or a recent desktop browser.');return}
  renderer.localClippingEnabled=true;renderer.setPixelRatio(window.TombPerformance.pixelRatio(initialGraphics,innerWidth,innerHeight,devicePixelRatio||1));renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.0;
  const canvas=renderer.domElement;canvas.tabIndex=0;canvas.setAttribute('aria-label','Tomb view. Drag to look; WASD to move; E to pick up an artifact.');$('viewport').append(canvas);
- let exteriorLink=null,outdoorGames=null,chariotWorkshop=null,chariotPhysics=null,burialFinds=null;const scene=new T.Scene();
+ let exteriorLink=null,outdoorGames=null,chariotWorkshop=null,chariotRide=null,chariotPhysics=null,burialFinds=null;const scene=new T.Scene();
  const interior=new T.Group();interior.name='Tomb interior';scene.add(interior);
  const Rooms=window.TombRooms,areas=Rooms.create(T,interior);
  const stairs=new T.Group();stairs.name='Entrance stairs';scene.add(stairs,...areas.thresholds);
@@ -442,8 +442,13 @@
  let fitSettings=C.viewerSettings(),landscapeFov=72,lastInput='mouse',currentRunning=false,runMotion=C.locomotionStep(null,0);const reduceRunMotion=matchMedia('(prefers-reduced-motion: reduce)');
  const keys=new Set(),touch={forward:0,backward:0,left:0,right:0},orientation=new T.Quaternion(),sensorEuler=new T.Euler(),sensorAdjust=new T.Quaternion(-Math.sqrt(.5),0,0,Math.sqrt(.5)),screenQ=new T.Quaternion(),manualPitchQ=new T.Quaternion(),pitchAxis=new T.Vector3(1,0,0);
  if(!Number.isInteger(pickButton)||pickButton<0||pickButton>31)pickButton=1;if(![0,1].includes(pickButton)){const option=document.createElement('option');option.value=String(pickButton);option.textContent='Learned button '+pickButton;$('pick-mapping').append(option)}$('pick-mapping').value=String(pickButton);
- const ring=new T.Mesh(new T.RingGeometry(.006,.009,28),new T.MeshBasicMaterial({color:0xffefd0,depthTest:false,transparent:true,opacity:.9}));ring.position.z=-1;ring.renderOrder=101;camera.add(ring);
- function updateCompactHud(pad){let notice=$('toast').textContent;if(/Head tracking is unavailable|No phone motion received/.test(notice))notice='Mouse: WASD to move; drag to look.';const target=notice||(held?'Holding '+(labelFor(held.def)):focus?labelFor(focus.def):'Look at an artifact to pick it up'),mouse=!pad&&lastInput==='mouse';document.body.classList.toggle('mouse-input',mouse);const move=pad?'Left stick: move · right stick: look':mouse?(mode==='cardboard'?'Hold left: walk · move mouse: steer':'WASD / arrows: move · drag: look'):'WASD: move · arrows: look';const action=held?(pad?'A / B: return · X / Y: rotate':mouse?'Drag to turn or tilt':'E / Q: return · Z / X: rotate'):(pad?'A: pick up · X: jump':mouse?'Left click: pick up · right click: jump':'E: pick up · tap Space: jump');const stance=crouched?'C to stand':held?'Scroll to zoom':pad?'ZL to move slowly · C to crouch':'C to crouch · Space to jump';for(const[selector,text]of [['.vr-target, .compact-target',target],['.vr-move-hint, .compact-move-hint',move],['.vr-action-hint, .compact-action-hint',action],['.vr-stance-hint, .compact-stance-hint',stance]])for(const el of document.querySelectorAll(selector))if(el.textContent!==text)el.textContent=text;}
+ // Keep the open center clear of narrow finds. A dark rim separates the
+ // yellow from gold artifacts and the sunlit sand outside the tomb.
+ const ringStyle={depthTest:false,depthWrite:false,transparent:true,toneMapped:false,fog:false};
+ const ring=new T.Mesh(new T.RingGeometry(10,14,64),new T.MeshBasicMaterial({...ringStyle,color:0xd39b00}));
+ const rim=new T.Mesh(new T.RingGeometry(8.5,15.5,64),new T.MeshBasicMaterial({...ringStyle,color:0x291b05,opacity:.9}));
+ ring.position.z=-1;ring.renderOrder=101;rim.renderOrder=100;ring.add(rim);camera.add(ring);
+ function updateCompactHud(pad){let notice=$('toast').textContent;if(/Head tracking is unavailable|No phone motion received/.test(notice))notice='Mouse: WASD to move; drag to look.';const aimed=focus?.def||collection.aimedItem,target=notice||(held?'Holding '+(labelFor(held.def)):aimed?labelFor(aimed):'Look at an artifact to pick it up'),mouse=!pad&&lastInput==='mouse';document.body.classList.toggle('mouse-input',mouse);const move=pad?'Left stick: move · right stick: look':mouse?(mode==='cardboard'?'Hold left: walk · move mouse: steer':'WASD / arrows: move · drag: look'):'WASD: move · arrows: look';const action=held?(pad?'A / B: return · X / Y: rotate':mouse?'Drag to turn or tilt':'E / Q: return · Z / X: rotate'):(pad?'A: pick up · X: jump':mouse?'Left click: pick up · right click: jump':'E: pick up · tap Space: jump');const stance=crouched?'C to stand':held?'Scroll to zoom':pad?'ZL to move slowly · C to crouch':'C to crouch · Space to jump';for(const[selector,text]of [['.vr-target, .compact-target',target],['.vr-move-hint, .compact-move-hint',move],['.vr-action-hint, .compact-action-hint',action],['.vr-stance-hint, .compact-stance-hint',stance]])for(const el of document.querySelectorAll(selector))if(el.textContent!==text)el.textContent=text;}
  let lastLabel='';function label(text){if(text===lastLabel)return;lastLabel=text;$('target-status').textContent=text;}
  let toastTimer;function toast(text){$('toast').textContent=text;clearTimeout(toastTimer);toastTimer=setTimeout(()=>{$('toast').textContent=''},6500)}
  function floorAt(x,z,previous=.6){if(collisionWorld?.floorAt)return collisionWorld.floorAt(x,z,previous+.42,.84);floorRay.set(new T.Vector3(x,previous+.43,z),down);floorRay.far=1;const hits=floorRay.intersectObjects(walkingMeshes(),false);for(const h of hits){if(!h.face)continue;normalMatrix.getNormalMatrix(h.object.matrixWorld);normal.copy(h.face.normal).applyNormalMatrix(normalMatrix);if(Math.abs(normal.y)>.65&&C.walkableStep(previous,h.point.y))return h.point.y}return NaN}
@@ -605,7 +610,7 @@
    if(outdoorGames?.interact(point))return;
   }
   if(!held&&focus&&collection.studyFind(focus)){focus=null;return;}
-  if(collection.interact(!held&&(!focus||focus.def.interaction==='burial-layer')))return;
+  if(collection.interact(!held&&(!focus||focus.def.interaction==='burial-layer'),point))return;
   if(held?.cabinet){
    const id=held.cabinet.hit(point||new T.Vector2(0,0),camera);
    if(id){chooseHeadrest(id);return;}
@@ -963,10 +968,10 @@
  // A direct hit always wins. On a miss, search a small circle in screen
  // space around the pointer, using the same geometry and obstruction checks.
  const aimPoint=new T.Vector2(),aimBox=new T.Box3(),aimHit=new T.Vector3();
- function pickAt(items,x,y){
+ function pickAt(items,x,y,eligible=null){
   ray.setFromCamera(aimPoint.set(x,y),camera);ray.far=3.2;
   const candidates=picking.candidates(items,ray);
-  if(!candidates.length)return null;
+  if(!candidates.length||eligible&&!candidates.some(e=>eligible.includes(e)))return null;
   const hits=ray.intersectObjects(candidates.filter(e=>e.def.interaction!=='burial-layer').map(e=>e.group),true)
    .filter(h=>window.TombCollection.visible(h.object));
   for(const e of candidates){
@@ -986,21 +991,21 @@
   const items=exhibits.filter(e=>e.ready&&!e.inactive&&e.group.visible);
   const exact=pickAt(items,x,y);
   if(exact)return exact;
+  const h=canvas.clientHeight||innerHeight,margin=picking.margin(camera,h,3.2);
   const small=items.filter(e=>{
-   if(!e.pickBounds||e.def.interaction||e.def.size>.85)return false;
-   const hit=ray.ray.intersectBox(aimBox.copy(e.pickBounds).expandByScalar(.18),aimHit);
-   return hit&&hit.distanceToSquared(camera.position)<3.4*3.4;
+   if(!e.pickBounds||e.def.interaction)return false;
+   if(e.def.size>.85){
+    const size=e.pickBounds.getSize(aimHit);
+    if(Math.min(size.x,size.y,size.z)>.14*e.def.size)return false;
+   }
+   return ray.ray.intersectsBox(aimBox.copy(e.pickBounds).expandByScalar(margin))&&
+    e.pickBounds.distanceToPoint(camera.position)<=3.2;
   });
   if(!small.length)return null;
-  const w=canvas.clientWidth||innerWidth,h=canvas.clientHeight||innerHeight;
-  for(const radius of [6,12,18]){
-   for(let i=0;i<8;i++){
-    const angle=i*Math.PI/4;
-    const hit=pickAt(items,x+2*radius*Math.cos(angle)/w,y+2*radius*Math.sin(angle)/h);
-    if(hit&&small.includes(hit))return hit;
-   }
-  }
-  return null;
+  return picking.nearby(x,y,camera,h,(u,v)=>{
+   const hit=pickAt(items,u,v,small);
+   return small.includes(hit)?hit:null;
+  });
  }
  function select(point){
   $('senet-game-held').hidden=true;
@@ -1019,7 +1024,6 @@
    label(activity.label+' · click / E / A');return;
   }
   focus=pickNearby(point);detail.focus(null);
-  ring.material.color.set(focus?0xeac25b:0xffefd0);
   const layer=focus?.def.interaction==='burial-layer';
   if(collection.nextLayer&&(!focus||layer))return promptLayer(collection.nextLayer);
   $('pick').disabled=!focus;
@@ -1069,10 +1073,23 @@
  }
  exteriorLink=await window.TombExterior.create({T,scene,interior,renderer,deferModels:true,prepare:graphics.prepare,player:()=>({x:player.x,z:player.z,feet:foot}),message:toast,rebuild:()=>{if(collisionWorld)buildCollision();},onPlaced:()=>{toast('');showRoom('outside');inspectionLighting.release();collection.open();},teleport:(position,goal)=>{clearInput();if(position){foot=position.feet;player.set(position.x,foot+eyeHeight(),position.z);jumpState={feet:foot,height:0,velocity:0,grounded:true,origin:foot};}if(goal){yaw=Math.atan2(-(goal.x-player.x),-(goal.z-player.z));pitch=Math.atan2(goal.y-foot-eyeHeight(),Math.hypot(goal.x-player.x,goal.z-player.z));}updateCamera();}});
  let chariotSource=null;
+ function rideChariot(cart,rig,restore){
+  if(mode!=='landscape')setMode('landscape');
+  chariotRide??=window.ChariotRide.create({
+   T,landscape:exteriorLink.group,details:exteriorLink.world.exploration,height:(x,z)=>exteriorLink.height(x,z),
+   onMount(){clearInput();releaseMouse();resetSprint();},
+   onExit(){
+    clearInput();lastPad=C.input(connectedPad(),pickButton);lastSelection=-Infinity;
+    chariotWorkshop.visit();canvas.focus({preventScroll:true});
+    toast('Back at the workshop. Choose Ride chariot to go again.');
+   }
+  });
+  return chariotRide.mount(cart,rig,restore);
+ }
  function attachChariot(){
   if(!chariotSource||chariotWorkshop)return;
   try{
-   chariotWorkshop=window.ChariotAssembly.create({T,chrome:true,scene:exteriorLink.outdoors,camera,height:(x,z)=>exteriorLink.height(x,z),isCollected:id=>collection.collected.includes(id),onVisit:visitOutdoor,onStudy:(entry,source)=>{
+   chariotWorkshop=window.ChariotAssembly.create({T,chrome:true,scene:exteriorLink.outdoors,camera,height:(x,z)=>exteriorLink.height(x,z),isCollected:id=>collection.collected.includes(id),onVisit:visitOutdoor,onRide:rideChariot,onStudy:(entry,source)=>{
     // The workshop stays assembled, even if the student closes without collecting.
     const group=new T.Group(),model=normalize(source,1);
     group.add(model);
@@ -1416,6 +1433,9 @@
   if(testRun||playtest)renderer.info.reset();
   applyScale();
   ring.visible=!outdoorGames?.playingRange&&!burialOpening.active&&!collection.thirdPerson&&(!held||!!held.cabinet||!!held.canopic);
+  const targeted=focus||collection.aimedItem;
+  ring.material.color.set(targeted?0xf1bb08:0xd39b00);
+  ring.scale.setScalar((targeted?1.2:1)*2/(height*camera.projectionMatrix.elements[5]));
   // Suppress the bright spot behind a held artifact. Keep the student's
   // chosen mode so returning or collecting it restores the beam.
   flashlight.visible=!outdoorGames?.playScene;
@@ -1473,6 +1493,17 @@
   if(studyDialog.open)drawStudy();
   return;
  }
+ // A separate camera keeps the player's walking pose and field of view intact.
+ if(chariotRide?.active){
+  requestAnimationFrame(frame);
+  const dt=Math.min((time-lastTime)/1000||0,.05);lastTime=time;
+  chariotRide.update(dt,C.input(connectedPad(),pickButton),width/height);
+  if(chariotRide.active){
+   renderer.setRenderTarget(null);renderer.setViewport(0,0,width,height);
+   renderer.render(chariotRide.world,chariotRide.view);
+  }
+  return;
+ }
  // Keep inactive exhibits, collection and workshop animations out of
  // the throwing loop. The game keeps handling pause, replay and exit.
  if(outdoorGames?.playingRange){
@@ -1502,7 +1533,7 @@
    $('pick-label').textContent='Reveal item';
    label('Press E to reveal the item');
   }
- }else if(collection.stage>=8&&nearBurial&&!held){const item=collection.aimedItem;if(item){$('pick').disabled=false;$('pick-label').textContent='Inspect';ring.material.color.set(0xeac25b);label(labelFor(item)+' · click / E / A to inspect');}}updateCompactHud(pad);if(!$('field-notebook').open&&!document.getElementById('burial-opening-dialog')?.open)render();}
+ }else if(collection.stage>=8&&nearBurial&&!held){const item=collection.aimedItem;if(item){$('pick').disabled=false;$('pick-label').textContent='Inspect';label(labelFor(item)+' · click / E / A to inspect');}}updateCompactHud(pad);if(!$('field-notebook').open&&!document.getElementById('burial-opening-dialog')?.open)render();}
  function setGraphics(value){
   graphics.set(value);
   // Apply quality changes to the cached area, too, before the next crossing.
@@ -1595,7 +1626,7 @@
  const coffinActivity=null;
  document.body.classList.add('burial-collection');
  const burialOpening=window.BurialWorldOpening.create({THREE:T,scene,camera,clearing:window.TombTransport.clearing,burialLayers,actorProvider:()=>collection.prepareActor(),groundHeight:(x,z)=>exteriorLink?.canOpen()?exteriorLink.height(x,z):0,onStatus:text=>{const el=$('collection-status');if(el)el.textContent=text;},sound:(kind,stage)=>tombAudio.play(kind,stage),pause:()=>{suspended=true;clearInput();releaseMouse();},resume:()=>{suspended=false;clearInput();lastPad={};canvas.focus({preventScroll:true});},onComplete:(point,goal)=>{foot=point.y;player.set(point.x,foot+eyeHeight(),point.z);jumpState={feet:foot,height:0,velocity:0,grounded:true,origin:foot};yaw=Math.atan2(-(goal.x-player.x),-(goal.z-player.z));pitch=Math.atan2(goal.y-player.y,Math.hypot(goal.x-player.x,goal.z-player.z));sensorBase=null;}});
- const collection=window.TombCollection.create({THREE:T,scene,camera,loader:new T.GLTFLoader(),loadExplorer:loadOpeningModel,burialLayers,notebook,studyWornFinds:true,nameForCard:playLabel,labelFor,onCoffinOpened:(id,options)=>burialFinds?.reveal(id,options)||0,contentsFor:id=>burialFinds?.contentsFor(id)||[],openLayers:index=>burialOpening.open(index),colliders,burialLayersSkipped:()=>!!burialOpening.lastResult?.skipped,groundHeight:(x=exteriorLink?.center.x,z=exteriorLink?.center.z)=>exteriorLink?.canOpen()?exteriorLink.height(x,z):0,openingGate:{canOpen:()=>exteriorLink?.canOpen()||false,canTransport:()=>exteriorLink?.openingGate.canTransport()||false,transport:moveBurialOutside},
+ const collection=window.TombCollection.create({THREE:T,scene,camera,picking,loader:new T.GLTFLoader(),loadExplorer:loadOpeningModel,burialLayers,notebook,studyWornFinds:true,nameForCard:playLabel,labelFor,onCoffinOpened:(id,options)=>burialFinds?.reveal(id,options)||0,contentsFor:id=>burialFinds?.contentsFor(id)||[],openLayers:index=>burialOpening.open(index),colliders,burialLayersSkipped:()=>!!burialOpening.lastResult?.skipped,groundHeight:(x=exteriorLink?.center.x,z=exteriorLink?.center.z)=>exteriorLink?.canOpen()?exteriorLink.height(x,z):0,openingGate:{canOpen:()=>exteriorLink?.canOpen()||false,canTransport:()=>exteriorLink?.openingGate.canTransport()||false,transport:moveBurialOutside},
   pause:options=>{if(!options?.preserveInspection)putBack();releaseMouse();clearInput();},resume:()=>{clearInput();canvas.focus({preventScroll:true});},
   aimAt:goal=>{yaw=Math.atan2(-(goal.x-player.x),-(goal.z-player.z));updateCamera();pitch=Math.atan2(goal.y-camera.position.y,Math.hypot(goal.x-camera.position.x,goal.z-camera.position.z));sensorBase=null;updateCamera();},
   openEnclosure:()=>aimBurialLayer(),approach:(goal,content)=>{
