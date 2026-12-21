@@ -1,15 +1,24 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Egypt · Resource index · Field Lab</title><meta name="description" content="Choose and print Egypt AR cards, explore assignment photographs and study 3D artifact models."><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="units.css?v=units-1"><link rel="stylesheet" href="unit-nav.css?v=units-1"><link rel="stylesheet" href="egypt-models.css?v=headrest-1"><link rel="stylesheet" href="egypt-card-picker.css?v=2">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Egypt · Resource index · Field Lab</title><meta name="description" content="Choose and print Egypt AR cards, explore assignment photographs and study 3D artifact models."><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="units.css?v=units-1"><link rel="stylesheet" href="unit-nav.css?v=units-1"><link rel="stylesheet" href="egypt-models.css?v=headrest-1"><link rel="stylesheet" href="egypt-card-picker.css?v=poster-1">
 <script defer src="egypt-ar-data.js?v=egypt-tomb-cards-1"></script>
 <script defer src="egypt-card-picker.js?v=2"></script>
 <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.1.0/model-viewer.min.js"></script><script defer src="egypt.js?v=egypt-teacher-first-1"></script><script defer src="coffin-assembly.js?v=coffins-2"></script><link rel="stylesheet" href="egypt-games.css?v=1"><script defer src="vendor/aframe.min.js"></script><script type="module" src="egypt-games.js?v=1"></script></head>
-<body class="egypt-home"><header class="site-header"><a class="wordmark" href="./" aria-label="Field Lab home"><span class="mark">F</span> FIELD LAB <span class="edition">02 / ANCIENT EGYPT</span></a><nav aria-label="Egypt navigation"><a class="unit-home" href="./">← Home</a><a href="egypt-scan.html?cards=tomb-1">AR scanner</a><a href="#egypt-ar">Print AR cards</a><a href="tomb.html">Tomb walkthrough</a><a href="#egypt-artifacts">Photo index</a><a href="#senet-model">3D models</a><a href="#egypt-games">Play ancient games</a><a href="#resource-links">Model &amp; source links</a></nav></header>
+<body class="egypt-home"><header class="site-header"><a class="wordmark" href="./" aria-label="Field Lab home"><span class="mark">F</span> FIELD LAB <span class="edition">02 / ANCIENT EGYPT</span></a><nav aria-label="Egypt navigation"><a class="unit-home" href="./">← Home</a><a href="egypt-scan.html?cards=tomb-1">AR scanner</a><a href="#egypt-ar">AR poster &amp; cards</a><a href="tomb.html">Tomb walkthrough</a><a href="#egypt-artifacts">Photo index</a><a href="#senet-model">3D models</a><a href="#egypt-games">Play ancient games</a><a href="#resource-links">Model &amp; source links</a></nav></header>
 <main>
 <section class="egypt-intro">
   <h1>Egypt <em>resources.</em></h1>
   <p>Explore King Tutankhamun’s tomb, study the <a href="#egypt-artifacts">six assignment photos</a> or prepare AR cards for class.</p>
 </section>
 <section id="egypt-ar" aria-labelledby="ar-heading">
+  <section class="poster-launch" aria-labelledby="poster-heading">
+    <img src="assets/egypt/scanner-qr.png" width="108" height="108" alt="Scan to open the Egypt AR scanner on your iPad">
+    <div>
+      <p class="eyebrow">CLASSROOM POSTER</p>
+      <h2 id="poster-heading">Egypt AR scanner QR code</h2>
+      <p>Scan once with the iPad camera, then aim at each card. This poster opens the scanner for 8 cm cards.</p>
+    </div>
+    <a class="button primary" href="egypt-ar-poster.pdf" target="_blank" rel="noopener">Print full-page QR code <span>PDF ↗</span></a>
+  </section>
   <div class="picker-heading">
     <div>
       <p class="eyebrow">TEACHER TOOLS</p>
@@ -44,7 +53,7 @@
     <div class="picker-footer">
       <div>
         <strong id="card-count" aria-live="polite"></strong>
-        <p>Student cards hide the names. Scan the QR code to open the scanner, then aim at the large square.</p>
+        <p>Student cards show only the evidence number and AR square. Choose the card size on the next page.</p>
       </div>
       <a class="button primary" id="print-selection" href="egypt-cards.html?set=assignment">Preview &amp; print</a>
     </div>

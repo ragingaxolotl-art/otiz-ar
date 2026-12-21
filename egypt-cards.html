@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Egypt AR cards · Field Lab</title><meta name="description" content="Print 60 Egypt artifact cards, open the Egypt AR scanner, and view the teacher key and model credits."><link rel="stylesheet" href="egypt-cards.css?v=egypt-selection-2"><script src="egypt-ar-data.js?v=egypt-tomb-cards-1"></script><script src="vendor/qrcode.js"></script><script defer src="egypt-cards.js?v=egypt-selection-2"></script></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Egypt AR scanner poster and cards · Field Lab</title><meta name="description" content="Print 60 Egypt artifact cards, open the Egypt AR scanner, and view the teacher key and model credits."><link rel="stylesheet" href="egypt-cards.css?v=egypt-poster-1"><script src="egypt-ar-data.js?v=egypt-tomb-cards-1"></script><script src="vendor/qrcode.js"></script><script defer src="egypt-cards.js?v=egypt-poster-1"></script></head>
 <body>
 <header class="toolbar">
   <nav aria-label="Egypt navigation">
@@ -9,22 +9,39 @@
     <a href="egypt-scan.html">Open Egypt scanner</a>
     <a href="#teacher-key">Teacher key &amp; credits</a>
   </nav>
-  <p class="eyebrow">FIELD LAB / ANCIENT EGYPT</p>
-  <h1>Egypt AR cards</h1>
-  <div class="actions">
-    <button id="print-cards">Print cards</button>
+</header>
+<section id="poster" aria-labelledby="poster-heading">
+  <div class="poster-art" aria-hidden="true">
+    <svg viewBox="0 0 520 42" fill="none">
+      <path stroke="#a77a37" stroke-width="1.5" d="M0 36H520"/>
+      <circle cx="279" cy="13" r="11" fill="#c88c36"/>
+      <path fill="#31513b" d="M205 36l34-33 34 33zm68 0 23-23 23 23z"/>
+      <path fill="#9c793f" d="M239 3l12 33h22zm57 10 8 23h15z"/>
+    </svg>
+  </div>
+  <div class="poster-copy">
+    <h1 id="poster-heading">Egypt AR Scanner</h1>
+    <p>Scan this QR code with your iPad camera.</p>
+  </div>
+  <div id="scanner-qr" role="img" aria-label="QR code to open the Egypt AR scanner"></div>
+  <div class="poster-directions">
+    <p>Open the link and tap <strong>Start camera</strong>. <br>Allow camera access, then aim at an AR card.</p>
+    <a id="scanner-link" href="egypt-scan.html">Open Egypt scanner</a>
+  </div>
+  <button type="button" id="print-poster">Print QR poster only</button>
+</section>
+<section class="toolbar card-controls" aria-labelledby="card-heading">
+  <h2 id="card-heading">Egypt AR cards</h2>
+  <div class="layouts">
     <a id="four-layout" href="egypt-cards.html?layout=4">Four per page</a>
     <a id="one-layout" href="egypt-cards.html?layout=1">One per page</a>
-    <button id="print-key">Print teacher key</button>
   </div>
   <p id="print-size"></p>
-  <div class="launch">
-    <div id="scanner-qr" aria-label="QR code to open the Egypt scanner"></div>
-    <div>
-      <h2>Open on a phone or iPad</h2>
-      <p>Scan the QR code with the Camera app. Open the link, allow camera access and aim at a large tracking square. Tap <strong>Capture</strong> to inspect the object and <strong>Release</strong> to scan another card.</p>
-      <a id="scanner-link" href="egypt-scan.html">Open Egypt scanner</a>
-    </div>
+  <div class="actions">
+    <button id="print-set">Print QR poster + cards</button>
+    <button id="print-cards">Print cards</button>
+    <button id="print-key">Print teacher key</button>
   </div>
-</header>
-<main><div id="cards" aria-label="Printable Egypt cards"></div><section class="teacher-section" id="teacher-key"><p class="eyebrow">TEACHER REFERENCE / KEEP SEPARATE FROM STUDENT CARDS</p><h2>Egypt card key &amp; model credits</h2><p>The printed student cards hide artifact names. All sizes are approximate teaching spans, not verified museum measurements. Several models are replicas or reconstructions. Credits and interpretation notes are also available in the scanner’s details panel.</p><p><strong>Assignment photo mapping:</strong> 1 · throwing sticks; 2 · ivory headrest; 3 · fan; 4 · Senet; 5 · painted chest; 6 · chariot. These are also AR cards 1–6. Senet is generic; the fan, sticks, headrest and chariot are labeled AI reconstructions.</p><p><strong>Cards reordered 23 November:</strong> reprint the Egypt set. Older printed Egypt squares now show the objects in this new order.</p><div id="key-list"></div><p>Mobile versions use resized and compressed textures, with mesh simplification where needed. Captured artifacts load the existing higher-detail textures when available. The two replica components were separated from a modern display. Source licenses apply; this collection is provided for noncommercial classroom study.</p></section><section class="help" id="help"><h2>Camera &amp; printing help</h2><ul><li>Use Safari on an iPhone or iPad. Allow camera access when asked. The published site uses HTTPS.</li><li>Keep all four corners of one square visible, in even light. Avoid glare, folds, and placing objects over the marker.</li><li>Start about 40–70 cm above a card and move until it is recognized. Models load on first detection.</li><li>Tap Capture while the object is visible. Drag to rotate and pinch or scroll to zoom. Tap Release to scan another card.</li><li>The four-card print layout uses 8.00 cm squares; the one-card layout uses 16.00 cm squares. Select the matching printed square size before starting the scanner.</li><li>If camera access was blocked, allow it in Safari’s website settings and reload. No camera recordings are uploaded.</li></ul><a href="egypt.html">Back to Egypt resources</a></section></main></body></html>
+</section>
+
+<main><div id="cards" aria-label="Printable Egypt cards"></div><section class="teacher-section" id="teacher-key"><p class="eyebrow">TEACHER REFERENCE / KEEP SEPARATE FROM STUDENT CARDS</p><h2>Egypt card key &amp; model credits</h2><p>The printed student cards hide artifact names. All sizes are approximate teaching spans, not verified museum measurements. Several models are replicas or reconstructions. Credits and interpretation notes are also available in the scanner’s details panel.</p><p><strong>Assignment photo mapping:</strong> 1 · throwing sticks; 2 · ivory headrest; 3 · fan; 4 · Senet; 5 · painted chest; 6 · chariot. These are also AR cards 1–6. Senet is generic; the fan, sticks, headrest and chariot are labeled AI reconstructions.</p><p><strong>Cards reordered 23 November:</strong> reprint the Egypt set. Older printed Egypt squares now show the objects in this new order.</p><div id="key-list"></div><p>Mobile versions use resized and compressed textures, with mesh simplification where needed. Captured artifacts load the existing higher-detail textures when available. The two replica components were separated from a modern display. Source licenses apply; this collection is provided for noncommercial classroom study.</p></section><section class="help" id="help"><h2>Camera &amp; printing help</h2><ul><li>Print the QR poster once and hang it near the cards. The QR code opens the scanner with the selected card size.</li><li>Use Safari on an iPhone or iPad. Allow camera access when asked. The published site uses HTTPS.</li><li>Keep all four corners of one square visible, in even light. Avoid glare, folds, and placing objects over the marker.</li><li>Start about 40–70 cm above a card and move until it is recognized. Models load on first detection.</li><li>Tap Capture while the object is visible. Drag to rotate and pinch or scroll to zoom. Tap Release to scan another card.</li><li>The four-card print layout uses 8.00 cm squares; the one-card layout uses 16.00 cm squares. Select the matching printed square size before starting the scanner.</li><li>If camera access was blocked, allow it in Safari’s website settings and reload. No camera recordings are uploaded.</li></ul><a href="egypt.html">Back to Egypt resources</a></section></main></body></html>

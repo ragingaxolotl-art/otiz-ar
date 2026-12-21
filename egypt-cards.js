@@ -20,9 +20,9 @@
     : chosen.length ? 'Print ' + cards.length + ' cards' : 'Print six assignment cards';
   const sheets = Math.ceil(cards.length / (four ? 4 : 1));
   document.getElementById('print-size').textContent =
-    sheets + (sheets === 1 ? ' sheet' : ' sheets') + ' at actual size (100%). ' +
+    sheets + (sheets === 1 ? ' card sheet' : ' card sheets') + ' at actual size (100%). ' +
     (four ? 'Four cards per sheet with 8 cm squares.' : 'One card per sheet with a 16 cm square.') +
-    ' Choose one page per sheet in the print dialog.';
+    ' The QR poster adds one page.';
   for (const [id, layout] of [['four-layout', '4'], ['one-layout', '1']]) {
     const url = new URL(location.href);
     url.searchParams.set('layout', layout);
@@ -39,7 +39,7 @@
   scanner.searchParams.set('cards', 'tomb-1');
   const link = document.getElementById('scanner-link');
   link.href = scanner.href;
-  link.textContent = scanner.href;
+  link.textContent = 'Open scanner · ' + (four ? '8' : '16') + ' cm cards';
   const qr = qrcode(0, 'M');
   qr.addData(scanner.href);
   qr.make();
@@ -53,11 +53,7 @@
     card.innerHTML = `
       <div class="label">EGYPT / AR FIELD LAB</div>
       <h2>EVIDENCE ${label(item.n)}</h2>
-      <img src="assets/markers/${item.n}.png" alt="Tracking square for Egypt evidence ${label(item.n)}">
-      <div class="scan-guide">
-        <div class="card-qr" role="img" aria-label="QR code to open the Egypt scanner">${svg}</div>
-        <p>Scan the QR code to open the Egypt scanner.<br>Point it at the large square above.</p>
-      </div>`;
+      <img src="assets/markers/${item.n}.png" alt="Tracking square for Egypt evidence ${label(item.n)}">`;
     if (four) {
       if (i % 4 === 0) {
         sheet = document.createElement('div');
@@ -83,13 +79,12 @@
     item.append(title, note, links);
     document.getElementById('key-list').append(item);
   }
-  document.getElementById('print-cards').onclick = () => {
-    document.body.classList.remove('print-key');
-    window.print();
-  };
-  document.getElementById('print-key').onclick = () => {
-    document.body.classList.add('print-key');
-    window.print();
-  };
-  addEventListener('afterprint', () => document.body.classList.remove('print-key'));
+  // With no explicit mode, browser Print gives the poster followed by the cards.
+  for (const mode of ['poster', 'set', 'cards', 'key']) {
+    document.getElementById('print-' + mode).onclick = () => {
+      document.body.dataset.print = mode;
+      window.print();
+    };
+  }
+  addEventListener('afterprint', () => { delete document.body.dataset.print; });
 })();

@@ -195,3 +195,25 @@
 @media (max-width: 365px) {
   #main-cards, .category-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+.poster-launch {
+  display: flex;
+  align-items: center;
+  gap: 8px 20px;
+  padding: 14px var(--inset);
+  border-bottom: 1px solid #d3c7af;
+  background: #eff1e7;
+  border-radius: 10px 10px 0 0;
+}
+.poster-launch img { display: block; flex: none; }
+.poster-launch div { flex: 1; }
+.poster-launch .eyebrow { margin: 0 0 4px; color: #805827; }
+.poster-launch h2 { text-wrap: balance; font: 30px/1.1 Georgia, serif; letter-spacing: -.03em; margin: 0; }
+.poster-launch p:last-child { font-size: 14px; color: #405740; margin: 6px 0 0; }
+.poster-launch a span { margin-left: 10px; font-size: 12px; }
+@media(max-width:880px) {
+  .poster-launch { flex-wrap: wrap; gap: 12px; }
+  .poster-launch img { width: 90px; height: 90px; }
+  .poster-launch h2 { font-size: 25px; }
+  .poster-launch a { width: 100%; }
+}

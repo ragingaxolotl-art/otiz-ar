@@ -120,7 +120,8 @@ test('chosen extras use existing numbers and stay with the assignment across pri
   const switchTo=new URL(page.get(layout===4?'one-layout':'four-layout').href);
   assert.equal(switchTo.searchParams.get('extras'),'26,7,7,3,99,invalid');
   assert.equal(new URL(page.get('scanner-link').href).searchParams.get('marker'),layout===4?'8':'16');
-  for(const card of cards)assert.match(card.innerHTML,/class="card-qr".*<svg\/>/);
+  assert.equal(page.get('scanner-qr').innerHTML,'<svg/>');
+  for(const card of cards)assert.doesNotMatch(card.innerHTML,/card-qr|<svg|QR code/i);
  }
  assert.equal(printPage('').get('cards').children.length,15);
  assert.equal(printPage(query+'&card=8').get('cards').children[0].children.length,1);

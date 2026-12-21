@@ -1,25 +1,96 @@
-*{box-sizing:border-box}body{font:16px/1.55 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;margin:0;color:#293b30;background:#f0eee6}a{color:#31513b}button{font:inherit;cursor:pointer;border:1px solid #31513b;border-radius:6px;padding:11px 18px;background:#31513b;color:white;min-height:44px}button:focus-visible,a:focus-visible{outline:3px solid #b67932;outline-offset:4px}.toolbar,.teacher-section,.help{max-width:1050px;margin:auto;padding:28px}.toolbar nav,.actions{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:center}.toolbar h1{font:clamp(36px,7vw,60px)/1.1 Georgia,serif;margin:18px 0}.toolbar p{max-width:820px}.eyebrow{font-size:13px;font-weight:600;letter-spacing:.12em}.launch{display:flex;gap:24px;align-items:center;background:white;border-radius:10px;padding:20px;margin-top:24px}.launch h2{font:24px Georgia,serif}.launch img,.launch canvas,.launch svg{width:144px;height:144px;image-rendering:pixelated}.launch>div:first-child{flex-shrink:0}#scanner-link{overflow-wrap:anywhere}.sheet{width:8.5in;height:11in;background:white;margin:24px auto;padding:.2in;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;break-after:page}.card{background:white;width:8.5in;height:11in;margin:24px auto;padding:.65in;text-align:center;break-after:page;overflow:hidden}.card .label{font-size:13px;letter-spacing:.13em}.card h2{font-size:42px;font-weight:500;line-height:1.1;margin:24px 0}.card img{display:block;width:6.3in;height:6.3in;margin:auto;image-rendering:pixelated}.card p{font-size:16px;line-height:1.5;margin:18px auto}.card small{display:block;font-size:13px;margin-top:14px}.four .card{width:auto;height:auto;margin:0;padding:.15in;break-after:auto}.four .card .label{font-size:10px}.four .card h2{font-size:26px;margin:14px 0}.four .card img{width:3.15in;height:3.15in}.four .card p{font-size:13px;line-height:1.4;margin:12px 0}.four .card small{font-size:10px;margin-top:8px}.teacher-section{background:white;margin:32px auto}.key-item{border-top:1px solid #d6ddd4;padding:18px 0;break-inside:avoid}.key-item h3{font-size:19px;margin:0 0 8px}.key-item p{margin:6px 0}.key-item a{margin-right:12px}.help li{margin:12px 0}@page{size:letter portrait;margin:0}@media print{body{background:white}.toolbar,.teacher-section,.help{display:none}.sheet,.card{margin:0}.sheet:last-child,.card:last-child{break-after:auto}body.print-key #cards{display:none}body.print-key .teacher-section{display:block;margin:0;padding:.6in;max-width:none}} @media screen and (max-width:850px){.sheet{width:100%;height:auto;min-height:128vw;padding:2vw;gap:0}.four .card{padding:2vw}.four .card img{width:38vw;height:38vw}.four .card h2{font-size:22px}.four .card p{font-size:12px}.card{width:100%;height:auto;min-height:125vw;padding:6vw}.card img{width:75vw;height:75vw}.card h2{font-size:32px}.toolbar,.teacher-section,.help{padding:22px}.launch{align-items:flex-start;flex-wrap:wrap}.launch h2{margin-top:0}}
+*{box-sizing:border-box}body{font:16px/1.55 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;margin:0;color:#293b30;background:#f0eee6}a{color:#31513b}button{font:inherit;cursor:pointer;border:1px solid #31513b;border-radius:6px;padding:11px 18px;background:#31513b;color:white;min-height:44px}button:focus-visible,a:focus-visible{outline:3px solid #b67932;outline-offset:4px}
+.toolbar,.teacher-section,.help{max-width:1050px;margin:auto;padding:28px}
+.toolbar nav,.actions{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:center}
+.toolbar p{max-width:820px}
+.sheet{width:8.5in;height:11in;background:white;margin:24px auto;padding:.2in;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;break-after:page}
+.card{background:white;width:8.5in;height:11in;margin:24px auto;padding:1.08in .65in;text-align:center;break-after:page;overflow:hidden}
+.card .label{font-size:13px;letter-spacing:.13em}
+.card h2{font-size:42px;font-weight:500;line-height:1.1;margin:24px 0}
+.card img{display:block;width:6.3in;height:6.3in;margin:0 auto;image-rendering:pixelated}
+.four .card{width:auto;height:auto;margin:0;padding:.15in;break-after:auto;display:flex;flex-direction:column;justify-content:center;align-items:center}
+.four .card .label{font-size:10px}
+.four .card h2{font-size:26px;margin:14px 0}
+.four .card img{width:3.15in;height:3.15in}
+.teacher-section{background:white;margin:32px auto}
+.key-item{border-top:1px solid #d6ddd4;padding:18px 0;break-inside:avoid}
+.key-item h3{font-size:19px;margin:0 0 8px}
+.key-item p{margin:6px 0}
+.key-item a{margin-right:12px}
+.help li{margin:12px 0}
+@page{size:letter portrait;margin:0}
+@media print{body{background:white}
+.toolbar,.teacher-section,.help{display:none}
+.sheet,.card{margin:0}
+.sheet:last-child,.card:last-child{break-after:auto}body[data-print="key"] #cards{display:none}body[data-print="key"] .teacher-section{display:block;margin:0;padding:.6in;max-width:none}} @media screen and (max-width:850px){.sheet{width:100%;height:auto;min-height:128vw;padding:2vw;gap:0}
+.four .card{padding:2vw}
+.four .card img{width:38vw;height:38vw}
+.four .card h2{font-size:22px}
+.card{width:100%;height:auto;min-height:125vw;padding:6vw}
+.card img{width:75vw;height:75vw}
+.card h2{font-size:32px}
+.toolbar,.teacher-section,.help{padding:22px}}
 
-.actions [aria-current="page"] { font-weight: 700; text-decoration-thickness: 2px; text-underline-offset: 5px; }
-#print-key { background: transparent; color: #31513b; }
+.layouts [aria-current="page"] { font-weight: 700; text-decoration-thickness: 2px; text-underline-offset: 5px; }
+#print-cards, #print-key { background: transparent; color: #31513b; }
 #print-size { margin-bottom: 0; }
-.scan-guide { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 24px auto 0; }
-.scan-guide p, .four .scan-guide p { text-align: left; margin: 0; max-width: 17em; }
-.card-qr { width: 1.4in; flex-shrink: 0; }
-.card-qr svg { display: block; width: 100%; height: auto; }
-.four .card { padding: .15in .12in; }
-.four .card h2 { margin: 6px 0 12px; }
-.four .scan-guide { margin-top: 9px; gap: 8px; }
-.four .card-qr { width: 1in; }
-@media screen and (max-width: 850px) {
+#poster { text-align: center; background: white; }
+#poster h1 { font: 34px/1.12 Georgia, serif; letter-spacing: -.03em; margin: 0; }
+#poster p { margin: 6px 0 0; }
+#scanner-qr svg { display: block; width: 100%; height: auto; }
+@media screen {
+  #poster {
+    display: grid; align-items: center; text-align: left;
+    grid-template-columns: 144px minmax(0,1fr) auto;
+    grid-template-areas: "qr heading print" "qr directions print";
+    gap: 0 20px; margin: auto; width: min(994px, 100% - 44px);
+    padding: 18px 26px 18px 14px; border-radius: 10px;
+  }
+  .poster-art { display: none; }
+  #scanner-qr { grid-area: qr; }
+  .poster-copy { grid-area: heading; align-self: end; }
+  .poster-directions { grid-area: directions; align-self: start; }
+  #poster .poster-directions p { margin: 0; }
+  .poster-directions br { display: none; }
+  #scanner-link { display: inline-block; margin-top: 8px; font-weight: 600; }
+  #print-poster { grid-area: print; }
+  .card-controls h2 { font: 36px/1.15 Georgia, serif; margin: 0 0 14px; }
+  .layouts { display: flex; gap: 20px; flex-wrap: wrap; }
+  .actions { margin-top: 18px; }
   .sheet { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .four .card { padding: 2vw 1vw; }
-  .four .card-qr { width: min(16vw, 1in); }
-  .four .scan-guide p { font-size: 11px; }
+}
+@media screen and (max-width: 820px) {
+  #poster {
+    grid-template-columns: 124px minmax(0,1fr);
+    grid-template-areas: "qr heading" "qr directions" "print print";
+    padding: 16px; column-gap: 12px;
+  }
+  #print-poster { margin-top: 14px; }
+  #poster h1 { font-size: 28px; }
   .four .card h2 { font-size: clamp(14px, 4vw, 22px); }
-  .card-qr { width: min(30vw, 1.4in); }
 }
 @media screen and (max-width: 560px) {
-  .four .scan-guide { flex-direction: column; gap: 3px; }
-  .four .scan-guide p { text-align: center; }
+  #poster { display: flex; flex-direction: column; text-align: center; font-size: 14px; }
+  .poster-copy, .poster-directions { align-self: center; }
+  #scanner-qr { width: 150px; order: 1; }
+  #print-poster { width: 100%; order: 2; margin: 0; }
+  .actions { gap: 8px; }
+  .actions button { width: 100%; }
+}
+@media print {
+  #poster {
+    width: 8.5in; height: 10.95in; padding: .35in .48in;
+    display: flex; flex-direction: column; justify-content: center;
+    align-items: center; break-inside: avoid; break-after: page;
+    print-color-adjust: exact; -webkit-print-color-adjust: exact;
+  }
+  .poster-art { width: 100%; }
+  .poster-art svg { width: 100%; display: block; margin-bottom: .18in; }
+  #poster h1 { font-size: 53pt; }
+  #poster p { font-size: 22pt; line-height: 1.28; }
+  #scanner-qr { width: 7.12in; flex: none; }
+  #scanner-link, #print-poster, body[data-print="cards"] #poster, body[data-print="key"] #poster,
+  body[data-print="poster"] main { display: none; }
+  body[data-print="poster"] #poster { break-after: auto; }
+  .four .card { border: 1px dashed #d7d7d7; }
+  .card img { flex: none; }
 }
