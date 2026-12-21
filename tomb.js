@@ -128,7 +128,9 @@
     if(file){
      // Load the same GLB bytes into the ordinary texture-budgeted loader.
      const buffer=await file.arrayBuffer();
-     return new Promise((resolve,reject)=>loader.parse(buffer,'',resolve,reject));
+     // Published Mac models reference buffers and textures beside the GLB.
+     const base=url.slice(0,url.lastIndexOf('/')+1);
+     return new Promise((resolve,reject)=>loader.parse(buffer,base,resolve,reject));
     }
     return split?window.ArtifactModelLoader.load(loader,url):loader.loadAsync(url);
    }
