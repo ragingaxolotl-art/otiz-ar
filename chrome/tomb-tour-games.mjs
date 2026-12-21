@@ -245,33 +245,29 @@ export async function tourGames({g,doc,step,wait,delay,shot,pick,click,record,si
   });
   await play(31,'Stop the mummy',true,'mummy',async()=>{
     await throwStick(0,{miss:true});
-    games.aimAt(0,-.095);
+    games.aimAt(0,-.165);
     await wait(()=>round().state==='reached','The runner never reached the player after a miss.',40000);
     check(round().hits===0,'A miss incorrectly scored a stop.');
     log('Caught');
     await shot('Caught on purpose','Does the game prompt you to try the run again?');
     await wait(()=>round().state==='waiting','The chase did not return to the starting line.',8000);
     log('Retry');
-    for(let stop=1;stop<=3;stop++){
-      let tries=0;
-      while(round().hits<stop&&tries++<12){
-        await wait(()=>round().ready,'No runner appeared for stop '+stop+'.',9000);
-        // Allow a clear view of the next approach. Shoot over the steps,
-        // then take closer shots if the runner dodges the first throw.
-        const r=round(),gap=r.eye.z-r.targets[0].z;
-        const within=gap>18?17:gap>10?8.8:Infinity;
-        await throwStick(0,{within});
+    check(round().count===6,'The chase should have six runners.');
+    for(const [wave,goal] of [[1,1],[2,3],[3,6]]){
+      await wait(()=>round().ready&&round().wave===wave,'Wave '+wave+' did not start.',9000);
+      check(round().targets.length===wave,'Unexpected runner count in wave '+wave+'.');
+      if(wave>1)await shot('Wave '+wave+' · '+wave+' runners','Are all the runners visible?');
+      for(let attempt=0;round().hits<goal&&attempt<28;attempt++){
+        await wait(()=>round().ready,'No runners appeared after the retry.',9000);
+        const r=round(),nearest=r.targets.sort((a,b)=>b.z-a.z)[0];
+        const gap=r.eye.z-nearest.z;
+        await throwStick(nearest.index,{within:gap>18?17:gap>10?8.8:Infinity});
       }
-      check(round().hits===stop,'Could not register stop '+stop+' after 12 throws.');
-      if(stop<3){
-        await shot('Stop '+stop+' of 3','Does the runner fall before returning for another run?');
-        await wait(()=>round().ready,'The runner did not return.',9000);
-        check(round().hits===stop,'The stop count changed between runs.');
-      }
+      check(round().hits===goal,'Could not finish wave '+wave+'.');
     }
-    await wait(()=>round().complete,'Three stops did not trigger a win.',8000);
-    const result=score(3);
-    await shot('Chase won · '+result,'Are the three stops and the win visible?');
+    await wait(()=>round().complete,'Six stops did not trigger a win.',8000);
+    const result=score(6);
+    await shot('Chase won · '+result,'Are all six stops and the win visible?');
     return 'Caught, retried and won · '+result;
   });
 }

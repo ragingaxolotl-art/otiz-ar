@@ -1,4 +1,4 @@
-/* Load just the nearby range host. Only the flat range uses a crowd. */
+/* Load just the nearby range host. Both games share geometry across their active characters. */
 (function(root){
  'use strict';
  const loadAt=14, unloadAt=19, talkAt=4;
@@ -55,7 +55,7 @@
  }
 
  // Clone the skeleton and mixer, sharing the GLB's geometry and atlas.
- function crowd(T,model){
+ function crowd(T,model,runners=false){
   const members=[],source=model.scene;
   function copy(){
    const body=source.clone(true),originals=[],clones=[];
@@ -65,6 +65,8 @@
     const mesh=map.get(o),skeleton=o.skeleton.clone();
     skeleton.bones=o.skeleton.bones.map(b=>map.get(b));
     mesh.bind(skeleton,o.bindMatrix);
+    // Runner opacity changes independently. Keep the textures shared.
+    if(runners)mesh.material=Array.isArray(o.material)?o.material.map(m=>m.clone()):o.material.clone();
    }
    return {scene:body,animations:model.animations};
   }
@@ -72,7 +74,7 @@
    if(members[i])return members[i];
    const player=actor(T,i?copy():model);
    if(i)source.parent.add(player.body);
-   player.body.name='Range mummy '+(i+1);player.body.visible=false;
+   player.body.name=runners?(i?'Chase runner '+(i+1):'Throwing range mummy'):'Range mummy '+(i+1);player.body.visible=false;
    members.push(player);return player;
   }
   // A single transparent draw call grounds the whole crowd. No shadow pass.
@@ -105,7 +107,10 @@
    // All clones share the original's textures and buffers.
    for(const p of members.slice(1)){
     p.body.removeFromParent();
-    p.body.traverse(o=>o.skeleton?.dispose());
+    p.body.traverse(o=>{
+     o.skeleton?.dispose();
+     if(runners&&o.isSkinnedMesh)for(const m of [o.material].flat())m.dispose();
+    });
    }
    if(shade){
     shade.removeFromParent();shade.geometry.dispose();shade.material.map.dispose();shade.material.dispose();shade.dispose();
@@ -113,10 +118,74 @@
    members[0].release();members.length=0;
   }
   const host=get(0);
-  return {get,host,hide,shadow,release};
+  return {get,host,hide,shadow,release,runners};
  }
 
- function challenge(T,pool,{number=0,stationary=false,random=Math.random}={}){
+ // One instanced mesh for the optional cover. The same footprints drive
+ // stick collisions, starting positions and the walkers' steering.
+ function buildCover(T,parent){
+  const group=new T.Group(),pieces=[],blocks=[];
+  group.name='Range crates and stone walls';
+  function part(x,y,z,w,h,d,color,angle=0){
+   const pose=new T.Object3D();
+   pose.position.set(x,y,z);pose.rotation.z=angle;pose.scale.set(w,h,d);pose.updateMatrix();
+   pieces.push({matrix:pose.matrix,color:new T.Color(color)});
+  }
+  function add(x,z,w,h,d,crate){
+   const box=new T.Box3(new T.Vector3(x-w/2,0,z-d/2),new T.Vector3(x+w/2,h,z+d/2));
+   blocks.push({x,z,w,d,box,world:new T.Box3()});
+   if(crate){
+    part(x,h/2,z,w-.04,h,d-.04,0x8a5029);
+    for(const sign of [-1,1]){
+     part(x+sign*(w/2-.056),h/2,z,.112,h,d,0xc58b4b);
+     part(x,h/2+sign*(h/2-.055),z,w,.11,d,0xc58b4b);
+    }
+    const a=w-.2,b=h-.2;
+    for(const sign of [-1,1])part(x,h/2,z+d/2,.94*Math.hypot(a,b),.085,.04,0xb77b3c,sign*Math.atan2(b,a));
+   }else{
+    for(let row=0;row<3;row++){
+     const n=row===1?2:3;
+     for(let j=0;j<n;j++)part(x+w*((j+.5)/n-.5),h*(row+.5)/3,z,w/n-.018,h/3-.015,d,
+      [0xb89c77,0xa6825f,0xc2a785][(j+row)%3]);
+    }
+    part(x,h-.055,z,w,.11,d+.04,0xe2c391);
+   }
+  }
+  add(.25,-6.8,2.1,1.04,.6,false);
+  add(-3.1,-9.85,1.16,1.15,1.14,true);
+  add(1.86,-12.7,1.15,1.15,1.12,true);
+  add(-.92,-16.1,2.6,1.12,.65,false);
+  add(.68,-20.5,1.18,1.16,1.14,true);
+  const mesh=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshStandardMaterial({roughness:1}),pieces.length);
+  pieces.forEach(({matrix,color},i)=>{mesh.setMatrixAt(i,matrix);mesh.setColorAt(i,color);});
+  group.add(mesh);parent.add(group);
+  return {
+   place(origin){
+    group.position.copy(origin);
+    for(const b of blocks)b.world.copy(b.box).translate(origin);
+   },
+   clearance(x,z){
+    let r=Infinity;
+    for(const b of blocks){
+     const dx=Math.max(0,Math.abs(x-b.x)-b.w/2),dz=Math.max(0,Math.abs(z-b.z)-b.d/2);
+     r=Math.min(r,dx*dx+dz*dz);
+    }
+    return r;
+   },
+   barrier(a,b){
+    let t=Infinity;
+    for(const block of blocks){
+     const u=root.PotGameCore.segmentBox(a,b,block.world,.08);
+     if(u!==null)t=Math.min(t,u);
+    }
+    return t===Infinity?null:{t,point:{x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,z:a.z+(b.z-a.z)*t}};
+   },
+   release(){group.removeFromParent();mesh.dispose();mesh.geometry.dispose();mesh.material.dispose();}
+  };
+ }
+
+ function challenge(T,pool,{number=0,stationary=false,obstacles=false,random=Math.random}={}){
+  let cover;
   // Coordinates are relative to the throwing line, with negative Z downrange.
   // The first four span the whole pad even on lower-powered devices.
   // Offset sightlines so short throws don't hide all the longer targets.
@@ -155,7 +224,7 @@
    return dx*dx+dz*dz;
   }
   function space(x,z,m){
-   let r=Infinity;
+   let r=cover?cover.clearance(x,z):Infinity;
    for(const o of members)if(o!==m)r=Math.min(r,distanceSq(x,z,o));
    return r;
   }
@@ -257,6 +326,10 @@
   }
   function reset(at){
    pool.hide();members.length=targets.length=0;
+   if(obstacles){
+    cover??=buildCover(T,pool.host.body.parent);
+    cover.place(at);
+   }
    origin=at;hits=wait=frames=sample=0;phase='play';adding=!number;
    flip=random()<.5?-1:1;firstGait=Math.floor(random()*strides.length);
    firstRest=Math.floor(random()*3);falls=[];lastFall=null;
@@ -307,7 +380,8 @@
     if(!sample)sample=now;
     else frames++;
     if(now-sample>=700){
-     if(frames*1000/(now-sample)>=34){add();add();}
+     // The Chromebook low profile is capped at 30 rendered frames per second.
+     if(frames*1000/(now-sample)>=28){add();add();}
      else adding=false;
      if(members.length>=10)adding=false;
      sample=now;frames=0;
@@ -358,12 +432,13 @@
    const left=members.length-hits;
    return left?left+' still standing.':'All '+hits+' down!';
   }
-  return {targets,reset,update,hit,miss(){},exit:pool.hide,
+  return {targets,reset,update,hit,miss(){},get barrier(){return cover?.barrier;},
+   exit(){pool.hide();cover?.release();cover=null;},
    get count(){return members.length;},get ready(){return hits<members.length;},
    get complete(){return phase==='clap';},
    get celebrating(){return phase==='rise';},
    get title(){return stationary?'Swaying mummies':'Wandering mummies';},
-   get instruction(){return stationary?'Aim higher and use full power for distant mummies.':'Lead the walkers. Aim higher for long throws.';}};
+   get instruction(){return obstacles?'Aim over the walls or step sideways for a clear shot.':stationary?'Aim higher and use full power for distant mummies.':'Lead the walkers. Aim higher for long throws.';}};
  }
 
  function create(options,range,course){
@@ -393,6 +468,7 @@
     <button value="pots"><strong>Pots</strong><span>Break or knock over all six pots.</span></button>
     <button value="mummy"><strong>Mummy crowd</strong><span>Knock them all down for a round of applause.</span></button>
     <label>Movement <select name="motion"><option value="walk">Wander</option><option value="stay">Stay in place</option></select></label>
+    <label>Obstacles <select name="cover"><option value="clear">Clear range</option><option value="cover">Crates and walls</option></select></label>
     <label>Mummies <select name="size"><option value="0">Auto (4–10)</option>${[4,5,6,7,8,9,10].map(n=>'<option>'+n+'</option>').join('')}</select></label>
     <small style="color:#f4d897"><a style="color:inherit" href="https://skfb.ly/pPwMn" target="_blank" rel="noopener">Stylized Halloween Characters</a> by WillowBoxArt · <a style="color:inherit" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · adapted, rigged and animated</small>
     <button value="cancel">Maybe later</button>
@@ -401,9 +477,9 @@
    <form method="dialog">
     <p class="mummy-kicker">Run &amp; throw &nbsp; ◆ &nbsp; Right course</p>
     <h2 id="mummy-title">Ready to race?</h2>
-    <p>Run with Shift + W. Hold and release a throw while you move.</p>
+    <p>Race through the course or defend the raised throwing line.</p>
     <button value="pots"><strong>Pot speed run</strong><span>Knock over all six pots and cross the finish line as fast as you can.</span></button>
-    <button value="mummy"><strong>Stop the mummy</strong><span>Stop me three times. Watch for a crawl or a leap off the roof.</span></button>
+    <button value="mummy"><strong>Stop the mummy</strong><span>Stop six in waves of 1, 2 and 3. Move left or right with A and D.</span></button>
     <button value="cancel">Maybe later</button>
    </form>`;
   document.body.append(menu);
@@ -413,8 +489,9 @@
    if(menu.returnValue==='pots'||menu.returnValue==='mummy'){
     const chase=selected===right,game=chase?course:range;
     if(menu.returnValue==='pots')game.start({hosted:true});
-    else if(player)game.start({hosted:true,target:chase?root.MummyChase.create(T,player):challenge(T,pool,{
+    else if(player)game.start({hosted:true,target:chase?root.MummyChase.create(T,pool):challenge(T,pool,{
      number:Number(menu.querySelector('[name="size"]').value),
+     obstacles:menu.querySelector('[name="cover"]').value==='cover',
      stationary:menu.querySelector('[name="motion"]').value==='stay'
     })});
    }
@@ -431,7 +508,7 @@
     const model=await loader.loadAsync(url);
     T.Cache?.remove(url);
     if(!wanted||site!==near){dispose(model);return;}
-    pool=site===left?crowd(T,model):null;player=pool?pool.host:actor(T,model);
+    pool=crowd(T,model,site===right);player=pool.host;
     player.body.position.copy(near.home);
     const parent=site===right?options.courseScene:scene;
     (parent||scene).add(player.body);
@@ -453,7 +530,7 @@
    const distance=distanceTo(near);
    const home=near.home;
    wanted=outside&&available&&!range.active&&!course.active&&distance<=(wanted?unloadAt:loadAt);
-   if(player&&!!pool!==(near===left)){(pool||player).release();pool=player=null;}
+   if(player&&pool.runners!==(near===right)){(pool||player).release();pool=player=null;}
    if(!wanted){
     if(player&&outside&&available&&distance<=unloadAt&&(range.active||course.active)){player.body.visible=false;return;}
     if(player){(pool||player).release();pool=player=null;}

@@ -61,7 +61,7 @@
    if(!assets.has(file))assets.set(file,loader.loadAsync(file));return assets.get(file);
   }};
   const shadow2=shade.clone();scene.add(shadow2);shadow2.visible=false;
-  let actor,pool,mode=-1,busy=false;
+  let actor,pool,runners,mode=-1,busy=false;
   const games=TombOutdoorActivities.create({T,scene,camera,canvas,loader:cached,height:()=>0,textures:{gravel,limestone:gravel},
    isUnlocked:id=>id==='throwing-sticks-ai',getSenet:()=>null,onVisit(){},onSenet(){},
    onRangeStart:async()=>true,onRangeExit:menu,onImpact:()=>audio.potImpact(),onClatter:()=>audio.stickClatter(),
@@ -85,7 +85,7 @@
    busy=true;mode=n;$('menu').hidden=true;shade.visible=shadow2.visible=false;pool.hide();
    const right=n>1,withMummy=n%2===1;
    actor.body.visible=right&&withMummy;
-   const target=withMummy?(right?MummyChase.create(T,actor):RangeActor.challenge(T,pool,{number:Number($('size').value),stationary:$('motion').value==='stay'})):null;
+   const target=withMummy?(right?MummyChase.create(T,runners):RangeActor.challenge(T,pool,{number:Number($('size').value),obstacles:$('cover').value==='cover',stationary:$('motion').value==='stay'})):null;
    await games.play(right,target);
    document.querySelectorAll('.throw-exit').forEach(button=>button.textContent='Games · Esc');
    if(!games.active)menu();
@@ -122,7 +122,7 @@
   requestAnimationFrame(frame);
   const [model,orange]=await Promise.all([loader.loadAsync('mummy/tiny-mummy.glb?v=5'),loader.loadAsync('mummy/orange-mummy.glb?v=3'),games.init()]);
   pool=RangeActor.crowd(T,orange);scene.add(pool.host.body);
-  actor=RangeActor.actor(T,model);scene.add(actor.body);
+  runners=RangeActor.crowd(T,model,true);actor=runners.host;scene.add(actor.body);
   document.querySelectorAll('.throw-exit').forEach(button=>button.textContent='Games · Esc');
   for(const button of buttons)button.disabled=false;
   $('ready').textContent='Press 1–4 to play. Esc returns to this menu.';

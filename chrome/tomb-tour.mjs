@@ -2,7 +2,7 @@
 // keep mechanical results separate from the player's visual review.
 import {tourEntry} from './tomb-tour-entry.mjs?v=tour1';
 import {tourBurial} from './tomb-tour-burial.mjs?v=tour2';
-import {tourGames} from './tomb-tour-games.mjs?v=tour2';
+import {tourGames} from './tomb-tour-games.mjs?v=waves-1';
 
 export async function runTour({g,doc,checklist,saveView,signal,paused,progress,record,
   routes=[tourEntry,tourBurial,tourGames]}) {

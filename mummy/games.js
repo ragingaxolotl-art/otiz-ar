@@ -242,6 +242,15 @@
     wave+=(straight-wave)*smooth((16.8-d)/2.55)*smooth((d-4.5)/1.5);
    }
   }
+  // Give each runner a lane bias on open ground. Merge at the gates,
+  // then split again before the low passage and last hurdles.
+  if(route?.startX!==undefined){
+   if(route.group){
+    const spread=smooth((d-24)/2)+smooth((19-d)/2);
+    wave+=(route.startX*.78-wave*.62)*spread;
+   }
+   wave+=(route.startX-wave)*smooth((d-28.7)/2);
+  }
   if(d<17)return wave;
   if(d<20)return wave+(1.38-wave)*smooth((d-17)/3);
   if(d<20.88)return 1.38;
@@ -301,39 +310,41 @@
  // Use all three styles before repeating. A new game also changes the
  // starting style, even if the player presses Play again immediately.
  let previous=-1;
- function create(T,player,random=Math.random){
-  const body=player.body,target={bounds:new T.Box3()},size=new T.Vector3(),center=new T.Vector3();
-  let origin,stops,attempt,d,age,state,distance,rate,route,order,pace;
-  const crossings=[];
-  function pickRoute(first=false){
-   if(first)order=random()<.5?1:2;
-   const style=first?(previous<0?Math.floor(random()*3):(previous+1+Math.floor(random()*2))%3):(attempt+order)%3;
-   previous=style;
-   attempt=style+3*Math.floor(random()*256);
-   // Mix both crossings in each set of three approaches, including retries.
-   if(!crossings.length)crossings.push(true,false,random()<.35);
-   const roof=crossings.splice(Math.floor(random()*crossings.length),1)[0];
-   route={roof,cut:random()<.5?26+random()*3:5+random()*10,
+ function create(T,pool,random=Math.random){
+  const size=new T.Vector3(),center=new T.Vector3(),targets=[],members=[];
+  let origin,stops,wave,age,state,order,lead,leadRoof;
+  const standing={x:0,z:.5},crossings=[];
+  function nextCrossing(){
+   return crossings.splice(Math.floor(random()*crossings.length),1)[0];
+  }
+  function makeRunner(i,count){
+   const attempt=(lead+i*order)%3+3*Math.floor(random()*256);
+   const roof=i%2===0?leadRoof:!leadRoof;
+   const route={group:count>1,roof,cut:random()<.5?26+random()*3:5+random()*10,
     side:random()<.5?-1:1,mirror:random()<.5?-1:1,
     takeoff:random()*2.3-1.15,landing:random()*2.3-1.15,
+    startX:count===1?random()*2-1:(i-(count-1)/2)*(count===2?2.55:1.55)*(order===1?1:-1),
     beat:random()*Math.PI*2,tempo:.76+random()*.65};
    // A fast vault can save several seconds over crawling. Budget the
    // open stretches for this route so each successive chase gets faster.
    let fixed=0,running=0;
    for(let z=.7;z<finish;z+=.25){
     const p=pose(z+.125,attempt,route);
-    if(p.vaultSpeed||p.height<1)fixed+=.25/velocity(z,p,1);
-    else running+=.25/velocity(z,p,1);
+    if(p.vaultSpeed||p.height<1)fixed+=.25/velocity(z,p,1,route);
+    else running+=.25/velocity(z,p,1,route);
    }
-   const duration=[14.9,12.65,10.7][stops]+(random()-.5)*.8;
-   pace=running/(duration-fixed);
+   const duration=[14.9,12.9,11.35][wave-1]+i*.48+(random()-.5)*.5;
+   return {player:pool.get(i),target:{bounds:new T.Box3(),broken:false},attempt,route,
+    pace:running/(duration-fixed),rate:(.92+(wave-1)*.11)*(1+i*.047),
+    delay:i*(1.08+random()*.18),d:finish,fallAge:0,distance:finish};
   }
-  function velocity(z,p,speed){
+  function velocity(z,p,speed,route){
    if(p.vaultSpeed)return p.vaultSpeed;
    const rhythm=1+.22*Math.sin(z*route.tempo+route.beat)+.09*Math.sin(2.1*z+route.beat);
-   return (p.height<1?1.55+.13*stops:speed*rhythm)/Math.sqrt(1+.46*p.slope*p.slope);
+   return (p.height<1?1.55+.13*(wave-1):speed*rhythm)/Math.sqrt(1+.46*p.slope*p.slope);
   }
-  function position(dt,runner={x:0,z:.5}){
+  function position(m,dt,runner){
+   const {player,target,d,route,attempt,rate}=m,body=player.body;
    const p=pose(d,attempt,route);
    body.position.set(origin.x+p.x,origin.y+.02+p.y,origin.z+p.z);
    // Steer the last few metres towards the player, including a sidestep.
@@ -343,7 +354,7 @@
                              smooth((d-18.4)/1.4)*smooth((24.4-d)/1.4));
    body.position.x+=(origin.x+runner.x-body.position.x)*homeIn*openLane;
    const dx=origin.x+runner.x-body.position.x;
-   distance=Math.hypot(dx,gap);
+   m.distance=Math.hypot(dx,gap);
    body.rotation.y=p.yaw+(Math.atan2(dx,Math.max(.1,gap))-p.yaw)*homeIn;
    player.play(p.clip,p.phase===null?p.rate*rate:0,false,.09);
    if(p.phase!==null)player.seek(p.phase);
@@ -356,59 +367,98 @@
    center.copy(body.position);center.y+=size.y/2+.68*tuck-.08*landing;
    target.bounds.setFromCenterAndSize(center,size);
   }
-  function lineUp(automatic=false){
-   state=automatic?'countdown':'waiting';age=0;rate=.92+stops*.11;d=finish;target.broken=false;
-   body.visible=true;body.scale.setScalar(1);player.fade?.(1);position(0);player.play('Idle',1,false,0);player.tick(0);
-  }
-  function update(dt,moving,runner={x:0,z:.5}){
-   age+=dt;
-   if(state==='down'&&age>1.57)player.fade?.(1-smooth((age-1.57)/.38));
-   if(state==='countdown')body.scale.setScalar(.12+.88*smooth(age/.36));
-   if(state==='waiting'||state==='countdown'){
-    if(!moving&&(state==='waiting'||age<1.5)){player.tick(dt);return;}
-    body.scale.setScalar(1);state='running';
+  function lineUp(automatic){
+   state=automatic?'countdown':'waiting';age=0;
+   pool.hide();members.length=targets.length=0;
+   // Only runners that escaped return for a retry.
+   const count=wave*(wave+1)/2-stops;
+   for(let i=0;i<count;i++){
+    const m=makeRunner(i,count),p=m.player;
+    members.push(m);targets.push(m.target);
+    p.body.visible=true;p.body.scale.setScalar(1);p.fade(1);
+    position(m,0,standing);p.play('Idle',1,false,0);p.tick(0);
+    if(automatic)p.body.scale.setScalar(.12);
    }
-   if(state==='running'){
-    const p=pose(d,attempt,route);
-    d-=dt*velocity(d,p,pace);
-    position(dt,runner);
-    if(distance<=1.2||d+runner.z<=.4){
-     target.broken=true;state='reached';age=0;player.play('Clap');
-     return {message:'He reached you! Try that run again.'};
+  }
+  function fall(m,dt){
+   const {player,d,route}=m,body=player.body;
+   if(!body.visible)return;
+   m.fallAge+=dt;
+   const roof=route.roof&&d>=9.9&&d<=12.1;
+   const steps=d>13.65&&d<20.1?.8*Math.min(1,(d-13.65)/2.55,(20.1-d)/2.55):0;
+   body.position.y=Math.max(origin.y+.02+(roof?1.4:steps),body.position.y-9.81*m.fallAge*dt);
+   if(m.fallAge<=1.96)player.tick(dt);
+   if(!m.last&&m.fallAge>1.57){
+    player.fade(1-smooth((m.fallAge-1.57)/.38));
+    if(m.fallAge>=1.95)body.visible=false;
+   }
+  }
+  function update(dt,moving,runner=standing){
+   age+=dt;
+   if(state==='waiting'||state==='countdown'){
+    const wait=!moving&&(state==='waiting'||age<1.5);
+    for(const {player} of members){
+     player.body.scale.setScalar(wait&&state==='countdown' ? .12+.88*smooth(age/.36) : 1);
+     if(wait)player.tick(dt);
     }
-   }else{
-    // Return to the surface if struck in mid-jump.
-    if(state==='down'||state==='won'){
-     const roof=route.roof&&d>=9.9&&d<=12.1;
-     const steps=d>13.65&&d<20.1?.8*Math.min(1,(d-13.65)/2.55,(20.1-d)/2.55):0;
-     const level=roof?1.4:steps;
-     body.position.y=Math.max(origin.y+.02+level,body.position.y-9.81*age*dt);
+    if(wait)return;
+    state='running';age=0;
+   }
+   let ahead=null;
+   for(const m of members){
+    if(m.target.broken){fall(m,dt);continue;}
+    if(state!=='running'||age<m.delay){m.player.tick(dt);continue;}
+    const p=pose(m.d,m.attempt,m.route);
+    let next=m.d-dt*velocity(m.d,p,m.pace,m.route);
+    // Keep space through the narrow weave and when a vaulter catches a crawler.
+    if(ahead)next=Math.min(m.d,Math.max(next,ahead.d+1.65));
+    m.d=next;ahead=m;
+    position(m,dt,runner);
+    if(m.distance<=1.2||m.d+runner.z<=.4){
+     state='reached';age=0;
+     for(const o of members)if(!o.target.broken)o.player.play('Clap');
+     return {message:'Caught! Try the remaining runners again.'};
     }
-    player.tick(dt);
-    if(state!=='won'&&age>=1.96){
-     const automatic=state==='down';
-     pickRoute();lineUp(automatic);if(automatic)body.scale.setScalar(.12);
-     return {restart:true,message:automatic?'Get ready for run '+(stops+1)+'!':'Move or charge to try again.'};
-    }
+   }
+   if((state==='down'||state==='reached')&&age>=1.96){
+    const automatic=state==='down';
+    if(automatic){wave++;lead=(lead+order)%3;previous=lead;leadRoof=nextCrossing();}
+    else{leadRoof=!leadRoof;}
+    lineUp(automatic);
+    return {restart:true,message:automatic?'Wave '+wave+' · '+wave+' mummies':'Move sideways or charge to retry.'};
    }
   }
   return {
-   count:3,targets:[target],update,
-   reset(at){origin=at;stops=0;crossings.length=0;pickRoute(true);lineUp();},
-   miss(){},
-   hit(){
-    stops++;age=0;target.broken=true;state=stops===3?'won':'down';
-    player.play('falling_down',1.45,true,.08);
-    return stops===3?'Three stops! You won the chase.':'Stopped! Back to the line for run '+(stops+1)+'.';
+   count:6,targets,update,exit:pool.hide,
+   reset(at){
+    origin=at;stops=0;wave=1;order=random()<.5?1:2;
+    lead=previous<0?Math.floor(random()*3):(previous+order)%3;
+    previous=lead;crossings.length=0;crossings.push(true,false,random()<.35);
+    leadRoof=nextCrossing();lineUp(false);
    },
+   miss(){},
+   hit(target){
+    const m=members.find(o=>o.target===target);
+    if(!this.ready||!m||target.broken)return;
+    target.broken=true;stops++;m.last=stops===6;m.player.play('falling_down',1.45,true,.08);
+    const left=members.filter(o=>!o.target.broken).length;
+    if(left)return left+' more in this wave!';
+    age=0;state=stops===6?'won':'down';
+    return state==='won'?'Six stops! You won the chase.':'Wave '+wave+' cleared!';
+   },
+   get wave(){return wave;},
    get complete(){return state==='won'&&age>1.65;},
-   get ready(){return !target.broken;},
+   get state(){return state;},
+   get ready(){return state==='running'||state==='waiting'||state==='countdown';},
    get hint(){
-    if(state==='waiting')return 'Move or charge to start. Stop him before he reaches you.';
-    if(state==='countdown')return 'Next run in '+Math.ceil(1.5-age)+'…';
-    if(state==='won')return 'Three stops · Chase complete';
-    if(state!=='running')return 'Returning to the starting line…';
-    return 'Mummy approaching · '+distance.toFixed(1)+' m away';
+    if(state==='waiting')return 'Move sideways or charge to start.';
+    if(state==='countdown')return 'Next wave in '+Math.ceil(1.5-age)+'…';
+    if(state==='won')return 'Six stops · Chase complete';
+    if(state==='reached')return 'Caught! Your stops are saved.';
+    if(state==='down')return 'Wave cleared!';
+    let nearest=Infinity,left=0;
+    for(const m of members)if(!m.target.broken){left++;nearest=Math.min(nearest,m.distance);}
+    return left+' approaching · nearest '+nearest.toFixed(1)+' m';
    }
   };
  }
@@ -457,6 +507,7 @@ root.TombOutdoorGames={create({T,scene,camera,canvas,loader,height,textures,isUn
  const C=root.PotGameCore,rangeOrigin=site||{x:-28,z:-52},tableSite={x:12,z:-57},group=new T.Group(),range=new T.Group(),table=new T.Group();
  group.name='Outdoor games';scene.add(group);range.name='Throwing-stick practice range';range.position.set(rangeOrigin.x,height(rangeOrigin.x,rangeOrigin.z)+.06,rangeOrigin.z);group.add(range);table.name='Outdoor Senet table';table.position.set(tableSite.x,height(tableSite.x,tableSite.z),tableSite.z);if(includeTable)(tableScene||group).add(table);
  const keys=new Set(),sources=[],potSources=[],shardSources=[],pots=[],fragments=[],fallen=[],dust=[],colliders=[],ray=new T.Raycaster(),point=new T.Vector2(),up=new T.Vector3(0,1,0),flat=new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),-Math.PI/2);
+ const chasePitch=-.165;
  const chargeKey=course?'KeyE':'Space',chargeLabel='left mouse',chargeSpeed=C.chargeSpeed;let sprint=null;
  let challenge=null,fromMummy=false,elapsed=0,clockStart=null,timedFinish=null;
  function clock(){return ((elapsed+(clockStart===null?0:performance.now()-clockStart))/1000).toFixed(2);}
@@ -478,7 +529,7 @@ root.TombOutdoorGames={create({T,scene,camera,canvas,loader,height,textures,isUn
  const canThrow=()=>!finished()&&(!challenge||challenge.ready);
  function launchLabel(){
   if(finished()&&(speedRun||challenge))return speedRun&&!challenge&&!timedFinish?'Cross the finish line':'Round complete';
-  if(challenge&&!challenge.ready)return course?'Waiting for next run…':'Mummy down!';
+  if(challenge&&!challenge.ready)return course?'Waiting for runners…':'Mummy down!';
   return charging?'Release left-click to throw':'Hold left-click to charge · release to throw';
  }
  let predictedDistance=0;const releaseVector=new T.Vector3(),lookDirection=new T.Vector3();
@@ -491,11 +542,16 @@ root.TombOutdoorGames={create({T,scene,camera,canvas,loader,height,textures,isUn
  if(includeTable){for(let i=0;i<6;i++)timber(2.15,.065,.18,0,.86,-.48+i*.19);for(const x of[-.9,.9])for(const z of[-.42,.42])timber(.085,.82,.085,x,.41,z);timber(1.9,.12,.07,0,.56,-.43);timber(1.9,.12,.07,0,.56,.43);}
  const pad=new T.Mesh(new T.PlaneGeometry(10,32),new T.MeshStandardMaterial({color:0xbaa782,roughness:1,map:textures?.gravel}));pad.rotation.x=-Math.PI/2;pad.position.set(0,.01,-13);pad.receiveShadow=true;pad.visible=!course;pad.userData.outdoorSolid=true;range.add(pad);if(!course)colliders.push(pad);
  const line=new T.Mesh(new T.BoxGeometry(course?6:10,.025,course ? .08 : .14),new T.MeshStandardMaterial({color:0xf0dfb5,roughness:1}));line.position.set(0,.025,0);range.add(line);
+ // The timber platform is part of the chase only. The pot course still
+ // uses the regular floor and the full set of movement controls.
+ const platform=course?new T.Mesh(new T.BoxGeometry(4.64,1.5,2.3),wood):null;
+ if(platform){platform.name='Raised throwing platform';platform.visible=false;platform.position.set(0,.76,.6);range.add(platform);}
  const guideGeometry=new T.BufferGeometry();guideGeometry.setAttribute('position',new T.Float32BufferAttribute(new Float32Array(64*3),3));const guide=new T.Points(guideGeometry,new T.PointsMaterial({color:0xffdf7d,size:.035,transparent:true,opacity:.95,depthTest:false,depthWrite:false}));guide.renderOrder=20;range.add(guide);
  const landing=new T.Mesh(new T.RingGeometry(.26,.32,32),new T.MeshBasicMaterial({color:0xf4d17a,side:T.DoubleSide,transparent:true,opacity:.85,depthTest:false,depthWrite:false}));landing.rotation.x=-Math.PI/2;landing.renderOrder=21;range.add(landing);
  const activities=document.createElement('div');activities.id='outside-activities';activities.innerHTML='<button id="outside-pot-game" disabled>Find the throwing sticks to practise</button><button id="outside-senet-table" disabled>Collect Senet to set up the table</button><p>Outdoor activities unlock when you collect their objects.</p>';if(!includeTable)activities.querySelector('#outside-senet-table').remove();register(activities);document.getElementById('outside-transport').append(activities);
  const ui=document.createElement('section');ui.id='throwing-game-ui';ui.hidden=true;ui.setAttribute('aria-label',activityName);ui.innerHTML='<header class="throw-header"><h2>Throwing-stick practice</h2><p id="throw-score" role="status">0 / 6 pots · 0 throws</p><div><button id="throw-exit">Explore outside · Esc</button><button id="throw-reset">Reset pots</button><button id="throw-effects">Effects on</button></div></header><p id="throw-feedback" role="status"></p><div class="throw-aim-reticle" aria-hidden="true">+</div><div class="throw-controls"><div class="throw-readout"><span id="throw-stick-name">Stick 1</span><span id="throw-angle">Angle 18°</span><output id="throw-distance">Short throw</output></div><div id="throw-charge" role="progressbar" aria-label="Throw power" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div><button id="throw-launch">Hold left-click to charge · release to throw</button><p>WASD moves behind the line · drag or use arrow keys to aim<br>Look to aim · hold left-click to set power<br>Arc and circle show full-charge reach · meter sets throw power</p></div>';register(ui);document.body.append(ui);
  if(course){ui.classList.add('course-ui');$('throw-exit').textContent=courseExitLabel||'Course menu · Esc';ui.querySelector('h2').textContent='Run & throw course';ui.querySelector('.throw-controls p').textContent='WASD moves · double-tap W / Shift runs · Space jumps · C crouches · drag / arrows aim · hold left-click, release to throw. Arc and circle show full-charge reach; meter sets throw power.';const restart=document.createElement('button');restart.textContent='Restart course';restart.hidden=speedRun;restart.onclick=()=>{practice=course.reset();reset();canvas.focus({preventScroll:true});};ui.querySelector('.throw-header div').append(restart);}
+ const directions=ui.querySelector('.throw-controls p'),regularHelp=directions.textContent;
  $('outside-pot-game').onclick=()=>start();if(includeTable)$('outside-senet-table').onclick=()=>onVisit({x:tableSite.x+1.5,z:tableSite.z+1.5},{x:tableSite.x,y:table.position.y+1,z:tableSite.z});
  function feedback(text,duration=3){$('throw-feedback').textContent=text;feedbackUntil=performance.now()+duration*1000;}
  function controls(){const write=(id,value)=>{const el=$(id);if(el.textContent!==value)el.textContent=value;};const percent=Math.round(power*100);$('throw-charge').setAttribute('aria-valuenow',String(percent));$('throw-charge').setAttribute('aria-valuetext',percent+' percent power');$('throw-charge').firstElementChild.style.transform='scaleX('+power+')';write('throw-distance','Max ~'+predictedDistance.toFixed(1)+' m');write('throw-angle','Angle '+Math.round(elevation*radians)+'°');write('throw-score',hits+(challenge?' / '+challenge.count+(course?' stops · ':' hits · '):' / 6 pots · ')+shots+' '+(shots===1?'throw':'throws'));write('throw-stick-name','Stick '+(selected+1)+(charging?' charging':' ready'));write('throw-launch',launchLabel());$('throw-launch').disabled=!canThrow();const enabled=$('tomb-sound')?.getAttribute('aria-pressed')!=='false';write('throw-effects',enabled?'Effects on':'Effects off');}
@@ -504,23 +560,25 @@ root.TombOutdoorGames={create({T,scene,camera,canvas,loader,height,textures,isUn
  function reset(){charging=null;sprint=null;keys.clear();clearTransient();for(const pot of pots){pot.broken=false;pot.toppled=false;pot.tip=null;pot.object.position.copy(pot.home);pot.object.quaternion.identity();pot.object.visible=group.visible&&!challenge;pot.tag.visible=!challenge;}
   clockStart=timedFinish=null;elapsed=0;drag=null;
   if(challenge||(active&&speedRun)){
-   aim=0;elevation=course&&challenge?-.095:0;
+   aim=0;elevation=course&&challenge?chasePitch:0;
    practice=course?course.reset():{x:0,z:C.throwingStance};
    challenge?.reset(range.position);
   }
   shots=hits=0;power=0;$('throw-feedback').textContent='';controls();}
  async function start({target=null,hosted=false}={}){if(!ready){message('The practice copies are still loading.');return;}if(!isUnlocked('throwing-sticks-ai')){message('Collect the throwing sticks in the tomb first.');return;}if(active||!await onRangeStart())return;challenge=target;fromMummy=hosted;
   const title=challenge?(course?'Stop the mummy':challenge.title):speedRun?'Pot speed run':(course?'Run & throw course':'Throwing-stick practice');
+  if(platform)platform.visible=!!challenge;
+  if(course)directions.textContent=challenge?'A / D move sideways · drag or use arrows to aim · hold left-click to charge, release to throw.':regularHelp;
   ui.querySelector('h2').textContent=title;
   ui.setAttribute('aria-label',title);
   // Keep the clear strip above the roof for the airborne target.
   const notice=$('throw-feedback');
   notice.style.top=course&&challenge?'2%':'';
   notice.style.maxWidth=course&&challenge?'max(200px, calc(100vw - 770px))':'';
-  $('throw-reset').textContent=speedRun?'Restart run':challenge?'Play again':'Reset pots';
+  $('throw-reset').textContent=challenge?'Play again':speedRun?'Restart run':'Reset pots';
   $('throw-exit').textContent=fromMummy?'Back to mummy · Esc':courseExitLabel||(course?'Course menu · Esc':'Explore outside · Esc');
   previousFov=camera.fov;active=true;practice=course?course.reset():{x:0,z:C.throwingStance};aim=0;elevation=C.angle;document.body.classList.add('throwing-practice');ui.hidden=false;sign.visible=false;reset();chooseStick();canvas.focus({preventScroll:true});feedback(challenge?(course?'':challenge.instruction):speedRun?'Six pots and the finish line. Move or charge to start the clock.':course?'Double-tap W or hold Shift + W to run. Space jumps, C crouches. Hold left-click to charge and release to throw while moving.':'Stay behind the line. Aim, hold left-click, then release.',5);}
- function exit(){if(!active)return;charging=null;keys.clear();drag=null;active=false;ui.hidden=true;document.body.classList.remove('throwing-practice');if(heldStick){camera.remove(heldStick);heldStick=null;}camera.fov=previousFov;camera.updateProjectionMatrix();const hosted=fromMummy;challenge?.exit?.();challenge=null;fromMummy=false;reset();sign.visible=true;guide.visible=landing.visible=false;onRangeExit({x:range.position.x+practice.x,z:range.position.z+practice.z,feet:range.position.y+(course?practice.feet:.01)},{x:2.45,y:height(2.45,-21.8)+1,z:-21.8},hosted);}
+ function exit(){if(!active)return;if(platform)platform.visible=false;charging=null;keys.clear();drag=null;active=false;ui.hidden=true;document.body.classList.remove('throwing-practice');if(heldStick){camera.remove(heldStick);heldStick=null;}camera.fov=previousFov;camera.updateProjectionMatrix();const hosted=fromMummy;challenge?.exit?.();challenge=null;fromMummy=false;reset();sign.visible=true;guide.visible=landing.visible=false;onRangeExit({x:range.position.x+practice.x,z:range.position.z+practice.z,feet:range.position.y+(course?practice.feet:.01)},{x:2.45,y:height(2.45,-21.8)+1,z:-21.8},hosted);}
  function beginCharge(input){if(!active||!canThrow()||charging||document.querySelector('dialog[open]'))return;tickRace(true);charging={input,started:performance.now()};power=0;controls();}
  function endCharge(cancel=false){if(!charging)return;if(!cancel)power=C.chargePower((performance.now()-charging.started)/1000,chargeSpeed);charging=null;if(!cancel&&!document.hidden&&!document.querySelector('dialog[open]'))launch();else power=0;controls();}
  function shotOrigin(local=false){const p=C.releasePoint(camera.fov,camera.aspect);releaseVector.set(p.x,p.y,p.z).applyMatrix4(camera.matrixWorld);return{x:releaseVector.x-(local?range.position.x:0),y:releaseVector.y-(local?range.position.y:0),z:releaseVector.z-(local?range.position.z:0)};}
@@ -566,20 +624,38 @@ root.TombOutdoorGames={create({T,scene,camera,canvas,loader,height,textures,isUn
  window.addEventListener('pointercancel',cancelPointer,true);
  launchButton.addEventListener('keydown',e=>{if(e.code==='Enter'){e.preventDefault();if(!e.repeat)beginCharge(e.code);}});
  launchButton.addEventListener('keyup',e=>{if(e.code==='Enter'&&charging?.input===e.code){e.preventDefault();endCharge();}});
- window.addEventListener('keydown',e=>{if(!active||document.querySelector('dialog[open]'))return;if(e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();exit();return;}if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;const allowed=['KeyW','KeyA','KeyS','KeyD','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space','KeyR',...(course?['ShiftLeft','ShiftRight','KeyJ','KeyC','KeyE']:[])];if(!allowed.includes(e.code))return;e.preventDefault();e.stopImmediatePropagation();keys.add(e.code);if(e.code===chargeKey&&!e.repeat)beginCharge(e.code);if(course&&e.code==='KeyW'&&!e.repeat)sprint=root.TombCore.forwardSprint(sprint,1,performance.now());if(e.code==='KeyR'&&!e.repeat)reset();if(course&&!e.repeat){if(e.code==='Space'||e.code==='KeyJ')practice=course.jump(practice);if(e.code==='KeyC')practice=course.crouch(practice);}},true);
+ window.addEventListener('keydown',e=>{if(!active||document.querySelector('dialog[open]'))return;if(e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();exit();return;}if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;const allowed=['KeyW','KeyA','KeyS','KeyD','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space','KeyR',...(course?['ShiftLeft','ShiftRight','KeyJ','KeyC','KeyE']:[])];if(!allowed.includes(e.code))return;e.preventDefault();e.stopImmediatePropagation();if(course&&challenge&&!['KeyA','KeyD','KeyE','KeyR','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code))return;keys.add(e.code);if(e.code===chargeKey&&!e.repeat)beginCharge(e.code);if(course&&e.code==='KeyW'&&!e.repeat)sprint=root.TombCore.forwardSprint(sprint,1,performance.now());if(e.code==='KeyR'&&!e.repeat)reset();if(course&&!e.repeat){if(e.code==='Space'||e.code==='KeyJ')practice=course.jump(practice);if(e.code==='KeyC')practice=course.crouch(practice);}},true);
  window.addEventListener('keyup',e=>{if(!active)return;if(keys.has(e.code)||e.code===chargeKey){e.preventDefault();e.stopImmediatePropagation();keys.delete(e.code);if(course&&e.code==='KeyW')sprint=root.TombCore.forwardSprint(sprint,0,performance.now());if(e.code===chargeKey&&charging?.input===e.code)endCharge();}},true);
  function clearControls(){stopClock();sprint=null;keys.clear();drag=null;endCharge(true);onSpin({active:false});}window.addEventListener('blur',clearControls);document.addEventListener('visibilitychange',()=>{if(document.hidden)clearControls();});
- canvas.addEventListener('pointermove',e=>{if(!active||!drag?.aim||drag.id!==e.pointerId)return;aim=course?aim-(e.clientX-drag.x)*.0035:C.clamp(aim-(e.clientX-drag.x)*.0035,-1.05,1.05);elevation=C.clamp(elevation-(e.clientY-drag.y)*.0025,-45/radians,60/radians);drag.x=e.clientX;drag.y=e.clientY;controls();});
+ function aimAt(yaw,pitch){
+  if(!active)return;
+  aim=course?yaw:C.clamp(yaw,-1.05,1.05);
+  elevation=C.clamp(pitch,-45/radians,60/radians);
+  controls();
+ }
+ canvas.addEventListener('pointermove',e=>{
+  if(!active||!drag?.aim||drag.id!==e.pointerId)return;
+  aimAt(aim-(e.clientX-drag.x)*.0035,elevation-(e.clientY-drag.y)*.0025);
+  drag.x=e.clientX;drag.y=e.clientY;
+ });
  function target(p=null){if(active)return null;point.copy(p||new T.Vector2());ray.setFromCamera(point,camera);ray.far=4;const candidates=[];if(unlockSenet)candidates.push({object:table,label:'Senet table',action:onSenet});if(unlockSticks)candidates.push({object:sign,label:'Throwing-stick practice',action:()=>start()});for(const item of candidates)if(group.visible&&ray.intersectObject(item.object,true).length)return item;return null;}
  function updateCamera(view){if(!active)return false;const x=range.position.x+practice.x,z=range.position.z+practice.z,motion=practice.motion,eye=course?practice.feet+practice.height-.39:1.68;
-  // Raise the view only on the chase approach. Return to normal height
-  // before the player reaches the low passage, including when crouched.
-  const lift=course&&challenge&&!practice.crouched ? .82*T.MathUtils.smoothstep(practice.z,-8,-2) : 0;
+  const lift=course&&challenge?1.5:0;
   const side=0,back=0;view.position.set(x+Math.cos(aim)*((motion?.x||0)-side)+Math.sin(aim)*back,range.position.y+eye+lift+(motion?.y||0),z-Math.sin(aim)*((motion?.x||0)-side)+Math.cos(aim)*back);const targetX=x-Math.sin(aim)*10,targetZ=z-Math.cos(aim)*10;view.lookAt(targetX,view.position.y+Math.tan(elevation)*Math.hypot(targetX-view.position.x,targetZ-view.position.z),targetZ);if(course)view.rotateZ(motion?.roll||0);const fov=course?72+(motion?.fov||0):78;if(view.fov!==fov){view.fov=fov;view.updateProjectionMatrix();}view.updateMatrixWorld(true);updateGuide();return true;}
  function updateBoard(){if(!includeTable||!isUnlocked('senet')||board)return;unlockSenet=true;$('outside-senet-table').disabled=false;$('outside-senet-table').textContent='Visit the Senet table';const source=getSenet();if(!source)return;board=source.clone(true);board.visible=true;board.traverse(o=>o.layers.set(0));board.position.set(0,0,0);const box=new T.Box3().setFromObject(board),size=box.getSize(new T.Vector3()),center=box.getCenter(new T.Vector3()),scale=1.55/Math.max(size.x,size.z);board.scale.multiplyScalar(scale);board.position.sub(center.multiplyScalar(scale));board.position.y+=.9+size.y*scale/2;table.add(board);}
  function update(dt,{outside,paused=false}){group.visible=outside||active;for(const pot of pots)pot.object.visible=(outside||active)&&!challenge&&!pot.broken;const found=isUnlocked('throwing-sticks-ai');if(found!==unlockSticks){unlockSticks=found;$('outside-pot-game').disabled=!ready||!found;$('outside-pot-game').textContent=found?activityName:course?'Find the throwing sticks for the course':'Find the throwing sticks to practise';}updateBoard();if(!active||paused||document.hidden){if(active)clearControls();return;}
-  const side=Number(keys.has('KeyD'))-Number(keys.has('KeyA')),forward=Number(keys.has('KeyW'))-Number(keys.has('KeyS'));practice=course?course.step(practice,{side,forward,yaw:aim,run:keys.has('ShiftLeft')||keys.has('ShiftRight')||!!sprint?.boost,dt}):C.movePractice(practice,side,forward,aim,dt);if(practice.notice)feedback(practice.notice,4);const turn=(Number(keys.has('ArrowLeft'))-Number(keys.has('ArrowRight')))*dt*.8;aim=course?aim+turn:C.clamp(aim+turn,-1.05,1.05);elevation=C.clamp(elevation+(Number(keys.has('ArrowUp'))-Number(keys.has('ArrowDown')))*dt*.4,-45/radians,60/radians);
-  const moving=!!(charging||flights.length||side||forward||practice.motion?.speed||!practice.grounded||practice.crouched);
+  played+=dt;
+  const side=Number(keys.has('KeyD'))-Number(keys.has('KeyA')),forward=Number(keys.has('KeyW'))-Number(keys.has('KeyS'));
+  if(course&&challenge){
+   // Always strafe along the platform, even while looking diagonally.
+   const lateral=C.clamp(side+(course.strafe?.()||0),-1,1);
+   practice.x=C.clamp(practice.x+lateral*dt*2.65,-2.04,2.04);
+  }else if(course){
+   practice=course.step(practice,{side,forward,yaw:aim,run:keys.has('ShiftLeft')||keys.has('ShiftRight')||!!sprint?.boost,dt});
+  }else practice=C.movePractice(practice,side,forward,aim,dt);
+  if(practice.notice)feedback(practice.notice,4);
+  const turn=(Number(keys.has('ArrowLeft'))-Number(keys.has('ArrowRight')))*dt*.8;aim=course?aim+turn:C.clamp(aim+turn,-1.05,1.05);elevation=C.clamp(elevation+(Number(keys.has('ArrowUp'))-Number(keys.has('ArrowDown')))*dt*.4,-45/radians,60/radians);
+  const moving=!!(charging||flights.length||side||forward||course?.strafe?.()||practice.motion?.speed||!practice.grounded||practice.crouched);
   const result=challenge?.update(dt,moving,practice);
   if(challenge?.celebrating&&!drag&&!turn&&!side&&!forward){
    // Ease the view back to the crowd for the applause.
@@ -588,7 +664,7 @@ root.TombOutdoorGames={create({T,scene,camera,canvas,loader,height,textures,isUn
    elevation+=(-.08-elevation)*follow;
   }
   if(result?.restart){
-   clearControls();clearTransient();power=aim=0;elevation=-.095;
+   clearControls();clearTransient();power=aim=0;elevation=chasePitch;
    practice=course.reset();
   }
   if(result?.message)feedback(result.message,2);
@@ -598,7 +674,7 @@ root.TombOutdoorGames={create({T,scene,camera,canvas,loader,height,textures,isUn
   // the shared spin sound. Older impacts must never reset the next charge.
   for(let i=0;i<flights.length;){
    const flight=flights[i];
-   const event=C.advance(flight,dt,challenge?.targets??pots,course?(x,z)=>course.floorAt(x,z,flight.position.y+.04):()=>range.position.y+.01,course?.barrier);
+   const event=C.advance(flight,dt,challenge?.targets??pots,course?(x,z)=>course.floorAt(x,z,flight.position.y+.04):()=>range.position.y+.01,course?.barrier||challenge?.barrier);
    flight.phase=C.spinPhase(flight.time,flight.power);
    const {position,object}=flight,yaw=flight.yaw+flight.phase;
    object.position.set(position.x,event&&!course?Math.max(range.position.y+.04,position.y):position.y,position.z);
@@ -610,7 +686,7 @@ root.TombOutdoorGames={create({T,scene,camera,canvas,loader,height,textures,isUn
      if(challenge){hits++;feedback(challenge.hit(event.pot),finished()?20:2);onClatter();}
      else breakPot(event.pot,event.point);
     }else{
-     if(event.type==='obstacle')feedback('Hit the obstacle. Move around it, jump, or aim over it.');
+     if(event.type==='obstacle')feedback(course&&!challenge?'Hit the obstacle. Move around it, jump, or aim over it.':'Blocked! Aim higher or move sideways.');
      else miss(flight);
      onClatter();
     }
@@ -637,12 +713,29 @@ root.TombOutdoorGames={create({T,scene,camera,canvas,loader,height,textures,isUn
   const def=positions?{...base,x:positions[i][0],z:positions[i][1]}:base;
   const lift=speedRun&&i===3 ? .8 : 0;
   const object=potSources[i%2].clone(true),scale=1.4;object.scale.setScalar(scale);object.position.set(range.position.x+def.x,range.position.y+.025+lift,range.position.z+def.z);scene.add(object);object.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=true;});const tag=label(Math.round(-def.z)+' m',1);tag.position.set(def.x,1.32+lift,def.z);range.add(tag);pots.push({...def,variant:i%2,scale,object,tag,bounds:new T.Box3().setFromObject(object),home:object.position.clone(),broken:false,toppled:false});}ready=true;$('outside-pot-game').disabled=!unlockSticks;guide.visible=landing.visible=false;controls();}
- return{init,start,update,updateCamera,target,get challenge(){return challenge;},get timedFinish(){return timedFinish;},get clock(){return clock();},get potsDone(){return finished();},get ui(){return ui;},get movement(){return course?{...practice,x:range.position.x+practice.x,z:range.position.z+practice.z,feet:range.position.y+practice.feet,yaw:aim}:null;},interact(p){const item=target(p);if(!item)return false;item.action();return true;},get active(){return active;},get inspectionGroup(){return heldStick;},colliders,exit,cancelCharge:()=>endCharge(true)};
+ // Sample the live round on demand. No target, character or score references
+ // escape to the playtester. Time advances only on unpaused simulation frames.
+ let played=0;
+ function readRound(){
+  if(!active)return null;
+  const targets=[];
+  for(const [index,target] of (challenge?.targets??pots).entries()){
+   if(target.broken||target.toppled)continue;
+   const {min,max}=target.bounds;
+   targets.push({index,x:(min.x+max.x)/2,y:(min.y+max.y)/2,z:(min.z+max.z)/2});
+  }
+  return {played,shots,hits,count:challenge?.count??pots.length,targets,aim,elevation,power,
+   charging:!!charging,inFlight:flights.length,ready:canThrow(),state:challenge?.state,wave:challenge?.wave,
+   complete:challenge?challenge.complete:speedRun?!!timedFinish:finished(),timedFinish,
+   eye:{x:camera.position.x,y:camera.position.y,z:camera.position.z},aspect:camera.aspect,fov:camera.fov,
+   x:practice.x,distance:-practice.z,grounded:practice.grounded,crouched:practice.crouched};
+ }
+ return{init,start,update,updateCamera,target,aimAt,readRound,pause:clearControls,get challenge(){return challenge;},get timedFinish(){return timedFinish;},get clock(){return clock();},get potsDone(){return finished();},get ui(){return ui;},get movement(){return course?{...practice,x:range.position.x+practice.x,z:range.position.z+practice.z,feet:range.position.y+practice.feet,yaw:aim}:null;},interact(p){const item=target(p);if(!item)return false;item.action();return true;},get active(){return active;},get inspectionGroup(){return heldStick;},colliders,exit,cancelCharge:()=>endCharge(true)};
 }};
 })(window);
 
 ;
-/* Load just the nearby range host. Only the flat range uses a crowd. */
+/* Load just the nearby range host. Both games share geometry across their active characters. */
 (function(root){
  'use strict';
  const loadAt=14, unloadAt=19, talkAt=4;
@@ -699,7 +792,7 @@ root.TombOutdoorGames={create({T,scene,camera,canvas,loader,height,textures,isUn
  }
 
  // Clone the skeleton and mixer, sharing the GLB's geometry and atlas.
- function crowd(T,model){
+ function crowd(T,model,runners=false){
   const members=[],source=model.scene;
   function copy(){
    const body=source.clone(true),originals=[],clones=[];
@@ -709,6 +802,8 @@ root.TombOutdoorGames={create({T,scene,camera,canvas,loader,height,textures,isUn
     const mesh=map.get(o),skeleton=o.skeleton.clone();
     skeleton.bones=o.skeleton.bones.map(b=>map.get(b));
     mesh.bind(skeleton,o.bindMatrix);
+    // Runner opacity changes independently. Keep the textures shared.
+    if(runners)mesh.material=Array.isArray(o.material)?o.material.map(m=>m.clone()):o.material.clone();
    }
    return {scene:body,animations:model.animations};
   }
@@ -716,7 +811,7 @@ root.TombOutdoorGames={create({T,scene,camera,canvas,loader,height,textures,isUn
    if(members[i])return members[i];
    const player=actor(T,i?copy():model);
    if(i)source.parent.add(player.body);
-   player.body.name='Range mummy '+(i+1);player.body.visible=false;
+   player.body.name=runners?(i?'Chase runner '+(i+1):'Throwing range mummy'):'Range mummy '+(i+1);player.body.visible=false;
    members.push(player);return player;
   }
   // A single transparent draw call grounds the whole crowd. No shadow pass.
@@ -749,7 +844,10 @@ root.TombOutdoorGames={create({T,scene,camera,canvas,loader,height,textures,isUn
    // All clones share the original's textures and buffers.
    for(const p of members.slice(1)){
     p.body.removeFromParent();
-    p.body.traverse(o=>o.skeleton?.dispose());
+    p.body.traverse(o=>{
+     o.skeleton?.dispose();
+     if(runners&&o.isSkinnedMesh)for(const m of [o.material].flat())m.dispose();
+    });
    }
    if(shade){
     shade.removeFromParent();shade.geometry.dispose();shade.material.map.dispose();shade.material.dispose();shade.dispose();
@@ -757,10 +855,74 @@ root.TombOutdoorGames={create({T,scene,camera,canvas,loader,height,textures,isUn
    members[0].release();members.length=0;
   }
   const host=get(0);
-  return {get,host,hide,shadow,release};
+  return {get,host,hide,shadow,release,runners};
  }
 
- function challenge(T,pool,{number=0,stationary=false,random=Math.random}={}){
+ // One instanced mesh for the optional cover. The same footprints drive
+ // stick collisions, starting positions and the walkers' steering.
+ function buildCover(T,parent){
+  const group=new T.Group(),pieces=[],blocks=[];
+  group.name='Range crates and stone walls';
+  function part(x,y,z,w,h,d,color,angle=0){
+   const pose=new T.Object3D();
+   pose.position.set(x,y,z);pose.rotation.z=angle;pose.scale.set(w,h,d);pose.updateMatrix();
+   pieces.push({matrix:pose.matrix,color:new T.Color(color)});
+  }
+  function add(x,z,w,h,d,crate){
+   const box=new T.Box3(new T.Vector3(x-w/2,0,z-d/2),new T.Vector3(x+w/2,h,z+d/2));
+   blocks.push({x,z,w,d,box,world:new T.Box3()});
+   if(crate){
+    part(x,h/2,z,w-.04,h,d-.04,0x8a5029);
+    for(const sign of [-1,1]){
+     part(x+sign*(w/2-.056),h/2,z,.112,h,d,0xc58b4b);
+     part(x,h/2+sign*(h/2-.055),z,w,.11,d,0xc58b4b);
+    }
+    const a=w-.2,b=h-.2;
+    for(const sign of [-1,1])part(x,h/2,z+d/2,.94*Math.hypot(a,b),.085,.04,0xb77b3c,sign*Math.atan2(b,a));
+   }else{
+    for(let row=0;row<3;row++){
+     const n=row===1?2:3;
+     for(let j=0;j<n;j++)part(x+w*((j+.5)/n-.5),h*(row+.5)/3,z,w/n-.018,h/3-.015,d,
+      [0xb89c77,0xa6825f,0xc2a785][(j+row)%3]);
+    }
+    part(x,h-.055,z,w,.11,d+.04,0xe2c391);
+   }
+  }
+  add(.25,-6.8,2.1,1.04,.6,false);
+  add(-3.1,-9.85,1.16,1.15,1.14,true);
+  add(1.86,-12.7,1.15,1.15,1.12,true);
+  add(-.92,-16.1,2.6,1.12,.65,false);
+  add(.68,-20.5,1.18,1.16,1.14,true);
+  const mesh=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshStandardMaterial({roughness:1}),pieces.length);
+  pieces.forEach(({matrix,color},i)=>{mesh.setMatrixAt(i,matrix);mesh.setColorAt(i,color);});
+  group.add(mesh);parent.add(group);
+  return {
+   place(origin){
+    group.position.copy(origin);
+    for(const b of blocks)b.world.copy(b.box).translate(origin);
+   },
+   clearance(x,z){
+    let r=Infinity;
+    for(const b of blocks){
+     const dx=Math.max(0,Math.abs(x-b.x)-b.w/2),dz=Math.max(0,Math.abs(z-b.z)-b.d/2);
+     r=Math.min(r,dx*dx+dz*dz);
+    }
+    return r;
+   },
+   barrier(a,b){
+    let t=Infinity;
+    for(const block of blocks){
+     const u=root.PotGameCore.segmentBox(a,b,block.world,.08);
+     if(u!==null)t=Math.min(t,u);
+    }
+    return t===Infinity?null:{t,point:{x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,z:a.z+(b.z-a.z)*t}};
+   },
+   release(){group.removeFromParent();mesh.dispose();mesh.geometry.dispose();mesh.material.dispose();}
+  };
+ }
+
+ function challenge(T,pool,{number=0,stationary=false,obstacles=false,random=Math.random}={}){
+  let cover;
   // Coordinates are relative to the throwing line, with negative Z downrange.
   // The first four span the whole pad even on lower-powered devices.
   // Offset sightlines so short throws don't hide all the longer targets.
@@ -799,7 +961,7 @@ root.TombOutdoorGames={create({T,scene,camera,canvas,loader,height,textures,isUn
    return dx*dx+dz*dz;
   }
   function space(x,z,m){
-   let r=Infinity;
+   let r=cover?cover.clearance(x,z):Infinity;
    for(const o of members)if(o!==m)r=Math.min(r,distanceSq(x,z,o));
    return r;
   }
@@ -901,6 +1063,10 @@ root.TombOutdoorGames={create({T,scene,camera,canvas,loader,height,textures,isUn
   }
   function reset(at){
    pool.hide();members.length=targets.length=0;
+   if(obstacles){
+    cover??=buildCover(T,pool.host.body.parent);
+    cover.place(at);
+   }
    origin=at;hits=wait=frames=sample=0;phase='play';adding=!number;
    flip=random()<.5?-1:1;firstGait=Math.floor(random()*strides.length);
    firstRest=Math.floor(random()*3);falls=[];lastFall=null;
@@ -951,7 +1117,8 @@ root.TombOutdoorGames={create({T,scene,camera,canvas,loader,height,textures,isUn
     if(!sample)sample=now;
     else frames++;
     if(now-sample>=700){
-     if(frames*1000/(now-sample)>=34){add();add();}
+     // The Chromebook low profile is capped at 30 rendered frames per second.
+     if(frames*1000/(now-sample)>=28){add();add();}
      else adding=false;
      if(members.length>=10)adding=false;
      sample=now;frames=0;
@@ -1002,12 +1169,13 @@ root.TombOutdoorGames={create({T,scene,camera,canvas,loader,height,textures,isUn
    const left=members.length-hits;
    return left?left+' still standing.':'All '+hits+' down!';
   }
-  return {targets,reset,update,hit,miss(){},exit:pool.hide,
+  return {targets,reset,update,hit,miss(){},get barrier(){return cover?.barrier;},
+   exit(){pool.hide();cover?.release();cover=null;},
    get count(){return members.length;},get ready(){return hits<members.length;},
    get complete(){return phase==='clap';},
    get celebrating(){return phase==='rise';},
    get title(){return stationary?'Swaying mummies':'Wandering mummies';},
-   get instruction(){return stationary?'Aim higher and use full power for distant mummies.':'Lead the walkers. Aim higher for long throws.';}};
+   get instruction(){return obstacles?'Aim over the walls or step sideways for a clear shot.':stationary?'Aim higher and use full power for distant mummies.':'Lead the walkers. Aim higher for long throws.';}};
  }
 
  root.RangeActor={actor,crowd,challenge};})(window);
@@ -1019,14 +1187,15 @@ root.TombOutdoorGames={create({T,scene,camera,canvas,loader,height,textures,isUn
  if(right!==scene){right.name='Right throwing course';scene.add(right);}
  const origin={...site,y:deck+1.55},layout=root.ThrowingCourseLayout.create({T,scene:right,origin,textures,integrated:true,terrainHeight:height}),movement=root.ThrowingCourseCore.create({world:layout.world,floorAt:layout.floorAt,origin,reducedMotion:matchMedia('(prefers-reduced-motion: reduce)').matches});movement.barrier=layout.barrier;
  for(const mesh of layout.solids)mesh.userData.outdoorSolid=true;
- // The Chromebook only renders the active range during a round. Move the
+ // The game only renders the active range during a round. Move the
  // range and camera together, preserving the valley and all collected items.
  const left=options.isolateRange?new T.Group():scene;
  if(left!==scene){left.name='Left throwing range';scene.add(left);}
- // The existing terrain group includes the valley sky and lights. Exhibits,
+ // Both sides reuse the valley terrain, sky and lights. Exhibits,
  // the other course and the workshop remain outside the active scene.
  const landscape=options.rangeLandscape,details=options.rangeDetails;
- let arena=null,valleyRange=null,courseArena=null,cameraHome=null,playing=null;
+ let arena=null,cameraHome=null,playing=null;
+ // Fallback for older pages that do not supply the landscape.
  function arenaScene(){
   const world=new T.Scene(),y=height(-28,-52);
   world.name='Throwing range only';
@@ -1053,23 +1222,21 @@ root.TombOutdoorGames={create({T,scene,camera,canvas,loader,height,textures,isUn
   if(left===scene||next===playing)return;
   const camera=options.camera;
   if(playing){
-   if(playing===left&&landscape){
+   if(landscape){
     if(details)landscape.add(details);
     scene.add(landscape);
    }
    scene.add(playing);cameraHome.add(camera);cameraHome=null;
   }
   playing=next;
-  if(!playing){arena=null;return;}
-  if(playing===left&&landscape){
-   valleyRange??=new T.Scene();
-   arena=valleyRange;
+  if(!playing)return;
+  if(landscape){
+   arena??=new T.Scene();
    arena.fog=landscape.fog;
    details?.removeFromParent();
    arena.add(landscape);
   }else{
-   courseArena??=arenaScene();
-   arena=courseArena;
+   arena??=arenaScene();
    const offset=playing===right?site.x+28:0;
    for(const child of arena.children)if(child.isMesh){
     child.userData.homeX??=child.position.x;
@@ -1079,7 +1246,9 @@ root.TombOutdoorGames={create({T,scene,camera,canvas,loader,height,textures,isUn
   cameraHome=camera.parent;
   arena.add(playing,camera);
  }
- const games=side=>({...options,onRangeExit(position,goal,hosted){
+ // Both games clone the same six sources. Keep the separately disposable
+ // mummy actors on the ordinary loader.
+ const games=side=>({...options,loader:options.practiceLoader||options.loader,onRangeExit(position,goal,hosted){
   focusRange(null);
   if(hosted)options.onRangeExit(mummy[side].meeting,mummy[side].look,'mummy');
   else options.onRangeExit(position,goal);
@@ -1088,28 +1257,57 @@ root.TombOutdoorGames={create({T,scene,camera,canvas,loader,height,textures,isUn
  const buttons=document.createElement('div');buttons.className='throw-course-movement';buttons.innerHTML='<button data-course-action="run" aria-pressed="false">Hold to run</button><button data-course-action="jump">Jump · Space</button><button data-course-action="crouch" aria-pressed="false">Crouch · C</button>';course.ui.querySelector('.throw-header').append(buttons);
  const run=buttons.querySelector('[data-course-action="run"]'),jump=buttons.querySelector('[data-course-action="jump"]'),crouch=buttons.querySelector('[data-course-action="crouch"]'),touch={forward:0,run:false,jump:false,crouch:false},step=movement.step;
  movement.step=(state,input)=>{if(touch.jump){state=movement.jump(state);touch.jump=false;}if(touch.crouch){state=movement.crouch(state);touch.crouch=false;}return step(state,{...input,forward:input.forward+touch.forward,run:input.run||touch.run});};
- jump.onclick=()=>{touch.jump=true;canvas.focus({preventScroll:true});};crouch.onclick=()=>{touch.crouch=true;canvas.focus({preventScroll:true});};run.addEventListener('pointerdown',e=>{e.preventDefault();run.setPointerCapture(e.pointerId);touch.run=true;touch.forward=1;});function clearTouch(){touch.run=false;touch.forward=0;touch.jump=touch.crouch=false;}for(const event of['pointerup','pointercancel','lostpointercapture'])run.addEventListener(event,clearTouch);window.addEventListener('blur',clearTouch);
+ jump.onclick=()=>{touch.jump=true;canvas.focus({preventScroll:true});};crouch.onclick=()=>{touch.crouch=true;canvas.focus({preventScroll:true});};run.addEventListener('pointerdown',e=>{e.preventDefault();run.setPointerCapture(e.pointerId);touch.run=true;touch.forward=1;});function clearTouch(){touch.run=false;touch.forward=0;touch.jump=touch.crouch=false;strafe=0;}for(const event of['pointerup','pointercancel','lostpointercapture'])run.addEventListener(event,clearTouch);window.addEventListener('blur',clearTouch);
+ const arrows=document.createElement('div');arrows.className='throw-course-movement';arrows.hidden=true;
+ arrows.innerHTML='<button data-side="-1">← Left · A</button><button data-side="1">Right · D →</button>';
+ course.ui.querySelector('.throw-header').append(arrows);
+ let strafe=0;
+ for(const side of [-1,1]){
+  const control=arrows.querySelector('[data-side="'+side+'"]');
+  control.style.touchAction='none';
+  control.addEventListener('pointerdown',e=>{
+   if(e.button!==0||!course.challenge)return;
+   e.preventDefault();control.setPointerCapture(e.pointerId);strafe=side;
+  });
+  for(const type of ['pointerup','pointercancel','lostpointercapture'])control.addEventListener(type,()=>{if(strafe===side)strafe=0;});
+ }
+ movement.strafe=()=>strafe;
  const mummy=root.TombMummy?.create({...options,scene:left,courseScene:right},range,course);
  // Keep the distant runner visible behind the low passage and stairs.
  const signs=layout.group.children.filter(child=>child.isSprite);
- const marker=document.createElement('span'),screen=new T.Vector3();
- marker.hidden=true;
- marker.setAttribute('aria-hidden','true');
- marker.style.cssText='position:absolute;transform:translate(-50%,-100%);line-height:0;pointer-events:none';
- marker.innerHTML='<svg width="24" height="18" viewBox="0 0 24 18"><path d="M2 2H22L12 16Z" fill="#ffdb65" stroke="#302116" stroke-width="2.5" stroke-linejoin="round"/></svg>';
- course.ui.append(marker);
+ const screen=new T.Vector3();
+ const markers=Array.from({length:3},()=>{
+  const marker=document.createElement('span');
+  marker.hidden=true;
+  marker.setAttribute('aria-hidden','true');
+  marker.style.cssText='position:absolute;transform:translate(-50%,-100%);line-height:0;pointer-events:none';
+  marker.innerHTML='<svg width="22" height="16" viewBox="0 0 24 18"><path d="M2 2H22L12 16Z" fill="#ffdb65" stroke="#302116" stroke-width="2.5" stroke-linejoin="round"/></svg>';
+  course.ui.append(marker);return marker;
+ });
  function locateRunner(camera){
   const race=course.challenge;
-  if(!race?.ready){marker.hidden=true;return;}
-  const box=race.targets[0].bounds;
-  box.getCenter(screen);
-  if(screen.distanceToSquared(camera.position)<49){marker.hidden=true;return;}
-  screen.y=box.max.y+.2;
-  screen.project(camera);
-  marker.hidden=Math.abs(screen.z)>1||Math.abs(screen.x)>1||Math.abs(screen.y)>1;
-  if(marker.hidden)return;
-  marker.style.left=(1+screen.x)*50+'%';
-  marker.style.top=(1-screen.y)*50+'%';
+  for(let i=0;i<markers.length;i++){
+   const marker=markers[i],target=race?.targets[i];
+   marker.hidden=true;
+   if(!race?.ready||!target||target.broken)continue;
+   const box=target.bounds;
+   box.getCenter(screen);
+   if(screen.distanceToSquared(camera.position)<49)continue;
+   screen.y=box.max.y+.2;screen.project(camera);
+   if(Math.abs(screen.z)>1||Math.abs(screen.x)>1||Math.abs(screen.y)>1)continue;
+   // Stack close pointers above one another without moving their tips sideways.
+   const x=(1+screen.x)*.5*window.innerWidth;
+   let y=(1-screen.y)*.5*window.innerHeight;
+   for(let j=0;j<i;j++){
+    const prior=markers[j];
+    if(!prior.hidden&&Math.abs(x-prior.px)<22&&Math.abs(y-prior.py)<17){
+     y=prior.py-17;j=-1;
+    }
+   }
+   marker.px=x;marker.py=y;marker.hidden=false;
+   marker.style.left=(1+screen.x)*50+'%';
+   marker.style.top=y+'px';
+  }
  }
  if(mummy?.right)document.getElementById('course-outside-pot-game').onclick=mummy.visitCourse;
  let paused=false,lastReport=0;
@@ -1118,6 +1316,14 @@ root.TombOutdoorGames={create({T,scene,camera,canvas,loader,height,textures,isUn
   play(right,target){return (right?course:range).start({target});},
   colliders:[...range.colliders,...course.colliders,...layout.solids],
   get playingRange(){return (range.active||course.active)&&left!==scene;},
+  get activity(){
+   if(course.active)return course.challenge?'Stop the mummy':'Pot speed run';
+   if(range.active)return range.challenge?'Mummy crowd':'Throwing-stick practice';
+   return null;
+  },
+  get round(){return (course.active?course:range).readRound();},
+  aimAt(yaw,pitch){(course.active?course:range).aimAt(yaw,pitch);},
+  pause(){if(this.active)(course.active?course:range).pause();},
   get playScene(){return cameraHome?arena:null;},
   get active(){return range.active||course.active;},get movement(){return course.active?course.movement:null;},get inspectionGroup(){return course.active?course.inspectionGroup:range.inspectionGroup;},
   update(dt,state){
@@ -1133,12 +1339,19 @@ root.TombOutdoorGames={create({T,scene,camera,canvas,loader,height,textures,isUn
    for(const sign of signs)sign.visible=!course.challenge;
    status.hidden=!course.active;
    if(!course.active){clearTouch();return;}
+   arrows.hidden=!course.challenge;buttons.hidden=!!course.challenge;
    if(performance.now()-lastReport<100)return;
    lastReport=performance.now();
+   if(course.challenge){
+    status.querySelector('#course-stage').textContent='Wave '+course.challenge.wave+' of 3';
+    status.querySelector('#course-instruction').textContent=course.challenge.hint;
+    status.querySelector('#course-progress').textContent='Raised platform · A / D to move sideways';
+    return;
+   }
    const m=course.movement,z=m.z-origin.z;
-   status.querySelector('#course-stage').textContent=course.challenge?'Stop the mummy':z>-3?'Start · run and throw':z>-9?'Hurdles · Space to jump':z>-12.5?'Low passage · C to crouch':z>-19.5?'Steps · climb and descend':z>-23.5?'Weave · A / D':z>-27?'Gap · run and Space':'Finish';
-   status.querySelector('#course-instruction').textContent=course.challenge?course.challenge.hint:course.timedFinish?'Finished in '+course.timedFinish+' s':z<=-30.7?'Finish the remaining pots. The clock is still running.':course.potsDone?'All pots down! Cross the finish line.':'Double-tap W / Shift runs · Space jumps · C crouches · hold left-click to charge · release to throw';
-   status.querySelector('#course-progress').textContent=(!root.MummyChase?'':course.challenge?'':course.clock+' s · ')+(m.crouched?'Crouching':!m.grounded?'Airborne':m.running?'Running':'Walking')+' · '+(m.motion?.speed||0).toFixed(1)+' m/s · '+Math.max(0,-z).toFixed(1)+' m along course';run.setAttribute('aria-pressed',String(m.running));crouch.setAttribute('aria-pressed',String(m.crouched));crouch.textContent=m.crouched?'Stand · C':'Crouch · C';
+   status.querySelector('#course-stage').textContent=z>-3?'Start · run and throw':z>-9?'Hurdles · Space to jump':z>-12.5?'Low passage · C to crouch':z>-19.5?'Steps · climb and descend':z>-23.5?'Weave · A / D':z>-27?'Gap · run and Space':'Finish';
+   status.querySelector('#course-instruction').textContent=course.timedFinish?'Finished in '+course.timedFinish+' s':z<=-30.7?'Finish the remaining pots. The clock is still running.':course.potsDone?'All pots down! Cross the finish line.':'Double-tap W / Shift runs · Space jumps · C crouches · hold left-click to charge · release to throw';
+   status.querySelector('#course-progress').textContent=(!root.MummyChase?'':course.clock+' s · ')+(m.crouched?'Crouching':!m.grounded?'Airborne':m.running?'Running':'Walking')+' · '+(m.motion?.speed||0).toFixed(1)+' m/s · '+Math.max(0,-z).toFixed(1)+' m along course';run.setAttribute('aria-pressed',String(m.running));crouch.setAttribute('aria-pressed',String(m.crouched));crouch.textContent=m.crouched?'Stand · C':'Crouch · C';
    const action=m.crouched?'Stand · Space':'Jump · Space';
    if(jump.textContent!==action)jump.textContent=action;},
   updatePlayer(avatar,audio,dt){if(!course.active)return;const m=course.movement;avatar.update(dt,{x:m.x,z:m.z,feet:m.feet,height:m.height,grounded:m.grounded,crouched:m.crouched,started:true,paused,running:m.running,animationSpeed:m.motion?.speed,playbackRate:m.motion?.playbackRate,bodyEyeOffset:.24});audio.update({x:m.x,z:m.z,grounded:m.grounded,crouched:m.crouched,active:!paused,stepLength:m.motion?.stride});},

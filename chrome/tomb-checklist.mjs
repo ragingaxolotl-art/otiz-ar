@@ -46,7 +46,7 @@ const route = [
     ['Throwing-stick practice', 'Aim and release a charged throw. Clear all six pots on the left and reset them.'],
     ['Mummy crowd', 'Meet the left mummy. Choose six wandering mummies. Knock them all down and wait for them to get up and applaud. Try Play again.'],
     ['Pot speed run', 'Meet the right mummy. Hit six pots, jump both hurdles, crouch under the roof, climb the steps, weave and jump the gap. Cross the finish line and check the time.'],
-    ['Stop the mummy', 'Let the runner reach you once. Retry and stop three runs. Check the win, then play again and exit.']
+    ['Stop the mummy', 'Let the runner reach you once. Retry from the raised line. Stop waves of one, two and three runners using only sideways movement. Check the win, then play again and exit.']
   ]]
 ];
 

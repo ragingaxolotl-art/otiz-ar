@@ -1,6 +1,6 @@
 import { markPhoto } from './tomb-markup.mjs?v=tour1';
 import { createPhotoReview, approveAll, undoApproval, setReviewed } from './tomb-photo-review.mjs?v=tour3';
-import { createChecklist } from './tomb-checklist.mjs?v=tour2';
+import { createChecklist } from './tomb-checklist.mjs?v=waves-1';
 import { createRecorder, showRecovery } from './tomb-recorder.mjs?v=tour3';
 import { incidentTitle, incidentLines, checklistLines, routeSummary, traceData } from './tomb-incidents.mjs?v=tour3';
 import { makeReports } from './tomb-report.js?v=tour3';
@@ -64,7 +64,7 @@ function bootTour(){
   tour=new AbortController();
   const {signal}=tour;
   game.credentialless=true;
-  const module=import('./tomb-tour.mjs?v=tour2');
+  const module=import('./tomb-tour.mjs?v=waves-1');
   module.catch(()=>{if(!signal.aborted)finish('The self-test files could not load. Please try again.');});
   startingTimeout=setTimeout(()=>{if(!runner)finish('The game took too long to start. Please retry.');},120000);
   game.tombTest={
@@ -714,7 +714,7 @@ $('start').onclick = async () => {
     started = Date.now();
     startRecording();
     if(automatic)bootTour();
-    game.src = 'tomb.html?version=inside&playtest=1&tester=tour2'+(automatic?'&graphics=low&benchmark=1':'');
+    game.src = 'tomb.html?version=inside&playtest=1&tester=waves-1'+(automatic?'&graphics=low&benchmark=1':'');
     timer = setInterval(tick,250);
     resume();
   } catch (error) {
