@@ -21,8 +21,14 @@
   const vx=-ride.speed*Math.sin(ride.yaw),vz=-ride.speed*Math.cos(ride.yaw);
   const speed=23,shot=C.makeShot(origin,1);
   const v=shot.velocity;
-  v.x=vx+dir.x*speed;v.y=dir.y*speed;v.z=vz+dir.z*speed;
-  if(!goal)return shot;
+  if(!goal){
+   // For open sky, cancel motion across the aim ray while preserving
+   // the 23 m/s throw speed relative to the moving chariot.
+   const along=vx*dir.x+vz*dir.z;
+   const rate=along+Math.sqrt(speed*speed+along*along-vx*vx-vz*vz);
+   v.x=dir.x*rate;v.y=dir.y*rate;v.z=dir.z*rate;
+   return shot;
+  }
   const dx=goal.x-origin.x,dy=goal.y-origin.y,dz=goal.z-origin.z;
   let t=Math.max(.06,Math.hypot(dx,dy,dz)/speed);
   for(let i=0;i<12;i++){
@@ -177,12 +183,31 @@
    }
    return best;
   }
+  const still=new T.Vector3();
+  function groundAim(){
+   // Find the patch of sand under the pointer at the instant of release.
+   const below=d=>{
+    ray.ray.at(d,center);
+    return center.y<=height(center.x,center.z)+.025;
+   };
+   for(let d=1;d<=29;d++){
+    if(!below(d))continue;
+    let lo=d-1,hi=d;
+    for(let i=0;i<9;i++){
+     const mid=(lo+hi)/2;
+     if(below(mid))hi=mid;else lo=mid;
+    }
+    return ray.ray.at(hi,center);
+   }
+   return null;
+  }
   function fire(x,y,s){
    if(!ready||cooldown>0||hits===total||s.free)return false;
    if(Math.abs(s.speed)<.5){tell('Start moving to throw');return false;}
    const b=aim(x,y),dir=ray.ray.direction;
-   const origin=new T.Vector3(.43,-.17,-.48).applyQuaternion(view.quaternion).add(view.position);
-   const shot=launch(C,origin,s,dir,b?.bounds.getCenter(center),b?.velocity);
+   const origin=ray.ray.at(.55,new T.Vector3());
+   const goal=b?b.bounds.getCenter(center):groundAim();
+   const shot=launch(C,origin,s,dir,goal,b?.velocity||still);
    shot.object=stick.clone(true);shot.object.scale.setScalar(.72);shot.object.position.copy(origin);
    shot.yaw=Math.atan2(-shot.velocity.x,-shot.velocity.z);
    root.add(shot.object);flights.push(shot);throws++;cooldown=.32;
