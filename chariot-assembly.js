@@ -40,19 +40,35 @@
   }
   // The study and the book always use the unhitched source. Only the
   // outdoor display moves, after the player has recorded the complete cart.
-  let rig=null,elapsed=0,rolling=false,lastUI='';
+  let rig=null,preparing=false,elapsed=0,rolling=false,lastUI='';
+  function prepareHorse(){
+   if(rig||preparing||typeof window==="undefined"||!window.TombHorse)return;
+   // A cached room can still have the synchronous horse factory.
+   if(!window.TombHorse.prepare){rig=window.TombHorse.create(T);return;}
+   preparing=true;
+   window.TombHorse.prepare(T).then(model=>{
+    rig=model;
+    preparing=false;
+   });
+  }
   const replay=document.createElement('button');
-  if(chrome){
+  if(typeof window!=='undefined'&&window.TombHorse){
+   replay.hidden=true;
    replay.id='chariot-replay';replay.textContent='Replay horse and chariot';
-   replay.onclick=()=>{if(canAct()&&atSite()&&!rolling){visit();message('Watch the wheels turn as the horse pulls the chariot.');startPass();}};
+   replay.onclick=()=>{if(rig&&canAct()&&atSite()&&!rolling){startPass();}};
    panel.append(replay);
   }
   function startPass(){
-   if(!rig){
-    rig=window.TombHorse.create(T);
+   if(!rig.horse.parent){
     group.add(rig.horse);
     sign.visible=ring.visible=false;
+    pad.rotation.z=Math.PI/2;
    }
+   // Watch from the side of the rotated pad on both the first pass and replay.
+   // The right course runs toward -Z. The horse and cart both face local -Z.
+   const x=site.x+5.4;
+   onVisit({x,z:site.z,feet:height(x,site.z)},{x:site.x,y:group.position.y+1,z:site.z},'chariot');
+   message('Watch the wheels turn as the horse pulls the chariot.');
    elapsed=0;rolling=true;movePass(0);
   }
   function movePass(dt){
@@ -63,9 +79,9 @@
    const amount=Math.min(1,edge/ramp);
    const p=(edge<ramp?edge*edge/(2*ramp):edge-ramp/2)/(1-ramp);
    const metres=3.08*(t<.5?p:1-p);
-   assembled.rotation.y=rig.horse.rotation.y=-Math.PI/2;
-   assembled.position.set(-3.44+metres,.532074*scale+.023,0);
-   rig.horse.position.set(assembled.position.x+2.06,.015,0);
+   assembled.rotation.y=rig.horse.rotation.y=0;
+   assembled.position.set(0,.532074*scale+.023,3.44-metres);
+   rig.horse.position.set(0,.015,assembled.position.z-2.06);
    rig.pose(metres,amount);
    for(const id of ['chariot-left-wheel','chariot-right-wheel'])staging.get(id).rotation.x=-metres/.46;
    rolling=t<1;
@@ -73,7 +89,7 @@
   function compact(){
    const near=atSite(),next=nextPart(fitted),complete=isCollected(record.id);
    const available=next&&isCollected(next.id),found=collected().length;
-   const key=[near,fitted.length,found,complete,!!anim,rolling,ready,canAct()].join('/');
+   const key=[near,fitted.length,found,complete,!!anim,rolling,!!rig,ready,canAct()].join('/');
    if(lastUI===key)return;
    lastUI=key;
    $('find').hidden=true;
@@ -82,12 +98,12 @@
    $('fit').hidden=!near||complete||(!available&&!awaitingStudy());
    $('fit').disabled=!ready||!!anim||!near||!canAct()||complete||(!available&&!awaitingStudy());
    $('fit').textContent=next?'Fit '+next.name.toLowerCase()+' · '+(fitted.length+1)+'/3':'Examine chariot';
-   replay.hidden=!near||!complete||rolling||!window.TombHorse;
+   replay.hidden=!near||!complete||rolling||!rig;
   }
   function ui(){if(chrome){compact();return;}const found=collected(),next=nextPart(fitted),near=atSite();$('progress').textContent=found.length+' / '+parts.length+' parts collected · '+fitted.length+' / '+parts.length+' fitted';$('instruction').textContent=!ready?'Preparing the chariot…':awaitingStudy()?'Examine the finished chariot and collect it in your Pixel book.':!next?'Chariot complete! Walk around it to inspect your work.':anim?'Fitting '+anim.part.name+'…':!found.includes(next.id)?'Find the '+next.name.toLowerCase()+' in the antechamber.':!near?'Your '+next.name.toLowerCase()+' is waiting outside. Visit the workshop to fit it.':next.hint+' Click its waiting model or choose Fit '+next.name.toLowerCase()+'.';$('fit').textContent=awaitingStudy()?'Examine chariot':next?'Fit '+next.name.toLowerCase():'Chariot complete';$('fit').disabled=!ready||!!anim||!near||(!awaitingStudy()&&(!next||!found.includes(next.id)))||!canAct();$('find').hidden=!next||found.includes(next.id);$('visit').hidden=near;for(const p of parts){const b=buttons.get(p.id),done=fitted.includes(p.id),has=found.includes(p.id);b.textContent=(done?'✓ ':has?'Ready · ':'Find · ')+p.name;b.disabled=!ready||!!anim||!near||!canFit(p.id,found,fitted)||!canAct();b.setAttribute('aria-pressed',String(done));}}
   function visit(){if(!canAct())return;onVisit({x:site.x,z:site.z+4.7,feet:height(site.x,site.z+4.7)},{x:site.x,y:group.position.y+1,z:site.z},'chariot');}
   $('visit').onclick=visit;$('find').onclick=()=>{if(canAct()){const p=nextPart(fitted);if(p)onFind(p.id);}};$('fit').onclick=()=>{const p=nextPart(fitted);if(p)fit(p.id);else study();};
-  function fit(id){if(!ready||anim||!canAct())return false;if(!atSite()){message('Visit the outdoor chariot workshop to fit your parts.');return false;}if(!canFit(id,collected(),fitted)){const p=nextPart(fitted);message(p?'Fit the '+p.name.toLowerCase()+' first.':'Your chariot is already complete.');return false;}const part=parts.find(p=>p.id===id),mesh=staging.get(id);group.attach(mesh);anim={part,mesh,time:0,from:mesh.position.clone(),rotation:mesh.quaternion.clone(),target:models.get(id).position.clone().multiplyScalar(scale).add(assembled.position)};ui();return true;}
+  function fit(id){if(!ready||anim||!canAct())return false;if(!atSite()){message('Visit the outdoor chariot workshop to fit your parts.');return false;}if(!canFit(id,collected(),fitted)){const p=nextPart(fitted);message(p?'Fit the '+p.name.toLowerCase()+' first.':'Your chariot is already complete.');return false;}prepareHorse();const part=parts.find(p=>p.id===id),mesh=staging.get(id);group.attach(mesh);anim={part,mesh,time:0,from:mesh.position.clone(),rotation:mesh.quaternion.clone(),target:models.get(id).position.clone().multiplyScalar(scale).add(assembled.position)};ui();return true;}
   function attach(source){for(const p of parts){const node=source.getObjectByName(p.node);if(!node)throw Error('Missing chariot part '+p.node);models.set(p.id,node);const mesh=node.clone(true);mesh.position.set(p.stage[0],0,p.stage[1]);mesh.rotation.z=p.turn;mesh.scale.setScalar(scale);mesh.updateMatrixWorld(true);const bounds=new T.Box3().setFromObject(mesh);mesh.position.y=.06-bounds.min.y;mesh.visible=false;staged.add(mesh);staging.set(p.id,mesh);const tag=label(p.name,1.55);tag.position.set(p.stage[0],.2,p.stage[1]+.65);tag.visible=false;group.add(tag);labels.set(p.id,tag);const outline=node.clone(true);outline.position.multiplyScalar(scale);outline.scale.setScalar(scale);outline.traverse(o=>{if(o.isMesh){o.material=new T.MeshBasicMaterial({color:0xffe5a2,wireframe:true,transparent:true,opacity:.055,depthWrite:false});o.castShadow=false;}});outline.visible=false;ghosts.add(outline);outlines.set(p.id,outline);}ready=true;ui();}
   function target(point=null){if(!ready||!group.visible||anim||!atSite()||!canAct())return null;ray.setFromCamera(point||new T.Vector2(),camera);ray.far=6;
    if(awaitingStudy()&&(ray.intersectObject(assembled,true).length||ray.intersectObject(sign,true).length)){
@@ -95,14 +111,18 @@
    }
    const next=nextPart(fitted);if(next&&isCollected(next.id)){const mesh=staging.get(next.id);if(mesh.visible&&ray.intersectObject(mesh,true).length)return{label:'Fit '+next.name,verb:'Fit',action:()=>fit(next.id)};}if(sign.visible&&ray.intersectObject(sign,true).length)return{label:'Chariot workshop',verb:'Build',action:()=>{ui();const next=nextPart(fitted);if(next&&isCollected(next.id))fit(next.id);else if(next)message('Find the '+next.name.toLowerCase()+' in the tomb.');else message('Your chariot is complete.');}};return null;}
   function update(dt,{outside,paused=false}){group.visible=outside;
-   if(chrome){
-    const active=outside&&!paused&&canAct();
-    panel.hidden=!active;
-    if(active&&atSite()&&fitted.length===parts.length&&isCollected(record.id)){
-     if(!rig&&window.TombHorse)startPass();
-     else if(rolling)movePass(dt);
-    }
-   }else panel.hidden=!outside;document.body?.classList.toggle('at-chariot-workshop',outside&&atSite());const found=collected(),key=found.join('|');if(key!==lastCollected){lastCollected=key;for(const p of parts)staging.get(p.id)&&(staging.get(p.id).visible=found.includes(p.id)&&!fitted.includes(p.id));if(found.length&&!announced){announced=true;message('Chariot parts wait at the workshop outside. Collect all three and fit them together.');}}const next=nextPart(fitted);for(const p of parts){const tag=labels.get(p.id);if(tag)tag.visible=isCollected(p.id)&&!fitted.includes(p.id)&&anim?.part.id!==p.id;const outline=outlines.get(p.id);if(outline)outline.visible=next?.id===p.id&&isCollected(p.id)&&!anim;}
+   const active=outside&&!paused&&canAct();
+   panel.hidden=chrome?!active:!outside;
+   // The classic Mac workshop records the completed cart directly in onComplete.
+   // The study version waits until the player saves the assembled cart.
+   const finished=fitted.length===parts.length&&!awaitingStudy();
+   if(active&&atSite()&&finished){
+    if(!rig)prepareHorse();
+    else if(!rig.horse.parent)startPass();
+    else if(rolling)movePass(dt);
+   }
+   if(!chrome)replay.hidden=!active||!atSite()||!finished||rolling||!rig;
+   document.body?.classList.toggle('at-chariot-workshop',outside&&atSite());const found=collected(),key=found.join('|');if(key!==lastCollected){lastCollected=key;for(const p of parts)staging.get(p.id)&&(staging.get(p.id).visible=found.includes(p.id)&&!fitted.includes(p.id));if(found.length&&!announced){announced=true;message('Chariot parts wait at the workshop outside. Collect all three and fit them together.');}}const next=nextPart(fitted);for(const p of parts){const tag=labels.get(p.id);if(tag)tag.visible=isCollected(p.id)&&!fitted.includes(p.id)&&anim?.part.id!==p.id;const outline=outlines.get(p.id);if(outline)outline.visible=next?.id===p.id&&isCollected(p.id)&&!anim;}
    if(anim&&!paused){anim.time+=dt;const t=Math.min(1,anim.time/1.25),e=t*t*(3-2*t);anim.mesh.position.lerpVectors(anim.from,anim.target,e);anim.mesh.position.y+=Math.sin(t*Math.PI)*.7;anim.mesh.quaternion.slerpQuaternions(anim.rotation,new T.Quaternion(),e);if(t===1){const p=anim.part;assembled.attach(anim.mesh);fitted.push(p.id);outlines.get(p.id).visible=false;anim=null;if(fitted.length===parts.length){
      // Let the last frame of the wheel animation render before moving the canvas.
      if(onStudy){

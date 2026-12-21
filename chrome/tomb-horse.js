@@ -1,8 +1,57 @@
-/* A small, articulated teaching model. Dimensions in metres, facing local -Z.
-   Cross sections run from croup to muzzle. One vertex-colour batch per moving part. */
+// Warriors transition • “knight riding a Horse” by kratosgd96, CC BY 4.0.
+// https://skfb.ly/poEW8 • https://creativecommons.org/licenses/by/4.0/
+// Rider removed, coat and hair from the transition, new harness and walk.
 (function(root){
  'use strict';
- function create(T){
+ const url='assets/egypt/models/warriors-pinto.glb?v=walk-1';
+ function addShadows(T,horse){
+  // Soft contact shadow, shared with the basket, also on low graphics.
+  const pad=document.createElement('canvas');pad.width=pad.height=64;
+  const ctx=pad.getContext('2d'),fade=ctx.createRadialGradient(32,32,0,32,32,32);
+  fade.addColorStop(0,'#47312f');fade.addColorStop(.63,'#47312fa6');fade.addColorStop(1,'#47312f00');ctx.fillStyle=fade;ctx.fillRect(0,0,64,64);
+  const shade=new T.MeshBasicMaterial({map:new T.CanvasTexture(pad),transparent:true,opacity:.52,depthWrite:false});
+  for(const [z,w,l] of [[0,1.08,2.84],[2.68,2.51,1.8]]){
+   const shadow=new T.Mesh(new T.PlaneGeometry(w,l),shade);
+   shadow.rotation.x=-Math.PI/2;shadow.position.set(0,.003,z);horse.add(shadow);
+  }
+ }
+ function pinto(T,{scene:horse,animations}){
+  horse.name='Warriors pinto and chariot harness';
+  horse.traverse(node=>{if(node.isMesh)node.castShadow=true;});
+  addShadows(T,horse);
+  const mixer=new T.AnimationMixer(horse);
+  const clip=T.AnimationClip.findByName(animations,'Pull_chariot');
+  if(!clip)throw Error('Missing pinto walk');
+  const walk=mixer.clipAction(clip);
+  walk.setLoop(T.LoopOnce,1);
+  walk.clampWhenFinished=true;
+  walk.play();
+  function pose(metres){
+   // Each second of the clip corresponds to one metre of travel.
+   // Reset on replay so the clamped final frame releases.
+   if(metres===0)walk.reset().play();
+   mixer.setTime(Math.min(metres,clip.duration));
+  }
+  pose(0);
+  return {horse,pose};
+ }
+ async function prepare(T){
+  let timer;
+  try{
+   const timeout=new Promise((_,reject)=>{
+    timer=setTimeout(()=>reject(Error('Horse loading timed out')),12000);
+   });
+   const source=await Promise.race([new T.GLTFLoader().loadAsync(url),timeout]);
+   return pinto(T,source);
+  }catch(error){
+   console.warn('Using the offline chariot horse.',error);
+   return fallback(T);
+  }finally{clearTimeout(timer);}
+ }
+ root.TombHorse={prepare,create:fallback};
+
+ // Keep the original articulated bay for a missing asset or offline replay.
+ function fallback(T){
   const horse=new T.Group();
   horse.name='Bay horse and showcase harness';
   const tau=Math.PI*2, chestnut=0x934728, wood=0x51231b, black=0x291b1d, gold=0xe6a737, blue=0x135468, ivory=0xffe5b2;
@@ -106,15 +155,7 @@
    mesh.frustumCulled=false;
    legs.push({fore,side,phase:(side===1?.5:0)+(fore?.25:0),pos,rest:pos.array.slice(),mat:mesh.geometry});
   }
-  // Soft contact shadow, shared with the basket, also on low graphics.
-  const pad=document.createElement('canvas');pad.width=pad.height=64;
-  const ctx=pad.getContext('2d'),fade=ctx.createRadialGradient(32,32,0,32,32,32);
-  fade.addColorStop(0,'#47312f');fade.addColorStop(.63,'#47312fa6');fade.addColorStop(1,'#47312f00');ctx.fillStyle=fade;ctx.fillRect(0,0,64,64);
-  const shade=new T.MeshBasicMaterial({map:new T.CanvasTexture(pad),transparent:true,opacity:.52,depthWrite:false});
-  for(const [z,w,l] of [[0,1.08,2.84],[2.465,2.51,1.8]]){
-   const shadow=new T.Mesh(new T.PlaneGeometry(w,l),shade);
-   shadow.rotation.x=-Math.PI/2;shadow.position.set(0,.003,z);horse.add(shadow);
-  }
+  addShadows(T,horse);
   function pose(distance,amount){
    const stride=distance/1.54,bob=Math.sin(tau*stride*2)*amount;
    body.position.y=.021*bob;headRig.rotation.x=.046*bob;
@@ -135,5 +176,5 @@
   }
   return {horse,pose};
  }
- root.TombHorse={create};
+
 })(window);

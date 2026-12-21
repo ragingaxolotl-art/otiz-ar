@@ -1,0 +1,15 @@
+{
+  "name": "Warriors pinto, chariot walk",
+  "source": "knight riding a Horse",
+  "author": "kratosgd96",
+  "url": "https://skfb.ly/poEW8",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "sourceFile": "Media Production/output/warriors-knight/source/Warriors-Knight.fbx",
+  "sourceMesh": "Horse_Mesh",
+  "changes": "Isolated the horse from the mounted rider. Reused the Warriors transition's bind-space pinto and eye patterns. Adapted its ivory mane and tail, fitted blue and gold tack and authored a four-beat walk for the chariot.",
+  "use": "Outdoor demonstration only. This illustrative horse and harness are not identified as excavated objects.",
+  "clip": "Pull_chariot",
+  "travelMetres": 3.08,
+  "facing": "-Z"
+}
