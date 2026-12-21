@@ -1,7 +1,7 @@
-/* Load just the nearby range host. Both games share geometry across their active characters. */
+/* The two mummy games share geometry across their active characters. */
 (function(root){
  'use strict';
- const loadAt=14, unloadAt=19, talkAt=4;
+
 
  function dispose(model){
   model.scene.removeFromParent();
@@ -442,128 +442,7 @@
  }
 
  function create(options,range,course){
-  const {T,scene,camera,loader,height,isUnlocked,mummyRevealed,onVisit,onMummyMenu,message}=options;
-  function site(x,z,y=height(x,z)){
-   const home=new T.Vector3(x,y,z);
-   return {home,meeting:{x,z:z+2.7},look:{x,z,y:y+1.12},
-    box:new T.Box3(new T.Vector3(x-.5,y,z-.46),new T.Vector3(x+.5,y+1.92,z+.46))};
-  }
-  const left=site(-25,-50,Math.max(height(-25,-50),height(-28,-52)+.073));
-  const right=root.MummyChase?site(35.2,-39.6):null;
-  let near=left,selected=left;
-  const distanceTo=site=>Math.hypot(camera.position.x-site.home.x,camera.position.z-site.home.z);
-  const ray=new T.Raycaster(),middle=new T.Vector2();
-  let pool=null,player=null,pending=false,wanted=false,available=false,retryAt=0;
-  const visit=document.createElement('button');
-  visit.id='visit-mummy';visit.textContent='Left · Meet the mummy';visit.hidden=visit.disabled=true;
-  visit.onclick=()=>{if(available)onVisit(left.meeting,left.look,'mummy');};
-  document.getElementById('outside-activities').prepend(visit);
-  const menu=document.createElement('dialog');
-  menu.id='mummy-offer';menu.setAttribute('aria-labelledby','mummy-title');
-  const leftMenu=`
-   <form method="dialog">
-    <p class="mummy-kicker">Throwing sticks &nbsp; ◆ &nbsp; Left range</p>
-    <h2 id="mummy-title">Pick your target</h2>
-    <p>Want to practise on the pots, or try to catch me?</p>
-    <button value="pots"><strong>Pots</strong><span>Break or knock over all six pots.</span></button>
-    <button value="mummy"><strong>Mummy crowd</strong><span>Knock them all down for a round of applause.</span></button>
-    <label>Movement <select name="motion"><option value="walk">Wander</option><option value="stay">Stay in place</option></select></label>
-    <label>Obstacles <select name="cover"><option value="clear">Clear range</option><option value="cover">Crates and walls</option></select></label>
-    <label>Mummies <select name="size"><option value="0">Auto (4–10)</option>${[4,5,6,7,8,9,10].map(n=>'<option>'+n+'</option>').join('')}</select></label>
-    <small style="color:#f4d897"><a style="color:inherit" href="https://skfb.ly/pPwMn" target="_blank" rel="noopener">Stylized Halloween Characters</a> by WillowBoxArt · <a style="color:inherit" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · adapted, rigged and animated</small>
-    <button value="cancel">Maybe later</button>
-   </form>`;
-  const rightMenu=`
-   <form method="dialog">
-    <p class="mummy-kicker">Run &amp; throw &nbsp; ◆ &nbsp; Right course</p>
-    <h2 id="mummy-title">Ready to race?</h2>
-    <p>Race through the course or defend the raised throwing line.</p>
-    <button value="pots"><strong>Pot speed run</strong><span>Knock over all six pots and cross the finish line as fast as you can.</span></button>
-    <button value="mummy"><strong>Stop the mummy</strong><span>Stop six in waves of 1, 2 and 3. Move left or right with A and D.</span></button>
-    <button value="cancel">Maybe later</button>
-   </form>`;
-  document.body.append(menu);
-  menu.addEventListener('close',()=>{
-   onMummyMenu(false);
-   if(!available||range.active||course.active)return;
-   if(menu.returnValue==='pots'||menu.returnValue==='mummy'){
-    const chase=selected===right,game=chase?course:range;
-    if(menu.returnValue==='pots')game.start({hosted:true});
-    else if(player)game.start({hosted:true,target:chase?root.MummyChase.create(T,pool):challenge(T,pool,{
-     number:Number(menu.querySelector('[name="size"]').value),
-     obstacles:menu.querySelector('[name="cover"]').value==='cover',
-     stationary:menu.querySelector('[name="motion"]').value==='stay'
-    })});
-   }
-  });
-  function talk(){
-   if(!player||!available||menu.open)return;
-   if(!options.dialogue)return offer();
-   root.TombDialogue.greetMummy(T,player,options.dialogue,near===right,offer);
-  }
-  function offer(){
-   if(!player||!available||menu.open)return;
-   selected=near;menu.innerHTML=selected===right?rightMenu:leftMenu;
-   onMummyMenu(true);menu.returnValue='cancel';menu.showModal();
-  }
-  async function load(){
-   pending=true;
-   try{
-    const site=near,url=site===left?'assets/egypt/games/orange-mummy.glb?v=3':'assets/egypt/games/tiny-mummy.glb?v=run-5';
-    const model=await loader.loadAsync(url);
-    T.Cache?.remove(url);
-    if(!wanted||site!==near){dispose(model);return;}
-    pool=crowd(T,model,site===right);player=pool.host;
-    player.body.position.copy(near.home);
-    const parent=site===right?options.courseScene:scene;
-    (parent||scene).add(player.body);
-   }catch(e){
-    retryAt=performance.now()+15000;
-    console.warn('Mummy unavailable',e);
-    if(wanted)message('The mummy could not load. The pot games are still available.');
-   }finally{pending=false;}
-  }
-  function update(dt,{outside,paused}){
-   const unlocked=mummyRevealed()&&isUnlocked('throwing-sticks-ai');
-   if(available!==unlocked){
-    available=unlocked;visit.hidden=visit.disabled=!available;
-    if(right)document.getElementById('course-outside-pot-game').textContent=available?'Right · Run & throw':'Run & throw course';
-   }
-   if(range.challenge||course.challenge)return;
-   if(!available&&!player&&!pending)return;
-   near=!right||distanceTo(left)<distanceTo(right)?left:right;
-   const distance=distanceTo(near);
-   const home=near.home;
-   wanted=outside&&available&&!range.active&&!course.active&&distance<=(wanted?unloadAt:loadAt);
-   if(player&&pool.runners!==(near===right)){(pool||player).release();pool=player=null;}
-   if(!wanted){
-    if(player&&outside&&available&&distance<=unloadAt&&(range.active||course.active)){player.body.visible=false;return;}
-    if(player){(pool||player).release();pool=player=null;}
-    return;
-   }
-   if(!player){
-    if(!pending&&performance.now()>=retryAt)load();
-    return;
-   }
-   player.body.position.copy(near.home);
-   player.body.scale.setScalar(1);player.fade(1);
-   player.body.visible=true;
-   player.body.rotation.y=Math.atan2(camera.position.x-home.x,camera.position.z-home.z);
-   player.play('Idle',1,false,0);
-   if(!paused&&!document.hidden)player.tick(dt);
-  }
-  function target(point){
-   if(!player||!wanted||menu.open||distanceTo(near)>talkAt)return null;
-   ray.setFromCamera(point||middle,camera);
-   return ray.ray.intersectsBox(near.box)?{verb:'Talk',label:'Talk to the mummy',action:talk}:null;
-  }
-  // The outdoor shortcut takes players to the same host as walking up to the ramp.
-  function visitCourse(){
-   if(!available||performance.now()<retryAt){course.start();return;}
-   if(player&&near===right&&camera.position.distanceTo(right.home)<talkAt){talk();return;}
-   onVisit(right.meeting,right.look,'mummy');
-  }
-  return {target,update,left,right,visitCourse};
+  return root.ValleyGuides.create(options,range,course,{crowd,challenge,dispose});
  }
  root.TombMummy={create,crowd};
 })(window);

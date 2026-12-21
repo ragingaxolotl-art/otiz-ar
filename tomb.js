@@ -1017,7 +1017,7 @@
    return;
   }
   camera.updateMatrixWorld();
-  const activity=ranger?.target(point)||chariotWorkshop?.target(point)||outdoorGames?.target();
+  const activity=ranger?.target(point)||chariotWorkshop?.target(point)||outdoorGames?.target(point);
   if(activity){
    focus=null;detail.clear();$('pick').disabled=false;
    $('pick-label').textContent=activity.verb||'Play';
@@ -1120,6 +1120,10 @@
    outdoorGames=window.TombOutdoorActivities.create({T,dialogue,scene:outdoors,camera,canvas,loader,height:(x,z)=>exteriorLink.height(x,z),textures:exteriorLink.world.textures,isUnlocked:id=>collection.collected.includes(id),getSenet:()=>window.TombBookBridge.getSource('senet'),onSenet:openSenetGame,onVisit:visitOutdoor,
     practiceLoader:walk,isolateRange:true,rangeLandscape:exteriorLink.group,rangeDetails:world.exploration,
     mummyRevealed:()=>collection.stage>=8,
+    canTalk:()=>started&&!suspended&&!travel&&areas.active==='outside'&&!collection.busy&&!held&&!outdoorGames?.active&&!exteriorLink.isCarrying(),
+    getSource:id=>window.TombBookBridge.getSource(id),
+    enterTomb:()=>transition('corridor',()=>arriveRoom('corridor')),
+    prepareGames:async()=>{preparePractice();await practiceLoad;},
     onMummyMenu:open=>{suspended=open;clearInput();releaseMouse();lastPad={};if(!open)canvas.focus({preventScroll:true});},
     onRangeStart:async()=>{if(collection.busy){toast('Finish collecting the object before practising.');return false;}if(exteriorLink.isCarrying()){toast('Set down the burial assembly before practising.');return false;}await setMode('landscape');putBack();clearInput();releaseMouse();suspended=true;return true;},onRangeExit:(position,goal,activity='practice')=>{suspended=false;clearInput();inspectionLighting.release();visitOutdoor(position,goal,activity);canvas.focus({preventScroll:true});},onImpact:()=>tombAudio.potImpact(),onClatter:()=>tombAudio.stickClatter(),onSpin:options=>tombAudio.spin(options),message:toast});
    colliders.push(...outdoorGames.colliders);
@@ -1393,7 +1397,9 @@
   return outsideLoad;
  }
  function arriveOutside(announce=true){
-  resetPosition(2.45,-21.25,4.96,Math.PI,-.55);
+  // Keep the guide and the doorway together in the opening view.
+  const offset=Math.max(0,.8-window.innerWidth/window.innerHeight)*.67;
+  resetPosition(2.45,-21.25,4.96,Math.PI+offset,-.29);
   if(announce)toast('Walk down the stairs into the black doorway to enter the tomb.');
  }
  function startOutside(announce=true){
@@ -1616,8 +1622,8 @@
  });
  canvas.addEventListener('pointerup',e=>{if(viewerHud.pointerUp(e))return;if(!drag||drag.id!==e.pointerId)return;const action=C.mouseReleaseAction(drag,performance.now(),!!held);drag=null;if(action==='pick'){const rect=canvas.getBoundingClientRect();pickup(document.pointerLockElement===canvas?null:new T.Vector2((e.clientX-rect.left)/rect.width*2-1,-(e.clientY-rect.top)/rect.height*2+1));}else if(action==='return')putBack();else if(action==='jump')jump();});canvas.addEventListener('pointercancel',e=>{viewerHud.pointerUp(e,true);drag=null;});canvas.addEventListener('lostpointercapture',e=>{viewerHud.pointerUp(e,true);drag=null;});
  document.querySelectorAll('[data-move]').forEach(b=>{b.addEventListener('pointerdown',e=>{e.preventDefault();touch[b.dataset.move]=1;b.setPointerCapture(e.pointerId)});for(const ev of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,()=>touch[b.dataset.move]=0)});
- function visitOutdoor(position,goal,activity='senet'){if(exteriorLink?.isCarrying()){toast('Set down the burial assembly before visiting the game table.');return;}putBack();clearInput();releaseMouse();foot=Number.isFinite(position.feet)?position.feet:exteriorLink.height(position.x,position.z);player.set(position.x,foot+eyeHeight(),position.z);jumpState={feet:foot,height:0,velocity:0,grounded:true,origin:foot};yaw=Math.atan2(-(goal.x-player.x),-(goal.z-player.z));pitch=0;updateCamera();pitch=Math.atan2(goal.y-camera.position.y,Math.hypot(goal.x-camera.position.x,goal.z-camera.position.z));sensorBase=null;updateCamera();canvas.focus({preventScroll:true});toast(activity==='ranger'?'Click the ranger or press E to talk.':activity==='mummy'?'Look at the mummy and click or press E to talk.':activity==='senet'?'Click the Senet box on the table to play.':activity==='chariot'?'Fit the waiting chariot parts using the workshop controls.':'Back outside · the entrance stairs are ahead.');}
- async function openSenetGame(){if(!collection.collected.includes('senet')){toast('Collect the Senet board to set up the outdoor table.');return;}if(collection.busy||outdoorGames?.active||$('senet-game-dialog').open)return;if(mode==='cardboard')await setMode('landscape');clearInput();releaseMouse();suspended=true;const frame=$('senet-game-frame');if(!frame.getAttribute('src'))frame.src='senet-table.html?embedded=tomb&throws=weighted&v=weights-1';$('senet-game-dialog').showModal();}
+ function visitOutdoor(position,goal,activity='senet'){if(exteriorLink?.isCarrying()){toast('Set down the burial assembly before visiting the game table.');return;}putBack();clearInput();releaseMouse();foot=Number.isFinite(position.feet)?position.feet:exteriorLink.height(position.x,position.z);player.set(position.x,foot+eyeHeight(),position.z);jumpState={feet:foot,height:0,velocity:0,grounded:true,origin:foot};yaw=Math.atan2(-(goal.x-player.x),-(goal.z-player.z));pitch=0;updateCamera();pitch=Math.atan2(goal.y-camera.position.y,Math.hypot(goal.x-camera.position.x,goal.z-camera.position.z));sensorBase=null;updateCamera();canvas.focus({preventScroll:true});toast(activity==='ranger'?'Click the ranger or press E to talk.':activity==='guide'?'Click the guide or press E to talk.':activity==='senet'?'Click the Senet box on the table to play.':activity==='chariot'?'Fit the waiting chariot parts using the workshop controls.':'Back outside · the entrance stairs are ahead.');}
+ async function openSenetGame(players=2){if(!collection.collected.includes('senet')){toast('Collect the Senet board to set up the outdoor table.');return;}if(collection.busy||outdoorGames?.active||$('senet-game-dialog').open)return;if(mode==='cardboard')await setMode('landscape');clearInput();releaseMouse();suspended=true;const frame=$('senet-game-frame');const count=players===1?1:2;if(!frame.getAttribute('src')||frame.dataset.players!==String(count)){frame.dataset.players=String(count);frame.src='senet-table.html?embedded=tomb&throws=weighted&v=guides-1&players='+count;}$('senet-game-dialog').showModal();}
  $('senet-game-open').onclick=openSenetGame;$('senet-game-held').onclick=openSenetGame;$('senet-game-close').onclick=()=>$('senet-game-dialog').close();
  $('senet-game-dialog').addEventListener('close',()=>{suspended=false;clearInput();lastPad={};canvas.focus({preventScroll:true});});
  window.addEventListener('message',event=>{if(event.origin===location.origin&&event.source===$('senet-game-frame').contentWindow&&event.data?.type==='field-lab-senet-close'&&$('senet-game-dialog').open)$('senet-game-dialog').close();});

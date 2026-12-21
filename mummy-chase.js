@@ -103,10 +103,75 @@
  // Use all three styles before repeating. A new game also changes the
  // starting style, even if the player presses Play again immediately.
  let previous=-1;
- function create(T,pool,random=Math.random){
+ function create(T,pool,random=Math.random,shieldTemplate=null){
   const size=new T.Vector3(),center=new T.Vector3(),targets=[],members=[];
   let origin,stops,wave,age,state,order,lead,leadRoof;
   const standing={x:0,z:.5},crossings=[];
+  // Shields stay separate from the shared mummy skeleton and the notebook.
+  // The runner plants both feet until the shield has come all the way down.
+  const shieldSize=shieldTemplate&&new T.Box3().setFromObject(shieldTemplate).getSize(new T.Vector3());
+  function equip(player){
+   if(!shieldTemplate)return null;
+   const shield=shieldTemplate.clone(true);
+   shield.visible=false;shield.name='Ceremonial shield';
+   player.body.parent?.add(shield);
+   const bones={};
+   player.body.traverse(o=>{if(o.isBone)bones[o.name.replace(/^mixamorig:?/,'')]=o;});
+   return {shield,bones,raised:0,hold:0};
+  }
+  function clearShields(){
+   for(const m of members)m.guard?.shield.removeFromParent();
+  }
+  function guardStep(m,p,dt,charge){
+   if(!m.guard)return false;
+   const g=m.guard;
+   if(charge>=1.05&&p.phase===null&&!p.vaultSpeed&&p.height>1){
+    // Leave time for the stick to travel from the platform after release.
+    g.hold=.28+Math.min(1.65,m.distance/19);
+   }else g.hold=Math.max(0,g.hold-dt);
+   g.raised=clamp(g.raised+(g.hold?dt/.21:-dt/.27));
+   g.shield.visible=g.raised>0;
+   m.target.blocking=g.raised>=.8;
+   return g.raised>0;
+  }
+  function brace(body,g){
+   const u=smooth(g.raised),{shield,bones}=g;
+   shield.rotation.set(0,body.rotation.y,0);
+   shield.position.copy(body.position);
+   shield.translateX(.54*(1-u));shield.translateZ(.56);
+   shield.position.y+=.25*u;
+   shield.scale.setScalar(.45+.55*u);
+   shield.rotateY((1-u)*1.32);
+   // Point the upper arms down and the forearms towards the handle.
+   for(const side of ['Left','Right']){
+    const arm=bones[side+'Arm'],fore=bones[side+'ForeArm'],hand=bones[side+'Hand'];
+    if(!arm||!fore||!hand)continue;
+    const sign=side==='Left'?1:-1;
+    for(const [bone,child,x,y,z] of [[arm,fore,.19*sign,-.88,.43],[fore,hand,-.52*sign,.3,.84]]){
+     const parent=bone.parent.getWorldQuaternion(new T.Quaternion()).invert();
+     const dir=new T.Vector3(x,y,z).normalize().applyQuaternion(body.quaternion).applyQuaternion(parent);
+     const current=child.position.clone().normalize().applyQuaternion(bone.quaternion);
+     const turn=new T.Quaternion().setFromUnitVectors(current,dir).multiply(bone.quaternion);
+     bone.quaternion.slerp(turn,u);
+    }
+   }
+  }
+  // Sweep the stick against the front face before testing the runner behind it.
+  function barrier(a,b){
+   let hit=null;
+   for(const m of members){
+    if(!m.target.blocking||m.target.broken)continue;
+    const shield=m.guard.shield,c=shield.position,nx=Math.sin(shield.rotation.y),nz=Math.cos(shield.rotation.y);
+    const travel=(a.x-b.x)*nx+(a.z-b.z)*nz;
+    if(travel<=0)continue;
+    const t=((a.x-c.x)*nx+(a.z-c.z)*nz-.18-shieldSize.z/2)/travel;
+    if(t<0||t>1||hit&&t>=hit.t)continue;
+    const point={x:a.x+t*(b.x-a.x),y:a.y+t*(b.y-a.y),z:a.z+t*(b.z-a.z)};
+    if(Math.abs((point.x-c.x)*nz-(point.z-c.z)*nx)>shieldSize.x/2+.18)continue;
+    if(point.y>=c.y-.18&&point.y<=c.y+shieldSize.y+.18)hit={point,t,shield:true};
+   }
+   return hit;
+  }
   function nextCrossing(){
    return crossings.splice(Math.floor(random()*crossings.length),1)[0];
   }
@@ -127,7 +192,8 @@
     else running+=.25/velocity(z,p,1,route);
    }
    const duration=[14.9,12.9,11.35][wave-1]+i*.48+(random()-.5)*.5;
-   return {player:pool.get(i),target:{bounds:new T.Box3(),broken:false},attempt,route,
+   const player=pool.get(i);
+   return {player,guard:equip(player),target:{bounds:new T.Box3(),broken:false},attempt,route,
     pace:running/(duration-fixed),rate:(.92+(wave-1)*.11)*(1+i*.047),
     delay:i*(1.08+random()*.18),d:finish,fallAge:0,distance:finish};
   }
@@ -148,10 +214,13 @@
    body.position.x+=(origin.x+runner.x-body.position.x)*homeIn*openLane;
    const dx=origin.x+runner.x-body.position.x;
    m.distance=Math.hypot(dx,gap);
-   body.rotation.y=p.yaw+(Math.atan2(dx,Math.max(.1,gap))-p.yaw)*homeIn;
-   player.play(p.clip,p.phase===null?p.rate*rate:0,false,.09);
+   const braced=m.guard?.raised>0;
+   body.rotation.y=braced?Math.atan2(dx,gap):p.yaw+(Math.atan2(dx,Math.max(.1,gap))-p.yaw)*homeIn;
+   if(braced)player.play('Idle',1,false,.12);
+   else player.play(p.clip,p.phase===null?p.rate*rate:0,false,.09);
    if(p.phase!==null)player.seek(p.phase);
    player.tick(dt);
+   if(braced)brace(body,m.guard);
    // The sideways vault tucks the feet and spreads the limbs. Keep the
    // target over the moving torso instead of the air below the runner.
    const tuck=p.clip===leaps[3]?smooth((p.phase-.24)/.14)*smooth((.59-p.phase)/.14):0;
@@ -162,7 +231,7 @@
   }
   function lineUp(automatic){
    state=automatic?'countdown':'waiting';age=0;
-   pool.hide();members.length=targets.length=0;
+   clearShields();pool.hide();members.length=targets.length=0;
    // Only runners that escaped return for a retry.
    const count=wave*(wave+1)/2-stops;
    for(let i=0;i<count;i++){
@@ -186,7 +255,7 @@
     if(m.fallAge>=1.95)body.visible=false;
    }
   }
-  function update(dt,moving,runner=standing){
+  function update(dt,moving,runner=standing,chargeSeconds=0){
    age+=dt;
    if(state==='waiting'||state==='countdown'){
     const wait=!moving&&(state==='waiting'||age<1.5);
@@ -202,7 +271,8 @@
     if(m.target.broken){fall(m,dt);continue;}
     if(state!=='running'||age<m.delay){m.player.tick(dt);continue;}
     const p=pose(m.d,m.attempt,m.route);
-    let next=m.d-dt*velocity(m.d,p,m.pace,m.route);
+    const planted=guardStep(m,p,dt,chargeSeconds);
+    let next=planted?m.d:m.d-dt*velocity(m.d,p,m.pace,m.route);
     // Keep space through the narrow weave and when a vaulter catches a crawler.
     if(ahead)next=Math.min(m.d,Math.max(next,ahead.d+1.65));
     m.d=next;ahead=m;
@@ -222,7 +292,7 @@
    }
   }
   return {
-   count:6,targets,update,exit:pool.hide,
+   count:6,targets,update,barrier,exit(){clearShields();pool.hide();},
    reset(at){
     origin=at;stops=0;wave=1;order=random()<.5?1:2;
     lead=previous<0?Math.floor(random()*3):(previous+order)%3;
@@ -233,7 +303,8 @@
    hit(target){
     const m=members.find(o=>o.target===target);
     if(!this.ready||!m||target.broken)return;
-    target.broken=true;stops++;m.last=stops===6;m.player.play('falling_down',1.45,true,.08);
+    if(m.guard)m.guard.shield.visible=false;
+    target.blocking=false;target.broken=true;stops++;m.last=stops===6;m.player.play('falling_down',1.45,true,.08);
     const left=members.filter(o=>!o.target.broken).length;
     if(left)return left+' more in this wave!';
     age=0;state=stops===6?'won':'down';
@@ -249,6 +320,7 @@
     if(state==='won')return 'Six stops · Chase complete';
     if(state==='reached')return 'Caught! Your stops are saved.';
     if(state==='down')return 'Wave cleared!';
+    if(members.some(m=>m.target.blocking))return 'Shield up! Release sooner on your next throw.';
     let nearest=Infinity,left=0;
     for(const m of members)if(!m.target.broken){left++;nearest=Math.min(nearest,m.distance);}
     return left+' approaching · nearest '+nearest.toFixed(1)+' m';

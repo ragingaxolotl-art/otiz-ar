@@ -9,7 +9,7 @@
  function create({T,pause}){
   const menu=document.createElement('dialog'),view=new T.PerspectiveCamera(39,1,.05,950);
   menu.id='valley-talk';menu.setAttribute('aria-labelledby','talk-name');
-  menu.innerHTML='<section><div class="talk-place"></div><h2 id="talk-name"></h2><p aria-live="polite"></p><div class="talk-actions"></div><button type="button" class="talk-leave">Maybe later <kbd>Esc</kbd></button></section>';
+  menu.innerHTML='<section><div class="talk-place"></div><h2 id="talk-name"></h2><p aria-live="polite"></p><ul hidden></ul><div class="talk-actions"></div><button type="button" class="talk-leave">Maybe later <kbd>Esc</kbd></button></section>';
   document.body.append(menu);
   const actions=menu.querySelector('.talk-actions');
   let current=null,index=0,elapsed=0,held=true;
@@ -21,6 +21,11 @@
   function show(){
    const line=current.lines[index];
    menu.querySelector('p').textContent=line.text;
+   const list=menu.querySelector('ul');
+   list.hidden=!line.list;
+   list.replaceChildren(...(line.list?line.list.split('\n'):[]).map(item=>{
+    const li=document.createElement('li');li.textContent=item;return li;
+   }));
    elapsed=0;current.gesture?.(line.gesture);
    const choices=index+1<current.lines.length?[{label:'Next',next:true}]:current.choices;
    actions.replaceChildren();
@@ -63,48 +68,18 @@
    held=pressed;
    if(!current)return;
    elapsed+=dt;
-   const {body,height=1.9,wide=false}=current;
+   const {body,height=1.9,wide=false,angle=0}=current;
    current.tick?.(dt,elapsed);
-   body.rotation.y=0;
+   body.rotation.y=angle;view.rotation.set(0,angle,0);
    const w=window.innerWidth,h=window.innerHeight,portrait=w<650&&w<h;
    const aspect=w/h,frameHeight=height*(portrait?(wide?2:1.65):Math.max(wide?1.24:.9,(wide?1.5:1.1)/aspect));
    const distance=frameHeight/(2*Math.tan(view.fov*Math.PI/360));
    const pos=body.position;
-   view.position.set(pos.x,pos.y+height*(wide?.55:portrait?.57:.66),pos.z+distance);
+   view.position.set(pos.x+Math.sin(angle)*distance,pos.y+height*(wide?.55:portrait?.57:.66),pos.z+Math.cos(angle)*distance);
    view.setViewOffset(w,h,portrait?0:w*.23,portrait?h*.215:0,w,h);
   }
   return {open,update,get active(){return !!current;},get view(){return current?view:null;}};
  }
 
- // The two mummy hosts have different skeleton proportions. Pose the arm
- // by its actual joints, then restore the idle pose before the next frame.
- function greetMummy(T,player,dialogue,right,offer){
-  const body=player.body,joints={};
-  body.traverse(o=>{if(o.isBone)joints[o.name.replace(/^mixamorig:?/,'')]=o;});
-  const {LeftArm:arm,LeftForeArm:fore,LeftHand:hand}=joints;
-  const v=new T.Vector3(),u=new T.Vector3(),q=new T.Quaternion(),turn=new T.Quaternion();
-  const saved=[arm,fore,hand].filter(Boolean).map(b=>[b,b.quaternion.clone()]);
-  function restore(){for(const [bone,value] of saved)bone.quaternion.copy(value);}
-  function point(bone,child,x,y,z){
-   bone.getWorldQuaternion(q);
-   v.copy(child.position).normalize().applyQuaternion(q);
-   turn.setFromUnitVectors(v,u.set(x,y,z).normalize());
-   q.premultiply(turn);
-   bone.quaternion.copy(bone.parent.getWorldQuaternion(turn).invert().multiply(q));
-  }
-  dialogue.open({name:right?'Course mummy':'Range mummy',place:right?'Run & throw':'Throwing range',body,height:1.85,wide:true,
-   lines:[{text:right?'Think you can beat my time? Race across the obstacles and knock down six pots. Or stay on the platform and stop my friends before they reach you!':'Ready to try those throwing sticks? Start with six pots, or see if you can hit us while we wander. We’ll clap if you catch us all!'}],
-   choices:[{label:'Choose a game',action:offer}],end:restore,
-   tick(dt,t){
-    restore();player.tick(dt);
-    if(!arm||!fore||!hand)return;
-    for(const [bone,value] of saved)value.copy(bone.quaternion);
-    body.rotation.y=0;
-    const wave=Math.sin(t*3.4);
-    point(arm,fore,.58,-.72,.35);point(fore,hand,.43+.32*wave,.67+.16*wave,.58);
-    hand.rotateZ(.13*wave);
-   }
-  });
- }
- return {create,greetMummy};
+ return {create};
 });

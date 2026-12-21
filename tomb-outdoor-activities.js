@@ -66,9 +66,11 @@
  }
  // Both games clone the same six sources. Keep the separately disposable
  // mummy actors on the ordinary loader.
- const games=side=>({...options,loader:options.practiceLoader||options.loader,onRangeExit(position,goal,hosted){
+ const games=side=>({...options,managed:!!root.ValleyGuides,
+  allowed:()=>!root.ValleyGuides||!root.ValleyGuides.missing(side,options.isUnlocked,options.mummyRevealed()).length,
+  loader:options.practiceLoader||options.loader,onRangeExit(position,goal,hosted){
   focusRange(null);
-  if(hosted)options.onRangeExit(mummy[side].meeting,mummy[side].look,'mummy');
+  if(hosted)options.onRangeExit(mummy[side].meeting,mummy[side].look,'guide');
   else options.onRangeExit(position,goal);
  }});
  const range=root.TombOutdoorGames.create({...games('left'),scene:left,tableScene:scene}),course=root.TombOutdoorGames.create({...games('right'),scene:right,speedRun:!!root.MummyChase,site,prefix:'course-',includeTable:false,course:movement,height:()=>origin.y-.06,courseExitLabel:'Explore outside · Esc'}),status=document.createElement('aside');status.className='throw-course-status';status.hidden=true;status.setAttribute('aria-label','Course progress');status.innerHTML='<strong id="course-stage">Start · run and throw</strong><p id="course-instruction">Double-tap W / Shift runs · Space jumps · C crouches</p><small id="course-progress" role="status"></small>';document.body.append(status);
@@ -90,7 +92,7 @@
   for(const type of ['pointerup','pointercancel','lostpointercapture'])control.addEventListener(type,()=>{if(strafe===side)strafe=0;});
  }
  movement.strafe=()=>strafe;
- const mummy=root.TombMummy?.create({...options,scene:left,courseScene:right},range,course);
+ const mummy=root.TombMummy?.create({...options,scene:left,courseScene:right,valley:scene},range,course);
  // Keep the distant runner visible behind the low passage and stairs.
  const signs=layout.group.children.filter(child=>child.isSprite);
  const screen=new T.Vector3();
@@ -127,7 +129,6 @@
    marker.style.top=y+'px';
   }
  }
- if(mummy?.right)document.getElementById('course-outside-pot-game').onclick=mummy.visitCourse;
  let paused=false,lastReport=0;
  return{
   async init(){await Promise.all([range.init(),course.init()]);},
@@ -135,7 +136,7 @@
   get playingRange(){return (range.active||course.active)&&left!==scene;},
   get activity(){
    if(course.active)return course.challenge?'Stop the mummy':'Pot speed run';
-   if(range.active)return range.challenge?'Mummy crowd':'Throwing-stick practice';
+   if(range.active)return range.challenge?.title||'Throwing-stick practice';
    return null;
   },
   get round(){return (course.active?course:range).readRound();},
@@ -179,7 +180,10 @@
   },
   target(point){
    if(this.active)return null;
-   const item=mummy?.target(point)||range.target(point);
+   const host=mummy?.target(point);
+   if(host)return host;
+   const item=range.target(point);
+   if(item&&mummy)item.action=item.label==='Senet table'?mummy.visitSenet:mummy.visitRange;
    if(item)return item;
    const entrance=course.target(point);
    if(entrance&&mummy?.right)entrance.action=mummy.visitCourse;
