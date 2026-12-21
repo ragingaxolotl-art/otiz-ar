@@ -63,3 +63,18 @@ body:has(#chariot-ride[open]) > :not(#viewport,#chariot-ride,script,style){visib
  #chariot-ride .ride-route{top:65px;left:8px;transform:none;font-size:13px;padding:5px 8px}
  #chariot-ride .ride-guide{bottom:82px;width:max-content;padding:6px 9px}
 }
+#chariot-ride .ride-actions{
+ position:absolute;top:74px;left:18px;display:flex;flex-wrap:wrap;gap:8px;max-width:calc(100% - 205px)
+}
+#chariot-ride .ride-actions button{min-height:40px;font-size:14px;padding:7px 13px}
+#chariot-ride [data-fast]{background:var(--ride-gold);color:#1e2e29}
+#chariot-ride [data-fast][aria-pressed=true]{background:#994516;color:#fff6d9}
+#chariot-ride .ride-actions button[hidden]{display:none}
+#chariot-ride .ride-guide{pointer-events:none}
+@media(any-pointer:coarse),(max-width:760px){
+ #chariot-ride .ride-actions{top:65px;left:8px;max-width:calc(100% - 144px);gap:5px}
+ #chariot-ride .ride-actions button{padding:6px 10px;font-size:13px}
+}
+@media(max-width:540px){
+ #chariot-ride .ride-actions{top:114px;max-width:calc(100% - 16px)}
+}

@@ -12,6 +12,7 @@
   const shade=new T.MeshBasicMaterial({map:new T.CanvasTexture(pad),transparent:true,opacity:.52,depthWrite:false});
   for(const [z,w,l] of [[0,1.08,2.84],[2.68,2.51,1.8]]){
    const shadow=new T.Mesh(new T.PlaneGeometry(w,l),shade);
+   if(z)shadow.name='Basket shadow';
    shadow.rotation.x=-Math.PI/2;shadow.position.set(0,.003,z);horse.add(shadow);
   }
  }
@@ -36,8 +37,8 @@
   // Crossfade the moving strides of the short demonstration, skipping
   // its start and stop. Keep the original one-shot action for replays.
   const cycle=mixer.clipAction(clip.clone());
-  function poseRide(distance){
-   const stride=1.30,phase=((distance%stride)+stride)%stride;
+  function poseRide(strides){
+   const stride=1.30,phase=((strides%1+1)%1)*stride;
    const blend=Math.max(0,(phase-(stride-.28))/.28);
    walk.paused=false;walk.enabled=true;walk.time=.49+phase;
    cycle.play();cycle.time=Math.max(0,.49+phase-stride);
@@ -185,7 +186,7 @@
     pos.needsUpdate=true;mat.computeVertexNormals();
    }
   }
-  return {horse,pose,poseRide:(distance,amount)=>pose((distance%1.54+1.54)%1.54,amount)};
+  return {horse,pose,poseRide:(strides,amount)=>pose(((strides%1+1)%1)*1.54,amount)};
  }
 
 })(window);
