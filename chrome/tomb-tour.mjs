@@ -1,10 +1,11 @@
 // Runs only in the Chromebook playtester. Use game actions for every find and
 // keep mechanical results separate from the player's visual review.
 import {tourEntry} from './tomb-tour-entry.mjs?v=tour1';
-import {tourBurial} from './tomb-tour-burial.mjs?v=tour1';
+import {tourBurial} from './tomb-tour-burial.mjs?v=tour2';
+import {tourGames} from './tomb-tour-games.mjs?v=tour2';
 
 export async function runTour({g,doc,checklist,saveView,signal,paused,progress,record,
-  routes=[tourEntry,tourBurial]}) {
+  routes=[tourEntry,tourBurial,tourGames]}) {
   const tasks=checklist.rows();
   let current,completed=0,issues=0,stepImages=0;
   const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
@@ -73,9 +74,9 @@ export async function runTour({g,doc,checklist,saveView,signal,paused,progress,r
     checklist.visit(n,'Running');
     progress(n,task.title);
     record('step','Self-test · '+task.title);
-    let error='';
+    let error='',result;
     try{
-      await fn();
+      result=await fn();
       if(!stepImages)await shot(task.title,task.detail);
     }catch(e){
       if(signal.aborted||e.name==='AbortError')throw e;
@@ -92,10 +93,11 @@ export async function runTour({g,doc,checklist,saveView,signal,paused,progress,r
       g.steer(yaw,pitch,0);
       if(g.held && !g.collection.busy)g.putBack();
     }
-    checklist.visit(n,error?'Issue':'Captured',error);
+    checklist.visit(n,error?'Issue':'Captured',error,!error&&typeof result==='string'?result:undefined);
     completed++;
     await delay(80);
   }
-  for(const route of routes)await route({g,doc,wait,delay,click,pick,shot,step});
+  for(const route of routes)await route({g,doc,wait,delay,click,pick,shot,step,record,signal});
+  if(completed!==tasks.length)throw Error('The route ended before the last checklist step.');
   return {completed,issues};
 }

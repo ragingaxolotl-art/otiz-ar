@@ -3,7 +3,7 @@
  const coffins=[['outer-coffin-ai','Outermost coffin'],['middle-coffin-ai','Middle coffin'],['inner-coffin-ai','Innermost gold coffin']].map(([id,name])=>({id,name,room:'burial'}));
  const canopic=[['canopic-heads','Four head-shaped canopic stoppers'],['canopic-chest','Calcite canopic chest and lid'],['canopic-wood','Gilded wooden canopic shrine']].map(([id,name])=>({id,name,room:'treasury'}));
  function roomOf(e){if(e.room)return e.room;if(e.placement?.room)return e.placement.room;const n=(e.note||'').toLowerCase();return ['burial','treasury','annexe','antechamber'].find(room=>n.startsWith(room))||'entrance';}
- root.TombNotebook={coffins,canopic,create({THREE:T,renderer,loadFindDetail=null,stoneStudy=null,coffinStudy=false,labelFor=entry=>entry.name,catalog=[],onOpen=()=>{},onClose=()=>{}}){
+ root.TombNotebook={coffins,canopic,create({THREE:T,renderer,loadFindDetail=null,stoneStudy=null,coffinStudy=false,loadCoffinMaps=true,labelFor=entry=>entry.name,catalog=[],onOpen=()=>{},onClose=()=>{}}){
  const $=id=>document.getElementById(id),dialog=$('field-notebook'),button=$('notebook-open'),frame=$('pixel-book-frame');
  const entries=new Map();let ready=false,pending=null,restoreSize=null;
  const stoneView=id=>id==='stone-sarcophagus'?stoneStudy:null;
@@ -17,11 +17,67 @@
  // Sources never travel through postMessage. Only collected originals can be inspected.
  root.TombBookBridge={
   getSource(id){const e=entries.get(id);return e?.collected?e.source?.():null;},
-  whenDetailed(id){return coffinDetails.get(this.getSource(id));}
+  whenDetailed(id){
+   const model=this.getSource(id);
+   if(!model)return;
+   return id==='canopic'||id==='canopic-wood'?canopicDetail:coffinDetails.get(model);
+  },
+  // The embedded finds page can reuse the paused game's GPU buffers. It
+  // owns the pose and lights, and only receives the finished pixels.
+  display:stoneStudy?.restore?{THREE:T,draw:drawBook}:null
  };
+ function drawBook(canvas,scene,camera,group,lights){
+  if(!dialog.open||page||!canvas.isConnected)return;
+  const source=renderer.domElement;
+  if(source.width!==canvas.width||source.height!==canvas.height){
+   restoreSize=stoneStudy.restore;
+   renderer.setDrawingBufferSize(canvas.width,canvas.height,1);
+  }
+  const color=renderer.getClearColor(new T.Color()),alpha=renderer.getClearAlpha();
+  try{
+   renderer.setClearColor(0x15353e);
+   renderer.clear();
+   lights.render(renderer,scene,camera,[group]);
+   canvas.getContext('2d').drawImage(source,0,0);
+  }finally{renderer.setClearColor(color,alpha);}
+ }
+ // Preserve the authored UV mapping and share one painting across parts.
+ async function paint(surfaces,url){
+  const original=surfaces.values().next().value.map;
+  const texture=await new T.TextureLoader().loadAsync(url);
+  texture.flipY=original.flipY;
+  texture.colorSpace=original.colorSpace;
+  texture.wrapS=original.wrapS;
+  texture.wrapT=original.wrapT;
+  texture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+  for(const surface of surfaces.values())surface.map=texture;
+  return true;
+ }
+ // The canopy and wooden shrine share the same scan. Their study and book
+ // copies share materials too, so a single upgrade follows them into the book.
+ let canopicDetail,canopicArtwork='preview';
+ function prepareCanopic({parts}){
+  if(canopicDetail)return;
+  const surfaces=new Set();
+  for(const part of [parts.canopy,parts.wood])part.traverse(mesh=>{
+   if(mesh.isMesh&&mesh.material.map)surfaces.add(mesh.material);
+  });
+  if(!surfaces.size)return;
+  if([...surfaces].every(m=>m.map.image?.width>=2048)){canopicArtwork='detail';return;}
+  canopicArtwork='loading';
+  canopicDetail=paint(surfaces,'assets/egypt/detail/canopic-upload-1.jpg')
+   .then(()=>{canopicArtwork='detail';return true;})
+   .catch(()=>{canopicArtwork='preview';canopicDetail=null;return false;});
+ }
  // The lid and case share a painted surface. Keep the room's material
  // separate from the snapshot used by the notes page and the Pixel book.
  const coffinDetails=new WeakMap();
+ function prepareCoffin(model,id){
+  const link=root.navigator?.connection;
+  if(!model||!coffinStudy||!loadCoffinMaps||!/^(outer|middle)-coffin-ai$/.test(id)||
+     link?.saveData||/2g$/.test(link?.effectiveType||''))return;
+  detailFor(model,id);
+ }
  function detailFor(model,id){
   if(coffinDetails.has(model))return coffinDetails.get(model);
   const surfaces=new Map();
@@ -32,16 +88,8 @@
    mesh.material=surfaces.get(source);
   });
   if(!surfaces.size)return;
-  const task=new T.TextureLoader().loadAsync('assets/egypt/chrome-v1/'+id+'.webp?v=1').then(texture=>{
-   const original=surfaces.keys().next().value.map;
-   texture.flipY=original.flipY;
-   texture.colorSpace=original.colorSpace;
-   texture.wrapS=original.wrapS;
-   texture.wrapT=original.wrapT;
-   texture.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
-   for(const surface of surfaces.values())surface.map=texture;
-   return true;
-  }).catch(()=>{coffinDetails.delete(model);return false;});
+  const task=paint(surfaces,'assets/egypt/chrome-v1/'+id+'.webp?v=1')
+   .catch(()=>{coffinDetails.delete(model);return false;});
   coffinDetails.set(model,task);
   return task;
  }
@@ -59,9 +107,15 @@
   const sun=new T.DirectionalLight(0xfff0d4,2.7);
   sun.position.set(-4,6,5);
   scene.add(turn,sun,new T.HemisphereLight(0xfff8ed,0xb4b1a6,1.9));
+  if(coffin){
+   // Raking light catches the relief along the side of the gilded lid.
+   const edge=new T.DirectionalLight(0xfff4dc,.8);
+   edge.position.set(5,1,1);scene.add(edge);
+  }
   turn.add(copy);
   function reset(){
    if(stone)turn.rotation.set(...stone.rotation);
+   else if(coffin)turn.rotation.set(.07,-.16,0,'XYZ');
    else turn.rotation.set(shrine ? .28 : .16,shrine ? -.65 : -.42,0,'XYZ');
    camera.zoom=1;turn.position.set(0,0,0);
    draw();
@@ -193,11 +247,17 @@
    const title=labelFor(layer),coffin=coffinStudy&&/^(outer|middle)-coffin-ai$/.test(layer.id);
    page.querySelector('h2').textContent=title;
    canvas.setAttribute('aria-label','Rotate '+title);
-   const upgrade=coffin&&detailFor(model,layer.id);
+   // Supersample both editions, but keep the full Mac textures intact.
+   const upgrade=coffin&&loadCoffinMaps&&detailFor(model,layer.id);
    viewer=miniature(canvas,model,id==='shrine',stoneView(layer.id),coffin);
    const current=viewer;
+   if(coffin)canvas.setAttribute('data-artwork',loadCoffinMaps?'preview':'detail');
+   canvas.setAttribute('aria-busy',String(!!upgrade));
    if(upgrade)upgrade.then(changed=>{
-    if(changed&&dialog.open&&canvas.isConnected&&viewer===current)current.draw();
+    if(!dialog.open||!canvas.isConnected||viewer!==current)return;
+    if(changed)current.draw();
+    canvas.setAttribute('aria-busy','false');
+    canvas.setAttribute('data-artwork',changed?'detail':'preview');
    });
   };
  }
@@ -323,6 +383,7 @@
  });
  button.onclick=()=>open();$('notebook-close').onclick=close;
  document.addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;if(e.code==='KeyB'&&!document.querySelector('dialog[open]:not(#field-notebook)')){e.preventDefault();if(dialog.open)close();else open();}});
- sync();return{studyShrines,studyLayer,studyFind,add(entry){const prior=entries.get(entry.id),fresh=!prior?.collected;entries.set(entry.id,{...prior,...entry,room:prior?.room||roomOf(entry),collected:true});if(!page)sync();return fresh;},open,get count(){return count();},get total(){return entries.size;}};
+ sync();return{studyShrines,studyLayer,studyFind,prepareCoffin,prepareCanopic,get canopicArtwork(){return canopicArtwork;},
+  add(entry){const prior=entries.get(entry.id),fresh=!prior?.collected;entries.set(entry.id,{...prior,...entry,room:prior?.room||roomOf(entry),collected:true});if(!page)sync();return fresh;},open,get count(){return count();},get total(){return entries.size;}};
  }};
 })(window);

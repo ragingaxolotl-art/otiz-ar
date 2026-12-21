@@ -39,7 +39,7 @@
   start.onclick=()=>{opened=true;ui();};close.onclick=()=>{opened=false;ui();};
   next.onclick=()=>setStage(stage+1);previous.onclick=()=>setStage(stage-1);reset.onclick=()=>setStage(0);
   openDoors.onclick=()=>setDoors(!doorsOpen);
-  function attach(exhibits,tomb){
+  function attach(exhibits,tomb,{notify=true}={}){
    shrines=layers.slice(0,4).map(l=>exhibits.find(e=>e.def.id===l.id));coffins=exhibits.find(e=>e.def.id==='nested-coffins-ai');
    if(shrines.some(e=>!e?.ready)||!coffins?.ready)throw Error('Burial assembly is incomplete');
    // The teacher's new outer shrine is split into actual textured door leaves.
@@ -75,7 +75,7 @@
    // The source is an open stone case. Add a separate teaching lid for the top-opening motion.
    const stoneBox=new T.Box3().setFromObject(pivot),stoneSize=stoneBox.getSize(new T.Vector3()),stoneCenter=stoneBox.getCenter(new T.Vector3()),sourceMaterial=stone.map(s=>s.object.material).flat().find(m=>m.name==='Granite_Brown'),lidMaterial=sourceMaterial.clone();lidMaterial.clippingPlanes=null;
    const lid=new T.Mesh(new T.BoxGeometry(Dimensions.stone.lidWidth,Dimensions.stone.lidThickness,Dimensions.stone.lidLength),lidMaterial);lid.name='stone-sarcophagus-lid';lid.userData.stoneLid=true;lid.position.set(stoneCenter.x,stoneBox.max.y+Dimensions.stone.lidThickness/2,stoneCenter.z);scene.add(lid);stone.push({object:lid,visible:true});
-   ready=true;visibility();onChange();ui();
+   ready=true;visibility();if(notify)onChange();ui();
   }
   function open(id){if(id&&!collectionMode)setStage(stageFor(id));opened=true;ui();}
   function update(near,active){

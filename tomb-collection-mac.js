@@ -3,10 +3,12 @@
  'use strict';
  const commonJS=typeof module==='object'&&module.exports;
  const shared=commonJS?require('./tomb-collection.js'):root.TombCollection;
- const api={...shared,create(options){
+ const explorerUrl='assets/characters/adventurer-opening/model.parts.json';
+ const api={...shared,explorerUrl,create(options){
+  if(options.loadExplorer)return shared.create(options);
   const {loader}=options;
   const loadExplorer=()=>root.ArtifactModelLoader
-   ?root.ArtifactModelLoader.load(loader,'assets/characters/adventurer-opening/model.parts.json')
+   ?root.ArtifactModelLoader.load(loader,explorerUrl)
    :loader.loadAsync('outputs/adventurer-hands-remade/adventurer-hands-rigged.glb?v=face-20261129');
   return shared.create({...options,loadExplorer});
  }};

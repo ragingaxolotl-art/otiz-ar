@@ -40,13 +40,16 @@ function setup(narrow=false) {
 
 test('a new session starts with a complete ordered route and independent report snapshots',()=>{
   const {api,selected,get,buttons,events}=setup(),rows=api.rows();
-  assert.equal(rows.length,26);
+  assert.equal(rows.length,31);
+  assert.deepEqual(rows.slice(-5).map(row=>row.title),[
+    'Throwing sticks','Throwing-stick practice','Mummy crowd','Pot speed run','Stop the mummy'
+  ]);
   assert.equal(new Set(rows.map(row=>row.title)).size,rows.length);
   assert.ok(rows.every(row=>row.detail&&row.status==='Unchecked'));
   assert.equal(api.current(),rows[0].title);
   assert.deepEqual(selected(),[buttons[0]]);
   assert.equal(get('route-detail').textContent,rows[0].detail);
-  assert.equal(get('route-count').textContent,'0 of 26 checked');
+  assert.equal(get('route-count').textContent,'0 of 31 checked');
   const instructions=rows.map(r=>r.detail).join(' ');
   assert.match(instructions,/Carter 21.*sandals/);
   assert.match(instructions,/four headrests.*four shrines.*Carter 253.*Carter 254/);
@@ -66,7 +69,7 @@ test('marking and flagging advance, reopening a task allows clearing or correcti
   assert.equal(api.current(),third.title);
   assert.equal(focus(),buttons[2]);
   assert.equal(get('route-issues').textContent,'1 issue');
-  assert.equal(get('route-count').textContent,'2 of 26 checked');
+  assert.equal(get('route-count').textContent,'2 of 31 checked');
   buttons[1].onclick();
   assert.equal(get('route-issue').getAttribute('aria-pressed'),'true');
   click('route-issue');
@@ -91,7 +94,7 @@ test('jumping ahead wraps to unchecked tasks, including after a completed review
   for(let i=1;i<buttons.length;i++)click('route-done');
   assert.equal(api.current(),'Checklist complete');
   assert.equal(selected().length,0);
-  assert.equal(get('route-count').textContent,'26 of 26 checked');
+  assert.equal(get('route-count').textContent,'31 of 31 checked');
   assert.equal(get('route-complete').hidden,false);
   buttons.at(-1).onclick();
   click('route-done');

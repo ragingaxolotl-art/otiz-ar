@@ -81,7 +81,14 @@ summary{cursor:pointer;font-weight:650;color:var(--gold)}
 #modes button[aria-pressed=true]{background:#235059;border-color:#588283;color:#ffde9f}
 #tour-intro{max-width:62ch}
 #run-step{max-width:clamp(130px,20vw,330px);text-overflow:ellipsis;overflow:hidden;white-space:nowrap;color:var(--gold)}
-#review-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#review-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#review-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#review-actions button{padding:8px 12px;font-size:14px}
+#approve-all{border-color:#70bfac;color:#a3f0dc;background:#113a39}
+#approve-all:disabled{opacity:.75;cursor:default}
+#approval-status:not(:empty){display:block;margin:6px 0 8px;color:#a3f0dc;font-size:14px}
+#list button[aria-pressed=true]{background:#133f3e;border-color:#4a987f;color:#a3f0dc}
+#list button+button{margin-left:8px}
 #review.auto{max-width:1130px;padding-top:10px}
 #review.auto>.panel{padding:14px clamp(12px,2vw,24px)}
 #review.auto h1{font-size:clamp(24px,3vw,32px);margin:2px 0 4px}
@@ -121,7 +128,7 @@ summary{cursor:pointer;font-weight:650;color:var(--gold)}
 <button id="manual-mode" aria-pressed="true">Play myself</button>
 <button id="auto-mode" aria-pressed="false">Self-test</button>
 </div>
-<p id="tour-intro" hidden>Watch the game visit 26 checkpoints and take screenshots. Keep this tab visible. At the end, draw or type on each screenshot, add notes and flag issues. Your regular game stays separate.</p>
+<p id="tour-intro" hidden>Watch the tomb tour, throwing practice, timed course and both mummy games. Keep this tab visible. The tester lets the runner catch up once to check the retry. Review the screenshots and scores at the end. Your regular game stays separate.</p>
 <div id="manual-options">
 <p>Follow the checklist on the left. Press <b>P</b> for a screenshot and a note, or use <b>Flag pause</b> after a hitch. The tester records controls, objects, files and frame timing around pauses of ¼ second or longer.</p>
 <label class="record"><input type="checkbox" id="auto-freeze" checked> Open a screenshot for notes after a freeze of ¾ second or longer</label>
@@ -173,7 +180,12 @@ summary{cursor:pointer;font-weight:650;color:var(--gold)}
 <section class="panel">
 <div class="tag">Field lab &nbsp; / &nbsp; Playtest complete</div>
 <div id="review-head"><h1 id="review-title">Review your report</h1>
-<button id="go-report" hidden>Go to report ↓</button></div>
+<div id="review-actions">
+<button type="button" id="approve-all" hidden title="Mark every screenshot reviewed and keep all flags and failed checks">Approve all screenshots</button>
+<button type="button" id="undo-approval" hidden>Undo approval</button>
+<button id="go-report" hidden>Go to report ↓</button>
+</div></div>
+<span id="approval-status" role="status"></span>
 <p id="stats"></p><p id="notice" role="status"></p>
 <div id="photo-review" hidden></div>
 <p id="performance" style="white-space:pre-line"></p>
@@ -190,6 +202,6 @@ summary{cursor:pointer;font-weight:650;color:var(--gold)}
 <div id="list"></div>
 </section>
 </main>
-<script type="module" src="chrome/tomb-playtest.js?v=tour1"></script>
+<script type="module" src="chrome/tomb-playtest.js?v=tour3"></script>
 </body>
 </html>

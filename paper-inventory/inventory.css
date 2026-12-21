@@ -173,3 +173,6 @@ html:has(.book-layout){height:100%;overflow:hidden}
  .book-layout .index-tools{padding:3px 10px 5px}
  .book-layout #catalog-search,.book-layout #catalog-filter{padding:5px}
 }
+
+/* In the embedded Mac book, leave room for the outer book's close button. */
+.book-layout #inspector:has(#book-observation-wrap:not([hidden])) #close-inspector{margin-right:32px}

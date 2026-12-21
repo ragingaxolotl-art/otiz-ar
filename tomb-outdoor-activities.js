@@ -5,7 +5,7 @@
  if(right!==scene){right.name='Right throwing course';scene.add(right);}
  const origin={...site,y:deck+1.55},layout=root.ThrowingCourseLayout.create({T,scene:right,origin,textures,integrated:true,terrainHeight:height}),movement=root.ThrowingCourseCore.create({world:layout.world,floorAt:layout.floorAt,origin,reducedMotion:matchMedia('(prefers-reduced-motion: reduce)').matches});movement.barrier=layout.barrier;
  for(const mesh of layout.solids)mesh.userData.outdoorSolid=true;
- // The Chromebook only renders the active range during a round. Move the
+ // The game only renders the active range during a round. Move the
  // range and camera together, preserving the valley and all collected items.
  const left=options.isolateRange?new T.Group():scene;
  if(left!==scene){left.name='Left throwing range';scene.add(left);}
@@ -64,7 +64,9 @@
   cameraHome=camera.parent;
   arena.add(playing,camera);
  }
- const games=side=>({...options,onRangeExit(position,goal,hosted){
+ // Both games clone the same six sources. Keep the separately disposable
+ // mummy actors on the ordinary loader.
+ const games=side=>({...options,loader:options.practiceLoader||options.loader,onRangeExit(position,goal,hosted){
   focusRange(null);
   if(hosted)options.onRangeExit(mummy[side].meeting,mummy[side].look,'mummy');
   else options.onRangeExit(position,goal);
@@ -102,6 +104,14 @@
   async init(){await Promise.all([range.init(),course.init()]);},
   colliders:[...range.colliders,...course.colliders,...layout.solids],
   get playingRange(){return (range.active||course.active)&&left!==scene;},
+  get activity(){
+   if(course.active)return course.challenge?'Stop the mummy':'Pot speed run';
+   if(range.active)return range.challenge?'Mummy crowd':'Throwing-stick practice';
+   return null;
+  },
+  get round(){return (course.active?course:range).readRound();},
+  aimAt(yaw,pitch){(course.active?course:range).aimAt(yaw,pitch);},
+  pause(){if(this.active)(course.active?course:range).pause();},
   get playScene(){return cameraHome?arena:null;},
   get active(){return range.active||course.active;},get movement(){return course.active?course.movement:null;},get inspectionGroup(){return course.active?course.inspectionGroup:range.inspectionGroup;},
   update(dt,state){

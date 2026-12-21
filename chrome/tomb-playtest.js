@@ -1,14 +1,14 @@
 import { markPhoto } from './tomb-markup.mjs?v=tour1';
-import { createPhotoReview } from './tomb-photo-review.mjs?v=tour1';
-import { createChecklist } from './tomb-checklist.mjs?v=tour1';
-import { createRecorder, showRecovery } from './tomb-recorder.mjs?v=trace1';
-import { incidentTitle, incidentLines, checklistLines, routeSummary, traceData } from './tomb-incidents.mjs?v=tour1';
-import { makeReports } from './tomb-report.js?v=tour1';
+import { createPhotoReview, approveAll, undoApproval, setReviewed } from './tomb-photo-review.mjs?v=tour3';
+import { createChecklist } from './tomb-checklist.mjs?v=tour2';
+import { createRecorder, showRecovery } from './tomb-recorder.mjs?v=tour3';
+import { incidentTitle, incidentLines, checklistLines, routeSummary, traceData } from './tomb-incidents.mjs?v=tour3';
+import { makeReports } from './tomb-report.js?v=tour3';
 import { Meter, reading, overview, diagnostics, issueSummary, noteDigest } from './tomb-metrics.mjs?v=2';
 
 const $ = id => document.getElementById(id);
 const game = $('game'), feed = $('feed'), rate = $('rate'), editor = $('editor');
-const shots = [], exports = [];
+const shots = [], exports = [], gameEvents = [];
 const clock = ms => [Math.floor(ms / 60000), Math.floor(ms / 1000) % 60]
   .map(n => String(n).padStart(2, '0')).join(':');
 const label = shot => shot.time + ' · ' + shot.place;
@@ -44,6 +44,7 @@ function updateProgress(n,title){
 }
 function toggleTourPause(){
   tourPaused=!tourPaused;
+  if(tourPaused)runner?.games?.pause();
   $('pause-tour').textContent=tourPaused?'Resume':'Pause';
   $('pause-tour').setAttribute('aria-pressed',String(tourPaused));
   meter.pause();
@@ -63,7 +64,7 @@ function bootTour(){
   tour=new AbortController();
   const {signal}=tour;
   game.credentialless=true;
-  const module=import('./tomb-tour.mjs?v=tour1');
+  const module=import('./tomb-tour.mjs?v=tour2');
   module.catch(()=>{if(!signal.aborted)finish('The self-test files could not load. Please try again.');});
   startingTimeout=setTimeout(()=>{if(!runner)finish('The game took too long to start. Please retry.');},120000);
   game.tombTest={
@@ -76,7 +77,7 @@ function bootTour(){
     frame(time){
       if(!runner||runner.movingRoom||signal.aborted)return;
       const doc=game.contentDocument,canvas=runner.renderer.domElement;
-      const area=doc.getElementById('asset-status')?.textContent.trim()||runner.room;
+      const area=runner.games?.activity||doc.getElementById('asset-status')?.textContent.trim()||runner.room;
       game.tombPlaytest.frame(time,area+(doc.getElementById('inspector')?.open?' / study':''),canvas,runner.renderer.info,runner.settings);
     },
     async ready(g){
@@ -89,7 +90,10 @@ function bootTour(){
         const {runTour}=await module;
         if(signal.aborted)return;
         const {completed,issues}=await runTour({g,doc:game.contentDocument,checklist,saveView,signal,paused:stopped,
-          progress:updateProgress,record:(kind,detail)=>recorder.event(kind,detail)});
+          progress:updateProgress,record(kind,detail,round){
+            if(round)gameEvents.push({at:recorder.now(),step:stepNumber,...round});
+            recorder.event(kind,detail);
+          }});
         if(!signal.aborted)finish(completed+' steps tested · '+issues+(issues===1?' automated issue.':' automated issues.')+' Check the images for visual problems.');
       }catch(error){
         if(!signal.aborted)finish('Self-test interrupted. Review the completed screenshots. '+error.message.slice(0,120));
@@ -273,7 +277,7 @@ function context() {
   if (doc.querySelector('#loading:not([hidden])')) return 'Loading the tomb';
   if (doc.querySelector('#room-transition[open]')) return title('#room-destination') || 'Changing rooms';
   if (doc.querySelector('#welcome:not([hidden])')) return 'Welcome';
-  const room = title('#asset-status') || 'Tomb';
+  const room = title('.throwing-game-ui:not([hidden]) h2') || title('#asset-status') || 'Tomb';
   const view = doc.querySelector('dialog[open]');
   const detail = view && (view.getAttribute('aria-label') || view.querySelector('h2,h1')?.textContent.trim());
   return [room, detail].filter(Boolean).join(' · ').slice(0, 95);
@@ -332,9 +336,17 @@ function readScreen(trigger) {
   canvas.height=Math.round(height*scale);
   canvas.getContext('2d').drawImage(feed,left,top,width,height,0,0,canvas.width,canvas.height);
   const doc=game.contentDocument;
-  const details=[doc?.querySelector('#inspector[open] #inspect-title')?.textContent,
+  const round=doc?.querySelector('.throwing-game-ui:not([hidden])');
+  const course=round?.id==='course-throwing-game-ui';
+  const details=(round?[
+    round.querySelector('.throw-score')?.textContent,
+    course&&doc.getElementById('course-stage')?.textContent,
+    course&&doc.getElementById('course-progress')?.textContent
+  ]:[
+    doc?.querySelector('#inspector[open] #inspect-title')?.textContent,
     doc?.getElementById('position-readout')?.textContent,
-    doc?.getElementById('notebook-open')?.textContent].filter(Boolean).join(' · ');
+    doc?.getElementById('notebook-open')?.textContent
+  ]).filter(Boolean).join(' · ');
   const at=recorder.now();
   recorder.event('marker',trigger);
   const shot = {details, at, trigger, time:clock(at), place: context(), note: '', metrics: meter.snapshot()};
@@ -452,7 +464,7 @@ function finish(message = '') {
   watchers.forEach(w=>w.disconnect());
   if (meter.startup===null) meter.event(clock(ended-started),'Startup','Welcome screen not reached');
   if (loadStart) meter.event(clock(ended-started),'Room load','Still loading when sharing stopped');
-  summary = {...meter.report(),...checks,...trace,mode:automatic?'self-test':'manual'};
+  summary = {...meter.report(),...checks,...trace,gameEvents,mode:automatic?'self-test':'manual'};
   runner=null;
   delete game.tombTest;
   $('flags').textContent=issueSummary(summary);
@@ -480,10 +492,27 @@ function finish(message = '') {
   renderReview();
   window.scrollTo(0,0);
 }
+$('approve-all').onclick=()=>{
+  approveAll(shots);
+  renderReview();
+  $('undo-approval').focus({preventScroll:true});
+};
+$('undo-approval').onclick=()=>{
+  undoApproval(shots);
+  renderReview();
+  $('approve-all').focus({preventScroll:true});
+};
 function invalidate() {
   $('downloads').replaceChildren();
   exports.splice(0).forEach(url => URL.revokeObjectURL(url));
   $('digest').textContent=noteDigest(shots).join('\n') || 'No screenshot notes yet.';
+  const count=shots.filter(s=>s.reviewed).length;
+  $('approve-all').hidden=!shots.length;
+  $('approve-all').disabled=count===shots.length;
+  $('undo-approval').hidden=!shots.some(s=>s.approvedTogether);
+  $('approval-status').textContent=!shots.length?'':count===shots.length?
+    'All screenshots reviewed.'+(shots.some(s=>s.flagged||s.auto?.failed)?' Flags and failed checks are still listed.':''):
+    automatic?'':count+' of '+shots.length+' screenshots reviewed';
 }
 function renderReview() {
   displayTrace();
@@ -514,7 +543,14 @@ function renderReview() {
       shots.splice(i,1);
       renderReview();
     };
-    details.append(title,remove);
+    const review=document.createElement('button');
+    function update(){
+      review.setAttribute('aria-pressed',String(!!shot.reviewed));
+      review.textContent=shot.reviewed?'Reviewed ✓':'Mark reviewed';
+    }
+    review.onclick=()=>{setReviewed(shot,!shot.reviewed);update();invalidate();};
+    update();
+    details.append(title,review,remove);
     row.append(image,details);
     $('list').append(row);
   }
@@ -530,7 +566,7 @@ function download(blob, name, text) {
 }
 $('generate').onclick = async () => {
   invalidate();
-  $('list').inert = $('photo-review').inert = true;
+  $('review-actions').inert = $('list').inert = $('photo-review').inert = true;
   $('generate').disabled = true;
   $('generate').textContent = 'Preparing report…';
   try {
@@ -560,7 +596,7 @@ $('generate').onclick = async () => {
   } catch {
     $('downloads').textContent = 'Could not build the report. Your screenshots are still here. Please try again.';
   } finally {
-    $('list').inert = $('photo-review').inert = false;
+    $('review-actions').inert = $('list').inert = $('photo-review').inert = false;
     $('generate').disabled = false;
     $('generate').textContent = 'Prepare email report';
   }
@@ -678,7 +714,7 @@ $('start').onclick = async () => {
     started = Date.now();
     startRecording();
     if(automatic)bootTour();
-    game.src = 'tomb.html?version=inside&playtest=1&tester=tour1'+(automatic?'&graphics=low&benchmark=1':'');
+    game.src = 'tomb.html?version=inside&playtest=1&tester=tour2'+(automatic?'&graphics=low&benchmark=1':'');
     timer = setInterval(tick,250);
     resume();
   } catch (error) {

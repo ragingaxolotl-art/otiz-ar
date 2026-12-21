@@ -1,5 +1,5 @@
-import {createFlight} from './tomb-flight.mjs?v=trace1';
-import {IncidentLog,GAP,timestamp} from './tomb-incidents.mjs?v=trace1';
+import {createFlight} from './tomb-flight.mjs?v=tour2';
+import {IncidentLog,GAP,timestamp} from './tomb-incidents.mjs?v=tour3';
 
 const prefix='tomb-playtest.recovery.1.';
 export function showRecovery(host){

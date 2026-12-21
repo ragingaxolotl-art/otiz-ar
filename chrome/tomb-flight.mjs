@@ -8,7 +8,8 @@ const buttons = new Set((
   'headrest-collect canopic-collect canopic-close canopic-next canopic-previous canopic-reset canopic-return ' +
   'burial-layer-start burial-layer-close burial-layer-open burial-layer-next burial-layer-previous burial-layer-reset ' +
   'coffin-explore-start coffin-place coffin-slide coffin-lift coffin-reset coffin-explore-close ' +
-  'chariot-fit chariot-visit chariot-find chariot-replay'
+  'chariot-fit chariot-visit chariot-find chariot-replay visit-mummy outside-pot-game course-outside-pot-game ' +
+  'throw-launch throw-exit throw-reset course-throw-launch course-throw-exit course-throw-reset'
 ).split(' '));
 const keys = new Map(Object.entries({
   w:'Forward',a:'Move left',s:'Back',d:'Move right',Shift:'Run',ArrowLeft:'Turn left',ArrowRight:'Turn right',
@@ -47,7 +48,7 @@ function screen(doc) {
   const visible = id=>get(id)?.hidden===false;
   function text(id) {
     const el=get(id);
-    if (!el || el.childElementCount || el.isContentEditable || !/^(H[1-4]|SPAN|DIV|P|STRONG)$/.test(el.tagName)) return '';
+    if (!el || el.childElementCount || el.isContentEditable || !/^(H[1-4]|SPAN|DIV|P|STRONG|SMALL)$/.test(el.tagName)) return '';
     const value=el.textContent.slice(0,104).replace(/\s+/g,' ').trim();
     return /(?:https?:|www\.|[<>@]|:\/\/)/i.test(value)?'':value;
   }
@@ -60,6 +61,9 @@ function screen(doc) {
   else if (visible('welcome')) view=['Welcome'];
   else if (get('field-notebook')?.open) view=['Notebook'];
   else if (get('senet-game-dialog')?.open) view=['Senet'];
+  else if (get('mummy-offer')?.open) view=['Mummy',text('mummy-title')];
+  else if (visible('course-throwing-game-ui')) view=[text('course-stage'),text('course-throw-score')];
+  else if (visible('throwing-game-ui')) view=['Left range',text('throw-score')];
   else if (get('inspector')?.open) view=['Study',text('inspect-title'),visible('model-status')&&text('model-status')];
   else if (visible('collection-card')) view=['Collect',text('collection-name')];
   else {
@@ -71,7 +75,8 @@ function screen(doc) {
   const position=text('position-readout');
   return {
     scene:[room,...view].filter(Boolean).join(' · ') || 'Starting the game',
-    position:/^Position -?\d+(?:\.\d+)?, -?\d+(?:\.\d+)?/.test(position)?position:''
+    position:visible('course-throwing-game-ui')?text('course-progress'):visible('throwing-game-ui')?'':
+      /^Position -?\d+(?:\.\d+)?, -?\d+(?:\.\d+)?/.test(position)?position:''
   };
 }
 
@@ -88,6 +93,10 @@ function actions(doc,listen,now,send,held,stamp) {
     if (!study() && (doc.querySelector('dialog[open]') || doc.getElementById('welcome')?.hidden===false)) return;
     const id=key(e);
     let name=(study()?studyKeys:keys).get(id);
+    const course=doc.getElementById('course-throwing-game-ui')?.hidden===false;
+    const practice=doc.getElementById('throwing-game-ui')?.hidden===false;
+    if((course&&id==='e')||(practice&&id===' '))name='Charge throw';
+    if((course||practice)&&id==='r')name='Replay';
     if (!name || held.has(id)) return;
     if (study() && id==='e') name=control(doc.getElementById('study-collect')) || name;
     const at=when(e);

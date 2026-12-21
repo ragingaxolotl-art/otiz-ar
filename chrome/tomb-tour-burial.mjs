@@ -25,6 +25,13 @@ export async function tourBurial({g,doc,step,wait,delay,shot,pick,click}){
     await wait(()=>$('layer-study')&&ready('open-layer'),'The study model did not finish loading.',60000);
     await delay(260);
   }
+  // Record a missing painting after collecting the layer. A failed or slow
+  // image must not strand the rest of the route behind a closed coffin.
+  async function artwork(status){
+    try{await wait(()=>status()!=='loading','Artwork still loading',15000);}
+    catch(error){if(error.name==='AbortError')throw error;return false;}
+    return status()==='detail';
+  }
   async function finishLayer(index,id){
     await wait(()=>collection.stage===index+1&&!collection.busy,'The next layer did not appear.',55000);
     requireState(has(id),'The opened layer is missing from the Pixel book.');
@@ -80,6 +87,10 @@ export async function tourBurial({g,doc,step,wait,delay,shot,pick,click}){
   async function coffin(stage,id,title,prompt){
     await layerAction(stage);
     await study();
+    const detailed=stage===7||await artwork(()=>{
+      const model=$('layer-model');
+      return model.getAttribute('aria-busy')==='true'?'loading':model.dataset.artwork;
+    });
     if(stage!==7)click('layer-in');
     await delay(250);
     await shot(title,prompt);
@@ -90,6 +101,7 @@ export async function tourBurial({g,doc,step,wait,delay,shot,pick,click}){
       if(collection.busy)await shot(title+' opening','Does the lid move clear without cutting through the next coffin?');
     }
     await finishLayer(stage,id);
+    requireState(detailed,title+' was photographed without the high-resolution painting.');
   }
   await step(17,()=>coffin(5,'outer-coffin-ai','Outer coffin','Can you see the carved lines on Carter 253 at this zoom?'));
   await step(18,()=>coffin(6,'middle-coffin-ai','Middle coffin','Are the colored bands on Carter 254 sharp and complete?'));
@@ -126,7 +138,7 @@ export async function tourBurial({g,doc,step,wait,delay,shot,pick,click}){
     click('chariot-replay');
     await wait(()=>$('chariot-replay').hidden,'The horse replay did not start.',3500);
     await delay(1600);
-    await shot('Horse pulling the chariot','Does the horse stay attached to the chariot with its feet on the ground?');
+    await shot('Horse pulling the chariot','Does the horse walk parallel to the course with its feet grounded and the chariot attached?');
     await wait(()=>ready('chariot-replay'),'The horse replay did not finish.',12000);
   });
 
@@ -165,9 +177,11 @@ export async function tourBurial({g,doc,step,wait,delay,shot,pick,click}){
   });
   await step(22,async()=>{
     requireCanopic(1);
+    const detailed=await artwork(()=>g.notebook.canopicArtwork);
     g.lookBy(53,8);
-    await shot('Wooden shrine revealed','Can you see loose fragments or parts of another layer crossing the shrine?');
+    await shot('Wooden shrine revealed','Is the gold decoration sharp and clear of fragments from another layer?');
     await lift(2);
+    requireState(detailed,'The high-resolution wooden shrine painting did not arrive in time.');
   });
   await step(23,async()=>{
     requireCanopic(2);
@@ -196,6 +210,7 @@ export async function tourBurial({g,doc,step,wait,delay,shot,pick,click}){
     const frame=$('pixel-book-frame'),book=()=>frame.contentDocument;
     for(const [id,title,prompt] of [
       ['canopic-heads','Pixel book · stoppers','Does the book reopen all four stoppers as one find?'],
+      ['canopic-wood','Pixel book · wooden shrine','Can you see the painted details clearly when zoomed in?'],
       ['outer-coffin-ai','Pixel book · outer coffin','Can you zoom in on the reopened outer coffin?'],
       ['middle-coffin-ai','Pixel book · middle coffin','Does the middle coffin open on its own study page?'],
       [shrines[0]],[shrines[3]]

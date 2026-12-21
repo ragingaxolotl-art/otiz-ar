@@ -1,4 +1,4 @@
-import { runSummary, checklistLines, traceLines, traceData } from './tomb-incidents.mjs?v=tour1';
+import { runSummary, checklistLines, traceLines, traceData } from './tomb-incidents.mjs?v=tour3';
 // Everything is generated locally. Each PDF page pairs one screenshot with its note.
 import { reading, graphicsLine, overview, diagnostics, issueSummary, noteDigest } from './tomb-metrics.mjs?v=2';
 const recipient = 'guardh@danbury.k12.ct.us';
@@ -28,7 +28,8 @@ function wrap(ctx, text, width) {
 }
 
 function reviewLabel(shot){
-  return [shot.auto.failed?'Automated check failed':'',shot.flagged?'Flagged for follow-up':shot.reviewed?'Reviewed':'Awaiting review'].filter(Boolean).join(' · ');
+  return [shot.auto?.failed?'Automated check failed':'',shot.flagged?'Flagged for follow-up':
+    shot.approvedTogether?'Approved in bulk':shot.reviewed?'Reviewed':'Awaiting review'].filter(Boolean).join(' · ');
 }
 async function makePage(shot, index, total, date) {
   const image = await createImageBitmap(shot.blob);
@@ -40,7 +41,7 @@ async function makePage(shot, index, total, date) {
   const scale = Math.min(1440/image.width, 950/image.height);
   const h = Math.round(image.height * scale), w = Math.round(image.width * scale);
   canvas.width = 1520;
-  const extra=shot.auto?76:0;
+  const extra=shot.auto?76:38;
   canvas.height = 344 + h + lines.length * 34 + extra;
   ctx.fillStyle = '#fffaf0';
   ctx.fillRect(0,0,canvas.width,canvas.height);
@@ -64,10 +65,10 @@ async function makePage(shot, index, total, date) {
   ctx.font = '23px sans-serif';
   ctx.fillText(graphicsLine(shot.metrics),40,h+217,1430);
   ctx.fillText(shot.details || '',40,h+251,1435);
+  ctx.fillStyle=shot.flagged||shot.auto?.failed?'#993524':'#0c3039';
+  ctx.font='bold 22px sans-serif';
+  ctx.fillText((shot.auto?shot.place+' · ':'')+reviewLabel(shot),40,h+291,1430);
   if(shot.auto){
-    ctx.fillStyle=shot.flagged||shot.auto.failed?'#993524':'#0c3039';
-    ctx.font='bold 22px sans-serif';
-    ctx.fillText(shot.place+' · '+reviewLabel(shot),40,h+291,1430);
     ctx.fillStyle='#1e4a52';
     ctx.font='23px sans-serif';
     ctx.fillText(shot.auto.prompt,40,h+325,1430);
@@ -225,10 +226,11 @@ export async function makeReports(shots, started, duration, metrics) {
   const timeline=traceLines(metrics,shots);
   const tasks=checklistLines(metrics?.checklist);
   const automatic=metrics?.mode==='self-test';
-  const reviewed=automatic?shots.filter(shot=>shot.reviewed).length:0;
+  const reviewed=shots.filter(shot=>shot.reviewed).length;
   const followup=automatic?shots.flatMap((s,i)=>s.flagged||s.auto?.failed?['#'+(i+1)+'  '+s.auto.title+' · '+reviewLabel(s)]:[]):[];
-  const reviewCount=automatic?reviewed+' of '+shots.length+' screenshots reviewed · '+followup.length+' for follow-up':'';
-  if(automatic)tasks.unshift('Self-test · '+reviewCount,'Captured means the game reached a scene. Check the photos for visual issues.',...followup,'');
+  const reviewCount=reviewed+' of '+shots.length+' screenshots reviewed'+(automatic?' · '+followup.length+' for follow-up':'');
+  if(automatic)tasks.unshift('Self-test · '+reviewCount,'Screenshot approval leaves game scores and failed checks unchanged.',...followup,'');
+  else if(shots.length)tasks.unshift(reviewCount,'');
   const timelinePages=await textPages('Freezes and loading',traceLines(metrics,shots,6));
   const taskPages=await textPages('Playtest checklist',tasks);
   const data=metrics?.incidents?new Blob([JSON.stringify(traceData(metrics,shots,started),null,2)],{type:'application/json'}):null;
@@ -254,11 +256,11 @@ export async function makeReports(shots, started, duration, metrics) {
     const digest=noteDigest(selected,first);
     const notePages=await textPages('Corrections and observations',digest);
     const summary = ['Tutankhamun’s tomb · Chromebook playtest',date.toLocaleString() + ' · ' + duration + ' elapsed',
-      ...overview(metrics),flags,runSummary(metrics),...(automatic?['Self-test · '+reviewCount]:[]),
+      ...overview(metrics),flags,runSummary(metrics),...(automatic?['Self-test · '+reviewCount]:shots.length?[reviewCount]:[]),
       !shots.length ? 'No screenshots saved' : 'Screenshots ' + (first+1) + '–' + (first+pages.length) + ' of ' + shots.length,
       'See ' + name + '.pdf for the playtest report.'].join('\r\n');
     const notes = selected.map((s,j) =>
-      (first+j+1) + '. ' + s.time + ' · ' + s.place + '\r\n' + [...(s.auto?['Step '+s.auto.step+' · '+s.auto.title+' · '+reviewLabel(s),s.auto.prompt]:[]),reading(s.metrics),graphicsLine(s.metrics),s.details].filter(Boolean).join('\r\n') + '\r\n' + (s.note || 'No note added.')).join('\r\n\r\n');
+      (first+j+1) + '. ' + s.time + ' · ' + s.place + '\r\n' + [...(s.auto?['Step '+s.auto.step+' · '+s.auto.title+' · '+reviewLabel(s),s.auto.prompt]:[reviewLabel(s)]),reading(s.metrics),graphicsLine(s.metrics),s.details].filter(Boolean).join('\r\n') + '\r\n' + (s.note || 'No note added.')).join('\r\n\r\n');
     const pdf = makePdf([...(cover?[cover]:[]),...notePages,...timelinePages,...taskPages,...technicalPages,...pages]);
     const sections = [summary, digest.length?'Corrections and observations':'', ...digest,
       timeline.length?'Freezes and loading':'',...timeline,tasks.length?'Playtest checklist':'',...tasks,

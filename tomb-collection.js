@@ -42,10 +42,21 @@
    if(!assembly.deferred)attachCoffins();
    ready=true;refresh();
   }
-  function attachCoffins(){
+  function attachCoffins(geometryFor){
    if(!assembly?.model)throw Error('Load the nested coffins before opening');
    for(const layer of burialLayers.layers.slice(0,5)){const exhibit=exhibits.find(e=>e.def.id===layer.id);if(exhibit)snapshot(layer.id,exhibit.model);else{const stone=new T.Group();for(const o of burialLayers.stoneObjects){o.updateWorldMatrix(true,false);const copy=o.clone(true);copy.visible=true;o.matrixWorld.decompose(copy.position,copy.quaternion,copy.scale);stone.add(copy);}snapshots.set(layer.id,stone);}}
-   for(const c of coffins){const node=assembly.model.getObjectByName(c.node);if(!node)throw Error('Missing coffin: '+c.node);snapshot(c.id,node,[c.content]);}
+   for(const c of coffins){
+    const node=assembly.model.getObjectByName(c.node);
+    if(!node)throw Error('Missing coffin: '+c.node);
+    // Copy the closed case and lid before the opening animation. Reuse the
+    // original buffers for inspection even when the valley displays a LOD.
+    const copy=snapshot(c.id,node,[c.content]);
+    if(geometryFor){
+     const originals=new Map();
+     node.traverse(mesh=>{if(mesh.isMesh)originals.set(mesh.geometry,geometryFor(mesh));});
+     copy.traverse(mesh=>{if(mesh.isMesh)mesh.geometry=originals.get(mesh.geometry);});
+    }
+   }
    const mummy=assembly.model.getObjectByName('fully-wrapped-mummy');items=[{id:'mask',name:'Gold funerary mask',node:mummy.getObjectByName('gold-mask-over-wrapped-head-and-shoulders')},{id:'crook-staff-ai',name:'Crook and flail',node:mummy.getObjectByName('crook-and-flail-on-wrappings')}];for(const item of items){if(!item.node)throw Error('Final burial item is missing');snapshot(item.id,item.node);}
    // The mask belongs inside the coffin. Remove the separate old comparison display.
    const duplicate=exhibits.find(e=>e.def.id==='mask');if(duplicate)duplicate.group.visible=false;
@@ -186,6 +197,10 @@
     if(stage===4)openWorldLayer();
     else startCoffin();
    });
+   // The next lid is already in memory. Fetch just its artwork during the
+   // previous study, before the player can open the next observation page.
+   const next=coffins[stage-4];
+   if(next)notebook.prepareCoffin?.(snapshots.get(next.id),next.id);
   }
   let shrineNotes=false;
   function reviewShrines(){

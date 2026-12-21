@@ -10,9 +10,20 @@
   function choose(mesh,record){mesh.geometry=active&&!inspected.has(mesh)?record.lite:record.full;}
   async function geometry(full){if(pending.has(full))return pending.get(full);const job=(async()=>{
    const p=full.attributes.position,index=full.index;if(!p||p.itemSize!==3||!index||index.count<24000||full.groups.length||Object.values(full.morphAttributes||{}).some(a=>a.length))return null;
-   const positions=new Float32Array(p.count*3),indices=new Uint32Array(index.count);for(let i=0;i<p.count;i++){positions[i*3]=p.getX(i);positions[i*3+1]=p.getY(i);positions[i*3+2]=p.getZ(i);}for(let i=0;i<index.count;i++)indices[i]=index.getX(i);
-   const bytes=new Uint8Array(positions.byteLength+indices.byteLength);bytes.set(new Uint8Array(positions.buffer));bytes.set(new Uint8Array(indices.buffer),positions.byteLength);const key=Array.from(new Uint8Array(await digest(bytes)),b=>b.toString(16).padStart(2,'0')).join('');
-   manifest=manifest||loadJSON(base+'manifest.json?v=20261207-2').catch(()=>({entries:{}}));const entry=(await manifest).entries[key];if(!entry||entry.vertices!==p.count||entry.originalCount!==index.count)return null;
+   // Most room and terrain meshes have no alternate display copy. Reject
+   // those by size before copying any arrays. Still match candidates exactly.
+   manifest??=loadJSON(base+'manifest.json?v=20261207-2').catch(()=>({entries:{}}));
+   const {entries}=await manifest;
+   if(!Object.values(entries).some(e=>e.vertices===p.count&&e.originalCount===index.count))return null;
+   const bytes=new Uint8Array(4*(p.count*3+index.count));
+   const positions=new Float32Array(bytes.buffer,0,p.count*3);
+   const indices=new Uint32Array(bytes.buffer,positions.byteLength);
+   if(!p.isInterleavedBufferAttribute&&p.array instanceof Float32Array)positions.set(p.array);
+   else for(let i=0;i<p.count;i++){positions[i*3]=p.getX(i);positions[i*3+1]=p.getY(i);positions[i*3+2]=p.getZ(i);}
+   if(!index.isInterleavedBufferAttribute&&!index.normalized)indices.set(index.array);
+   else for(let i=0;i<index.count;i++)indices[i]=index.getX(i);
+   const key=Array.from(new Uint8Array(await digest(bytes)),b=>b.toString(16).padStart(2,'0')).join('');
+   const entry=entries[key];if(!entry||entry.vertices!==p.count||entry.originalCount!==index.count)return null;
    if(!buffers.has(entry.file))buffers.set(entry.file,loadBuffer(base+entry.file));const data=await buffers.get(entry.file);if(!Number.isInteger(entry.count)||entry.count<3||entry.count%3||entry.offset%4||entry.offset+entry.count*4>data.byteLength)return null;const reduced=new Uint32Array(data,entry.offset,entry.count);for(const i of reduced)if(i>=p.count)return null;
    return{full,lite:compact(T,full,reduced)};
   })().catch(()=>null);pending.set(full,job);return job;}

@@ -152,11 +152,14 @@ export function traceLines(m,shots=[],limit=30){
     ...selected.flatMap(i=>['',...incidentLines(i,shots)])];
 }
 export function checklistLines(rows=[]){
-  return rows.length?[routeSummary(rows),...rows.map((r,n)=>(n+1)+'. '+r.title+' · '+r.status+(r.error?' · '+r.error:''))]:[];
+  return rows.length?[routeSummary(rows),...rows.map((r,n)=>(n+1)+'. '+r.title+' · '+r.status+
+    (r.error?' · '+r.error:r.result?' · '+r.result:''))]:[];
 }
 export function traceData(m,shots=[],started){
   return {format:'tomb-playtest-1',recorder:'trace1',started:new Date(started).toISOString(),timeUnit:'milliseconds from session start',
-    version:m.version,device:m.device,settings:m.settings,loads:m.loads,errors:m.errors,events:m.events,
-    mode:m.mode,incidentCount:m.incidentCount,incidents:m.incidents,checklist:m.checklist,
-    screenshots:shots.map((s,n)=>({number:n+1,at:s.at,trigger:s.trigger,...(s.auto?{auto:s.auto,flagged:!!s.flagged,reviewed:!!s.reviewed,annotated:!!s.marks?.length}:{})}))};
+    version:m.version,device:m.device,settings:m.settings,loads:m.loads,errors:m.errors,events:m.events,areas:m.areas,
+    mode:m.mode,incidentCount:m.incidentCount,incidents:m.incidents,checklist:m.checklist,gameEvents:m.gameEvents,
+    screenshots:shots.map((s,n)=>({number:n+1,at:s.at,trigger:s.trigger,reviewed:!!s.reviewed,
+      ...(s.approvedTogether?{approvedTogether:true}:{}),
+      ...(s.auto?{auto:s.auto,flagged:!!s.flagged,annotated:!!s.marks?.length}:{})}))};
 }

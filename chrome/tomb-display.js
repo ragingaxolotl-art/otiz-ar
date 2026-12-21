@@ -10,11 +10,11 @@
   return inspecting||playing||outside&&!clearing?1:.9;
  }
 
- function linkDetailMaps(manifest){
+ function linkDetailMaps(manifest,desktop=false){
   // This image is absent from the shared site directory. Use the student
   // copy and leave the Mac game's manifest and downloads untouched.
   const throne=manifest.artifacts.throne?.materials?.['material-0']?.map;
-  if(throne)throne.url='assets/egypt/chrome-v1/throne-color.jpg';
+  if(throne&&!desktop)throne.url='assets/egypt/chrome-v1/throne-color.jpg';
   // The exporter labels a single unnamed material "material-0". GLTFLoader
   // keeps the name empty. Link both keys to the same image on those finds.
   for(const {materials} of Object.values(manifest.artifacts)){
@@ -67,6 +67,8 @@
     if(copy.isMeshPhongMaterial){copy.specular.multiplyScalar(.35);copy.shininess=Math.min(24,copy.shininess);}
     materials.set(source,copy);
    }
+   // A high-resolution map may finish while this material is already visible.
+   if(source.map&&copy.map!==source.map)copy.map=source.map;
    copy.opacity=source.opacity;
    return copy;
   }

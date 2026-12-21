@@ -1,5 +1,19 @@
-// The caller owns the screenshot URLs, ordering and report. This view only
-// writes the selected shot's note, reviewed and flagged fields.
+// Approval is separate from the game's pass/fail results. Only undo marks
+// made by the batch action. An individual decision always takes precedence.
+export function setReviewed(shot,value){
+  shot.reviewed=value;
+  delete shot.approvedTogether;
+}
+export function approveAll(shots){
+  for(const shot of shots)if(!shot.reviewed){
+    shot.reviewed=true;
+    shot.approvedTogether=true;
+  }
+}
+export function undoApproval(shots){
+  for(const shot of shots)if(shot.approvedTogether)setReviewed(shot,false);
+}
+
 const css = `
 .tpr{--pr-gold:#ffd080;--pr-mint:#94ead0;--pr-alert:#ffad8f;--pr-line:#39616a;--pr-soft:#bdd6d6;
   container:photo / inline-size;color:#fff4df;scroll-margin:16px;margin:20px 0 26px;line-height:1.4;min-width:0}
@@ -190,10 +204,10 @@ export function createPhotoReview({host,shots,onEdit,onRemove,onMarkup}) {
   line.append('Your notes',chars);
   field.append(line,note);
   const pair=el('div','pair');
-  const reviewed=button('reviewed','Mark reviewed','check',()=>{selected.reviewed=!selected.reviewed;edited();},'review');
+  const reviewed=button('reviewed','Mark reviewed','check',()=>{setReviewed(selected,!selected.reviewed);edited();},'review');
   const flagged=button('flagged','Flag issue','flag',()=>{
     selected.flagged=!selected.flagged;
-    if(selected.flagged)selected.reviewed=true;
+    if(selected.flagged)setReviewed(selected,true);
     edited();
   },'flag');
   pair.append(reviewed,flagged);
@@ -363,7 +377,7 @@ export function createPhotoReview({host,shots,onEdit,onRemove,onMarkup}) {
     if(!dialog.open && (e.ctrlKey||e.metaKey) && e.key==='Enter'){
       e.preventDefault();
       if(e.repeat)return;
-      if(!selected.reviewed){selected.reviewed=true;edited();}
+      if(!selected.reviewed){setReviewed(selected,true);edited();}
       const following=nextPending();
       if(following>=0)select(following);
       else live.textContent='All screenshots reviewed.';

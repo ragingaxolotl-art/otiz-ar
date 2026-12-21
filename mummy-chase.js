@@ -195,6 +195,7 @@
     return stops===3?'Three stops! You won the chase.':'Stopped! Back to the line for run '+(stops+1)+'.';
    },
    get complete(){return state==='won'&&age>1.65;},
+   get state(){return state;},
    get ready(){return !target.broken;},
    get hint(){
     if(state==='waiting')return 'Move or charge to start. Stop him before he reaches you.';

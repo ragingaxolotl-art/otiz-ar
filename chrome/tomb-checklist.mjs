@@ -37,9 +37,16 @@ const route = [
     ['Calcite chest', 'Inspect the chest and lid for holes or broken surfaces. Lift the lid and watch the four heads rise.'],
     ['Four stoppers', 'Collect all four heads as one entry. Then collect the chest, wooden shrine and canopy in that order. Check each note.']
   ]],
-  ['Final checks', [
+  ['Collection review', [
     ['Pixel book', 'Press B. Reopen the box contents and both coffins. Compare their notes and zoom in. Check the shrines share one note.'],
-    ['Return trip', 'Revisit a room and watch FPS while moving. Press P to document any delay, missing find or issue before Finish & review.']
+    ['Return trip', 'Return to the Antechamber and watch FPS while moving. Check for any wait when revisiting a room.']
+  ]],
+  ['Outdoor games', [
+    ['Throwing sticks', 'Collect the throwing sticks in the Annexe. Go outside and check both ranges unlock.'],
+    ['Throwing-stick practice', 'Aim and release a charged throw. Clear all six pots on the left and reset them.'],
+    ['Mummy crowd', 'Meet the left mummy. Choose six wandering mummies. Knock them all down and wait for them to get up and applaud. Try Play again.'],
+    ['Pot speed run', 'Meet the right mummy. Hit six pots, jump both hurdles, crouch under the roof, climb the steps, weave and jump the gap. Cross the finish line and check the time.'],
+    ['Stop the mummy', 'Let the runner reach you once. Retry and stop three runs. Check the win, then play again and exit.']
   ]]
 ];
 
@@ -247,10 +254,11 @@ export function createChecklist({host,automatic=false, onChange=()=>{}, onResize
     if(event.matches&&!panel.hidden)collapse(true);
   });
   return {
-    visit(n,status,error=''){
+    visit(n,status,error='',result){
       if(!automatic)return;
       const i=n-1;
       Object.assign(tasks[i],{status,error});
+      if(result)tasks[i].result=result;
       update(i);summarize();select(i);
     },
     describe(text){
