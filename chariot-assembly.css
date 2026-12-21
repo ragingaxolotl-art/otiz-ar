@@ -78,3 +78,25 @@ body:has(#chariot-ride[open]) > :not(#viewport,#chariot-ride,script,style){visib
 @media(max-width:540px){
  #chariot-ride .ride-actions{top:114px;max-width:calc(100% - 16px)}
 }
+
+#chariot-ride.aim-stick{cursor:crosshair}
+#chariot-ride.aim-stick::after{
+ content:"";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+ width:14px;height:14px;border:3px solid #f2bb08;box-shadow:0 0 0 1px #291b05,inset 0 0 0 1px #291b05;
+ border-radius:50%;pointer-events:none;
+}
+#chariot-ride header,#chariot-ride .ride-actions,#chariot-ride .ride-pedals{pointer-events:none}
+#chariot-ride button{pointer-events:auto}
+@media(any-pointer:coarse),(max-width:760px){
+ #chariot-ride.aim-stick header [data-score]{display:block;font:700 13px system-ui}
+ #chariot-ride header>div{padding:8px 10px;gap:6px}
+ #chariot-ride .ride-guide{padding:5px 10px}
+}
+@media(max-width:620px){
+ #chariot-ride .ride-route{top:114px;left:8px;transform:none;font-size:13px;padding:4px 8px}
+ #chariot-ride .ride-actions{top:65px;max-width:calc(100% - 134px)}
+}
+@media(max-width:470px){
+ #chariot-ride .ride-route{top:65px}
+ #chariot-ride .ride-actions{top:114px;max-width:calc(100% - 16px)}
+}

@@ -560,5 +560,5 @@
   }
   return {target,update,left,right,visitCourse};
  }
- root.TombMummy={create};
+ root.TombMummy={create,crowd};
 })(window);

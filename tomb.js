@@ -1077,6 +1077,8 @@
   if(mode!=='landscape')setMode('landscape');
   chariotRide??=window.ChariotRide.create({
    T,landscape:exteriorLink.group,details:exteriorLink.world.exploration,height:(x,z)=>exteriorLink.height(x,z),
+   createTargets:options=>window.ChariotTargets.create({...options,loader,practiceLoader:walk,
+    audio:tombAudio,C:window.PotGameCore,crowd:window.TombMummy.crowd}),
    onMount(){clearInput();releaseMouse();resetSprint();},
    onExit(){
     clearInput();lastPad=C.input(connectedPad(),pickButton);lastSelection=-Infinity;

@@ -22,14 +22,34 @@
  // The shafts meet the rear of the harness 1.02 m behind the horse's origin.
  // Use the actual hub position once mounted. Full fast steering matches a bend.
  const hitchOffset=1.02,cruise=3.25,topSpeed=8.5;
+ const speeds=[cruise,6,topSpeed];
+ // Count actual presses, including taps that start and end between frames.
+ function pedals(){
+  const held=new Map();
+  let level=0,released=-Infinity;
+  const down=key=>Number([...held.values()].includes(key));
+  function press(id,key,now){
+   if(held.has(id))return;
+   if(key==='w'&&!down('w'))level=now-released<=500?Math.min(level+1,speeds.length-1):0;
+   if(key==='s'||key==='stop'){level=0;released=-Infinity;}
+   held.set(id,key);
+  }
+  function release(id,now){
+   const key=held.get(id);
+   held.delete(id);
+   if(key==='w'&&!down('w'))released=down('stop')||down('s')?-Infinity:now;
+  }
+  function clear(){held.clear();level=0;released=-Infinity;}
+  return{press,release,clear,down,get level(){return down('w')?level:0;}};
+ }
  const limits={west:-49,east:54,north:-141,south:-27};
  function start(lead=2.816){
   return{...route(0),lead,speed:0,steer:0,angle:0,travel:0,turn:0,strides:0,
    gate:0,laps:0,edge:false,free:false,fast:false,look:0,pitch:0};
  }
- function step(s,dt,{forward=0,side=0,brake=false,fast=false}={}){
+ function step(s,dt,{forward=0,side=0,brake=false,fast=false,level=0}={}){
   dt=clamp(dt,0,.05);
-  const target=brake?0:clamp(forward,-1,1)*(forward<0?1.4:fast||s.fast?topSpeed:cruise);
+  const target=brake?0:clamp(forward,-1,1)*(forward<0?1.4:fast||s.fast?topSpeed:speeds[level]);
   const rate=brake?11:target*s.speed<0?7:target===0?4:3.5;
   s.speed+=clamp(target-s.speed,-rate*dt,rate*dt);
   s.steer+=(clamp(side,-1,1)-s.steer)*(1-Math.exp(-6*dt));
@@ -96,15 +116,17 @@
    flags.instanceColor.needsUpdate=true;
   };
  }
- function create({T,landscape,details,height,onMount,onExit}){
+ function create({T,landscape,details,height,onMount,onExit,createTargets}){
   const view=new T.PerspectiveCamera(73,1,.05,950),world=new T.Scene(),axle=new T.Group();
   world.name='Chariot ride';world.add(axle);world.fog=landscape.fog;
-  const keys=new Set(),presses=new Map(),motion=matchMedia('(prefers-reduced-motion: reduce)');
+  const targets=createTargets?.({T,world,view,height,route,length});
+  let throwHeld=true;
+  const input=pedals(),motion=matchMedia('(prefers-reduced-motion: reduce)');
   const trail=new T.Group();world.add(trail);
   let state=null,horse,cart,home,restore,highlight,padHeld=false,drag=null,shade;
   const panel=document.createElement('dialog');
   panel.id='chariot-ride';panel.setAttribute('aria-label','Drive the golden chariot');
-  panel.innerHTML=`<header><div><b>Golden chariot</b><span data-speed></span></div>
+  panel.innerHTML=`<header><div><b data-score>Golden chariot</b><span data-speed></span></div>
     <div class="ride-route"><span data-bearing aria-hidden="true">↑</span><span data-goal></span></div>
     <button data-exit>Dismount <kbd>Esc</kbd></button></header>
    <div class="ride-actions">
@@ -113,47 +135,57 @@
     <button data-center hidden>Face forward</button>
    </div>
    <div class="ride-guide"><span data-status role="status"></span>
-    <div><kbd>W</kbd> Forward <kbd>S</kbd> Reverse <kbd>A</kbd> <kbd>D</kbd> Steer <kbd>Shift</kbd> Faster <kbd>Space</kbd> Stop · Drag to look</div></div>
+    <div><kbd>W</kbd> / <kbd>↑</kbd> Hold to ride · Tap again and hold to go faster<br><kbd>A</kbd> <kbd>D</kbd> Steer <kbd>S</kbd> Reverse <kbd>B</kbd> Brake <kbd>Space</kbd> Gallop · Drag to look</div></div>
    <div class="ride-pedals"><div><button data-key="a" aria-label="Steer left">◀</button><button data-key="d" aria-label="Steer right">▶</button></div>
-    <div><button data-key="s" aria-label="Brake or reverse">▼</button><button data-key="w" aria-label="Forward">▲</button></div></div>
-   <button data-reset>Back to start <kbd>R</kbd></button>`;
+    <div><button data-key="s" aria-label="Brake or reverse">▼</button><button data-key="w" aria-label="Forward, tap again and hold to go faster">▲</button></div></div>
+   <button data-reset>Restart ride <kbd>R</kbd></button>`;
   document.body.append(panel);
   const $=name=>panel.querySelector('[data-'+name+']');
-  function clear(){drag=null;keys.clear();presses.clear();if(state)state.speed=state.steer=0;}
+  function clear(){drag=null;input.clear();if(state)state.speed=state.steer=0;}
   function reset(){
    clear();
    const free=state?.free||false;
    state=start(2.06-cart.position.z);state.free=free;
-   trail.visible=!free;highlight(0);
+   trail.visible=!free;highlight(0);targets?.reset();throwHeld=true;
   }
   function leave(){
    if(!state)return;
-   clear();state=null;panel.close();
+   clear();targets?.clear();state=null;panel.close();
    home.add(landscape);if(details)landscape.add(details);
    if(shade){horse.horse.add(shade);shade.position.z=2.68;}
    restore();onExit();
   }
   $('exit').onclick=leave;$('reset').onclick=reset;
   $('fast').onclick=()=>{state.fast=!state.fast;};
-  $('free').onclick=()=>{state.free=!state.free;trail.visible=!state.free;};
+  $('free').onclick=()=>{
+   state.free=!state.free;trail.visible=!state.free;
+   if(state.free)targets?.clear();
+  };
   $('center').onclick=()=>{state.look=state.pitch=0;};
   panel.onpointerdown=e=>{
    if(drag||e.button!==0||e.target.closest('button'))return;
    panel.setPointerCapture(e.pointerId);
-   drag={id:e.pointerId,x:e.clientX,y:e.clientY};
+   drag={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false};
   };
   panel.onpointermove=e=>{
    if(!state||drag?.id!==e.pointerId)return;
+   if(!drag.moved&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<6)return;
+   drag.moved=true;
    state.look-=(e.clientX-drag.x)*.007;
    state.pitch=clamp(state.pitch-(e.clientY-drag.y)*.005,-.94,1.3);
    drag.x=e.clientX;drag.y=e.clientY;
   };
   panel.onlostpointercapture=panel.onpointerup=panel.onpointercancel=e=>{
-   if(drag?.id===e.pointerId)drag=null;
+   if(drag?.id!==e.pointerId)return;
+   if(state&&targets&&e.type==='pointerup'&&!drag.moved){
+    const rect=panel.getBoundingClientRect();
+    targets.fire(2*(e.clientX-rect.left)/rect.width-1,1-2*(e.clientY-rect.top)/rect.height,state);
+   }
+   drag=null;
   };
   panel.oncancel=e=>{e.preventDefault();leave();};
   window.addEventListener('blur',clear);
-  const bindings={w:'w',s:'s',a:'a',d:'d',arrowup:'w',arrowdown:'s',arrowleft:'a',arrowright:'d',shift:'shift',' ':'stop'};
+  const bindings={w:'w',s:'s',a:'a',d:'d',arrowup:'w',arrowdown:'s',arrowleft:'a',arrowright:'d',' ':'boost',b:'stop'};
   panel.onkeydown=e=>{
    if(e.ctrlKey||e.altKey||e.metaKey)return;
    e.stopPropagation();
@@ -162,12 +194,13 @@
    if(key==='r'){e.preventDefault();if(!e.repeat)reset();return;}
    if(key==='g'&&!e.repeat)$('fast').onclick();
    if(key==='c')$('center').onclick();
-   if(bindings[key]){e.preventDefault();keys.add(bindings[key]);}
+   if(key==='e'&&!e.repeat)targets?.fire(0,0,state);
+   if(bindings[key]){e.preventDefault();if(!e.repeat)input.press(key,bindings[key],e.timeStamp);}
   };
-  panel.onkeyup=e=>keys.delete(bindings[e.key.toLowerCase()]);
+  panel.onkeyup=e=>input.release(e.key.toLowerCase(),e.timeStamp);
   for(const b of panel.querySelectorAll('[data-key]')){
-   b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);presses.set(e.pointerId,b.dataset.key);};
-   b.onpointerup=b.onpointercancel=b.onlostpointercapture=e=>presses.delete(e.pointerId);
+   b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);input.press(e.pointerId,b.dataset.key,e.timeStamp);};
+   b.onpointerup=b.onpointercancel=b.onlostpointercapture=e=>input.release(e.pointerId,e.timeStamp);
   }
   function mount(assembled,rig,returnTeam){
    if(state||document.querySelector('dialog[open]'))return false;
@@ -187,11 +220,11 @@
    if(!state)return;
    if(pad.putBack&&!padHeld){leave();return;}
    padHeld=pad.putBack;
-   const held=Array.from(presses.values());
-   const down=k=>Number(keys.has(k)||held.includes(k));
-   const s=state,old=s.gate,boost=!!(down('shift')||pad.jump);
-   step(s,dt,{forward:down('w')-down('s')+pad.forward,side:down('d')-down('a')+pad.side,
-    brake:down('stop'),fast:boost});
+   const down=input.down;
+   const s=state,old=s.gate,boost=!!(down('boost')||pad.jump);
+   const forward=down('w')-down('s')+pad.forward;
+   step(s,dt,{forward:down('boost')&&forward>=0?1:forward,side:down('d')-down('a')+pad.side,
+    brake:down('stop'),fast:boost,level:input.level});
    s.look-=(pad.turn||0)*dt*2;
    s.pitch=clamp(s.pitch-(pad.look||0)*dt*1.5,-.94,1.3);
    if(s.gate!==old)highlight(s.gate);
@@ -212,9 +245,17 @@
    view.position.set(s.x,y+1.99+bob,s.z);
    view.rotation.set(-.235+slope+s.pitch,s.yaw+s.look,motion.matches?0:bank-.009*s.steer*s.speed,'YXZ');
    if(view.aspect!==aspect){view.aspect=aspect;view.updateProjectionMatrix();}
+   if(targets){
+    targets.update(dt,s);
+    const pressed=pad.pick||pad.inspect;
+    if(pressed&&!throwHeld)targets.fire(0,0,s);
+    throwHeld=pressed;
+    panel.classList.toggle('aim-stick',!s.free&&targets.ready);
+   }
    const goal=s.free?gates[gates.length-1]:gates[s.gate],dx=goal.x-s.x,dz=goal.z-s.z;
    $('bearing').style.transform='rotate('+(s.yaw+s.look-Math.atan2(-dx,-dz))+'rad)';
    const write=(k,v)=>{const el=$(k);if(el.textContent!==v)el.textContent=v;};
+   write('score',targets&&!s.free?targets.score:'Golden chariot');
    write('speed',Math.round(Math.abs(s.speed)*3.6)+' km/h');
    write('goal',(s.free?'Start':'Lap '+(s.laps+1)+' · Gate '+(s.gate+1)+' / '+gates.length)+' · '+Math.round(Math.hypot(dx,dz))+' m');
    write('fast',s.fast?'Slow down':'Speed up');
@@ -222,9 +263,9 @@
    write('free',s.free?'Show course':'Free ride');
    $('center').hidden=Math.abs(s.look)+Math.abs(s.pitch)<.01;
    const nearEdge=Math.min(s.x-limits.west,limits.east-s.x,s.z-limits.north,limits.south-s.z)<Math.max(6,Math.abs(s.speed)*2);
-   write('status',s.edge?'Valley edge · Reverse or return to the start':nearEdge?'Valley edge ahead · Slow down and turn':s.free?'Explore the valley · Drag to look around':s.laps&&s.gate===0?'Lap complete! Keep riding or dismount.':'Ride between the gold flags');
+   write('status',s.edge?'Valley edge · Reverse or return to the start':nearEdge?'Valley edge ahead · Slow down and turn':s.free?'Explore the valley · Drag to look around':targets?targets.status():'Ride between the gold flags');
   }
   return{mount,update,leave,world,view,get active(){return !!state;}};
  }
- return{create,start,step,route,gates,length,topSpeed,limits};
+ return{create,start,step,pedals,route,gates,length,topSpeed,limits};
 });
