@@ -87,6 +87,7 @@
    $('inspect-room').textContent = rooms[item.room] || (collect ? 'Tomb find' : 'From your collection');
    $('inspect-title').textContent = item.displayLabel || (labelFor ? labelFor(item) : playLabel(item.name));
    $('book-observation-wrap').hidden = !showNotes;
+   root.TombPhotos?.show($('book-observation-wrap'), showNotes ? item.id : null);
    const key = 'tomb-observation:' + (item.observationId || item.id);
    notes.value = '';
    if (showNotes) {

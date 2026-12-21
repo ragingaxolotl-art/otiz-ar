@@ -284,6 +284,7 @@
   const notes=$('layer-observation'),action=$('open-layer');
   notes.placeholder=find?'What details do you notice?':layer.lid?'Which details on the lid stand out?':'What do you notice about the stone and its decoration?';
   bindNotes(notes,layer.id);
+  root.TombPhotos?.show(notes.previousElementSibling,layer.id);
   // Inspect a separate copy. Closing without collecting leaves the actual
   // find in place, including when the detailed model is still loading.
   const item=find?{def:layer,model:model.clone(true)}:null;
@@ -352,6 +353,7 @@
    active?.setAttribute('aria-pressed','false');
    active=icon;
    icon.setAttribute('aria-pressed','true');
+   root.TombPhotos?.show($('shrine-observation').previousElementSibling,layer.id);
    show(layer,layer.model);
   }
   for(const layer of layers){
@@ -370,7 +372,7 @@
   if(!dialog.open){onOpen({study:true});dialog.showModal();}
   select(layers[0],row.firstElementChild);
  }
- function open(id){if(page||document.body?.classList.contains('shrine-reveal')||document.body?.classList.contains('coffin-playback'))return;pending=entries.has(id)?id:null;if(!dialog.open){onOpen();dialog.showModal();}if(!frame.getAttribute('src'))frame.src='paper-inventory/?tomb=1&v=play14-1';sync();send({kind:'tomb-book-open',id:pending});if(ready)pending=null;frame.focus();}
+ function open(id){if(page||document.body?.classList.contains('shrine-reveal')||document.body?.classList.contains('coffin-playback'))return;pending=entries.has(id)?id:null;if(!dialog.open){onOpen();dialog.showModal();}if(!frame.getAttribute('src'))frame.src='paper-inventory/?tomb=1&v=photos-1';sync();send({kind:'tomb-book-open',id:pending});if(ready)pending=null;frame.focus();}
  function close(){if(dialog.open)dialog.close();}
  root.addEventListener('message',event=>{if(event.origin!==origin||event.source!==frame.contentWindow)return;const kind=event.data?.kind;if(kind==='tomb-book-ready'){ready=true;$('pixel-book-loading').hidden=true;sync();send({kind:dialog.open?'tomb-book-open':'tomb-book-hide',id:pending});pending=null;}else if(kind==='tomb-book-close')close();});
  dialog.addEventListener('close',()=>{

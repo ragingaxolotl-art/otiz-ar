@@ -1457,6 +1457,7 @@
   requestAnimationFrame(frame);
   const dt=Math.min((time-lastTime)/1000,.05);
   lastTime=time;
+  if(window.TombPhotos?.open)return;
   if(held.canopic?.moving){
    held.canopic.update(time);
    held.clipQuaternion=null;
@@ -1585,7 +1586,7 @@
  const notebook=window.TombNotebook.create({THREE:T,renderer,labelFor,coffinStudy:true,loadCoffinMaps:!window.TombMac,loadFindDetail:walk.inspect,stoneStudy:{rotation:[.2,-1.24,0],restore:resize},catalog:[window.ChariotAssembly.record,...defs.filter(e=>e.id!=='nested-coffins-ai'),{id:'stone-sarcophagus',name:'Stone sarcophagus',room:'burial',credit:'akurtulus; Field Lab stone alignment and interior',url:'https://skfb.ly/ouRUN',license:'CC BY 4.0'},...window.TombNotebook.coffins,{id:'mask',name:'Gold funerary mask',room:'burial'},{id:'crook-staff-ai',name:'Crook and flail',room:'burial'},...window.HeadrestCabinet.items.map(e=>({...e,room:'annexe'})),...window.PaintedChestContents.items],onOpen:({study=false}={})=>{
   outdoorGames?.exit();releaseMouse();clearInput();suspended=true;
   const frame=$('pixel-book-frame');
-  if(!window.TombMac&&!study&&!frame.hasAttribute('src'))frame.src='paper-inventory/finds.html?tomb=1&v=study-3';
+  if(!window.TombMac&&!study&&!frame.hasAttribute('src'))frame.src='paper-inventory/finds.html?tomb=1&v=photos-1';
  },onClose:()=>{suspended=false;lastPad={};canvas.focus({preventScroll:true});}});
  // Fit the stone and lid off-scene before moving them into the outdoor assembly.
  const stoneStage=new T.Group();

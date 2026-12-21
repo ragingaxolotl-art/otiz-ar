@@ -186,7 +186,9 @@ async function openInspector(item) {
  if(!state.found.includes(item.id))return;
  lastButton=document.activeElement;const token=++loadToken;
  state.seen=[...new Set([...state.seen,item.id])];save();
- $('book-observation-wrap').hidden=!GAME_MODE;if(GAME_MODE){$('book-observation').value=localStorage.getItem('tomb-observation:'+(item.observationId||item.id))||'';$('book-observation').oninput=e=>{try{localStorage.setItem('tomb-observation:'+(item.observationId||item.id),e.target.value);}catch{}};}
+ $('book-observation-wrap').hidden=!GAME_MODE;
+ if(GAME_MODE)window.TombPhotos?.show($('book-observation-wrap'),item.id);
+ if(GAME_MODE){$('book-observation').value=localStorage.getItem('tomb-observation:'+(item.observationId||item.id))||'';$('book-observation').oninput=e=>{try{localStorage.setItem('tomb-observation:'+(item.observationId||item.id),e.target.value);}catch{}};}
  $('inspect-title').textContent=item.name;$('model-note').textContent=item.note;
  $('model-credit').replaceChildren(document.createTextNode(`3D model: ${item.credit||'Field Lab teaching reconstruction'}`));
  if(item.source){const a=document.createElement('a');a.href=item.source;a.target='_blank';a.rel='noopener';a.textContent=` · Source${item.license?` · ${item.license}`:''}`;$('model-credit').append(a);}
