@@ -120,18 +120,28 @@
   const view=new T.PerspectiveCamera(73,1,.05,950),world=new T.Scene(),axle=new T.Group();
   world.name='Chariot ride';world.add(axle);world.fog=landscape.fog;
   const targets=createTargets?.({T,world,view,height,route,length});
-  let throwHeld=true;
+  let throwHeld=true,choosing=false,roundStarted=false;
   const input=pedals(),motion=matchMedia('(prefers-reduced-motion: reduce)');
   const trail=new T.Group();world.add(trail);
   let state=null,horse,cart,home,restore,highlight,padHeld=false,drag=null,shade;
   const panel=document.createElement('dialog');
   panel.id='chariot-ride';panel.setAttribute('aria-label','Drive the golden chariot');
-  panel.innerHTML=`<header><div><b data-score>Golden chariot</b><span data-speed></span></div>
+  panel.innerHTML=`<div class="ride-aim" aria-hidden="true">
+    <svg viewBox="0 0 1000 1000" preserveAspectRatio="none"><path data-flight vector-effect="non-scaling-stroke"/></svg>
+    <span data-aim></span>
+   </div>
+   <section class="ride-choice" aria-labelledby="ride-title">
+    <div><h2 id="ride-title">Choose your ride</h2>
+     <button data-drive><kbd>1</kbd> Just drive<small>Explore the valley at your own pace.</small></button>
+     <button data-play><kbd>2</kbd> Drive &amp; throw<small>Hit 18 targets while you ride.</small></button>
+    </div>
+   </section>
+   <header><div><b data-score>Golden chariot</b><span data-speed></span></div>
     <div class="ride-route"><span data-bearing aria-hidden="true">↑</span><span data-goal></span></div>
     <button data-exit>Dismount <kbd>Esc</kbd></button></header>
    <div class="ride-actions">
     <button data-fast aria-pressed="false">Speed up</button>
-    <button data-free>Free ride</button>
+    <button data-free>Just drive</button>
     <button data-center hidden>Face forward</button>
    </div>
    <div class="ride-guide"><span data-status role="status"></span>
@@ -141,34 +151,66 @@
    <button data-reset>Restart ride <kbd>R</kbd></button>`;
   document.body.append(panel);
   const $=name=>panel.querySelector('[data-'+name+']');
+  const ring=$('aim'),flight=$('flight'),projected=new T.Vector3();
+  let aimX=0,aimY=0,overButton=false;
+  function pointAt(e,fromMenu=false){
+   if(e&&!fromMenu&&e.target.closest('button')){overButton=true;return;}
+   overButton=false;
+   aimX=e?2*e.clientX/window.innerWidth-1:0;
+   aimY=e?1-2*e.clientY/window.innerHeight:0;
+   ring.style.left=(aimX+1)*50+'%';ring.style.top=(1-aimY)*50+'%';
+  }
+  function drawAim(s){
+   const show=!choosing&&!s.free&&targets.ready&&!overButton;
+   panel.classList.toggle('aim-stick',show);
+   if(!show)return;
+   let path='';
+   targets.preview(aimX,aimY,s,p=>{
+    projected.copy(p).project(view);
+    if(projected.z>1||projected.z< -1)return;
+    path+=(path?'L':'M')+Math.round(500*(1+projected.x))+' '+Math.round(500*(1-projected.y));
+   });
+   flight.setAttribute('d',path);
+  }
   function clear(){drag=null;input.clear();if(state)state.speed=state.steer=0;}
-  function reset(){
+  function reset(free=state?.free||false){
    clear();
-   const free=state?.free||false;
    state=start(2.06-cart.position.z);state.free=free;
-   trail.visible=!free;highlight(0);targets?.reset();throwHeld=true;
+   trail.visible=!free;highlight(0);throwHeld=true;
+   roundStarted=!free;
+   if(roundStarted)targets?.reset();
   }
   function leave(){
    if(!state)return;
-   clear();targets?.clear();state=null;panel.close();
+   clear();targets?.clear();state=null;panel.close();panel.classList.toggle('aim-stick',false);
    home.add(landscape);if(details)landscape.add(details);
    if(shade){horse.horse.add(shade);shade.position.z=2.68;}
    restore();onExit();
   }
-  $('exit').onclick=leave;$('reset').onclick=reset;
+  $('exit').onclick=leave;$('reset').onclick=()=>reset();
   $('fast').onclick=()=>{state.fast=!state.fast;};
-  $('free').onclick=()=>{
-   state.free=!state.free;trail.visible=!state.free;
-   if(state.free)targets?.clear();
-  };
+  function mode(free,event){
+   choosing=false;panel.classList.toggle('choosing',false);
+   state.free=free;trail.visible=!free;
+   if(free){panel.classList.toggle('aim-stick',false);targets?.clear();}
+   else if(!roundStarted){targets?.reset();roundStarted=true;}
+   pointAt(event?.pointerType==='mouse'?event:null,true);
+   panel.focus?.();
+  }
+  $('drive').onclick=e=>mode(true,e);
+  $('play').onclick=e=>mode(false,e);
+  $('free').onclick=()=>mode(!state.free);
   $('center').onclick=()=>{state.look=state.pitch=0;};
   panel.onpointerdown=e=>{
-   if(drag||e.button!==0||e.target.closest('button'))return;
+   if(choosing||drag||e.button!==0||e.target.closest('button'))return;
+   pointAt(e);
    panel.setPointerCapture(e.pointerId);
    drag={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false};
   };
   panel.onpointermove=e=>{
-   if(!state||drag?.id!==e.pointerId)return;
+   if(!state||choosing)return;
+   if(e.pointerType!=='touch'||drag?.id===e.pointerId)pointAt(e);
+   if(drag?.id!==e.pointerId)return;
    if(!drag.moved&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<6)return;
    drag.moved=true;
    state.look-=(e.clientX-drag.x)*.007;
@@ -178,11 +220,11 @@
   panel.onlostpointercapture=panel.onpointerup=panel.onpointercancel=e=>{
    if(drag?.id!==e.pointerId)return;
    if(state&&targets&&e.type==='pointerup'&&!drag.moved){
-    const rect=panel.getBoundingClientRect();
-    targets.fire(2*(e.clientX-rect.left)/rect.width-1,1-2*(e.clientY-rect.top)/rect.height,state);
+    pointAt(e);targets.fire(aimX,aimY,state);
    }
    drag=null;
   };
+  panel.onpointerleave=()=>{if(!drag)pointAt();};
   panel.oncancel=e=>{e.preventDefault();leave();};
   window.addEventListener('blur',clear);
   const bindings={w:'w',s:'s',a:'a',d:'d',arrowup:'w',arrowdown:'s',arrowleft:'a',arrowright:'d',' ':'boost',b:'stop'};
@@ -191,10 +233,14 @@
    e.stopPropagation();
    const key=e.key.toLowerCase();
    if(key==='escape'||key==='q'){e.preventDefault();leave();return;}
+   if(choosing){
+    if(!e.repeat&&(key==='1'||key==='2'))mode(key==='1');
+    return;
+   }
    if(key==='r'){e.preventDefault();if(!e.repeat)reset();return;}
    if(key==='g'&&!e.repeat)$('fast').onclick();
    if(key==='c')$('center').onclick();
-   if(key==='e'&&!e.repeat)targets?.fire(0,0,state);
+   if(key==='e'&&!e.repeat)targets?.fire(aimX,aimY,state);
    if(bindings[key]){e.preventDefault();if(!e.repeat)input.press(key,bindings[key],e.timeStamp);}
   };
   panel.onkeyup=e=>input.release(e.key.toLowerCase(),e.timeStamp);
@@ -213,15 +259,24 @@
    horse.horse.position.set(0,.002,cart.position.z-2.06);
    shade=horse.horse.getObjectByName('Basket shadow');
    if(shade){axle.add(shade);shade.position.z=horse.horse.position.z+2.68;}
-   reset();panel.showModal();padHeld=true;
+   choosing=!!targets;
+   panel.classList.toggle('choosing',choosing);
+   reset(choosing);pointAt();panel.showModal();padHeld=true;
    return true;
   }
   function update(dt,pad,aspect){
    if(!state)return;
    if(pad.putBack&&!padHeld){leave();return;}
    padHeld=pad.putBack;
+   if(choosing){
+    const pressed=pad.pick||pad.inspect;
+    if(pressed&&!throwHeld)mode(!pad.inspect);
+    throwHeld=pressed;
+    pad={forward:0,side:0};
+   }
    const down=input.down;
    const s=state,old=s.gate,boost=!!(down('boost')||pad.jump);
+   panel.classList.toggle('throw-mode',!!targets&&!s.free);
    const forward=down('w')-down('s')+pad.forward;
    step(s,dt,{forward:down('boost')&&forward>=0?1:forward,side:down('d')-down('a')+pad.side,
     brake:down('stop'),fast:boost,level:input.level});
@@ -248,9 +303,12 @@
    if(targets){
     targets.update(dt,s);
     const pressed=pad.pick||pad.inspect;
-    if(pressed&&!throwHeld)targets.fire(0,0,s);
-    throwHeld=pressed;
-    panel.classList.toggle('aim-stick',!s.free&&targets.ready);
+    if(!choosing){
+     if(pad.turn||pad.look)pointAt();
+     if(pressed&&!throwHeld){pointAt();targets.fire(0,0,s);}
+     throwHeld=pressed;
+    }
+    drawAim(s);
    }
    const goal=s.free?gates[gates.length-1]:gates[s.gate],dx=goal.x-s.x,dz=goal.z-s.z;
    $('bearing').style.transform='rotate('+(s.yaw+s.look-Math.atan2(-dx,-dz))+'rad)';
@@ -260,7 +318,7 @@
    write('goal',(s.free?'Start':'Lap '+(s.laps+1)+' · Gate '+(s.gate+1)+' / '+gates.length)+' · '+Math.round(Math.hypot(dx,dz))+' m');
    write('fast',s.fast?'Slow down':'Speed up');
    $('fast').setAttribute('aria-pressed',String(s.fast));
-   write('free',s.free?'Show course':'Free ride');
+   write('free',s.free?'Drive & throw':'Just drive');
    $('center').hidden=Math.abs(s.look)+Math.abs(s.pitch)<.01;
    const nearEdge=Math.min(s.x-limits.west,limits.east-s.x,s.z-limits.north,limits.south-s.z)<Math.max(6,Math.abs(s.speed)*2);
    write('status',s.edge?'Valley edge · Reverse or return to the start':nearEdge?'Valley edge ahead · Slow down and turn':s.free?'Explore the valley · Drag to look around':targets?targets.status():'Ride between the gold flags');

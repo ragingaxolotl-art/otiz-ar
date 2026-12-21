@@ -201,14 +201,46 @@
    }
    return null;
   }
+  function plan(x,y,s){
+   const b=aim(x,y),dir=ray.ray.direction;
+   const goal=b?b.bounds.getCenter(center):groundAim();
+   // Start at the basket, below the eye. Keep open-air throws exactly
+   // on the pointer's bearing even when looking across the chariot.
+   const origin=goal?new T.Vector3(0,-.43,-.68).applyQuaternion(view.quaternion).add(view.position)
+    :ray.ray.at(.55,new T.Vector3());
+   if(!goal)origin.y-=.43;
+   return launch(C,origin,s,dir,goal,b?.velocity||still);
+  }
+  // Sample the same trajectory as fire(), without advancing the game.
+  // Predict moving obstacles by testing in each one's moving frame.
+  const a=new T.Vector3(),b=new T.Vector3(),sample=new T.Vector3();
+  function preview(x,y,s,visit){
+   if(!ready||s.free||hits===total)return;
+   const shot=plan(x,y,s);
+   let prev=shot.origin,t=0;
+   visit(prev);
+   for(let i=0;i<80;i++){
+    const dt=i<30?1/30:.1,next=C.position(shot,t+dt);
+    let stop=1;
+    for(const box of boxes){
+     if(box.broken)continue;
+     a.copy(prev).addScaledVector(box.velocity,-t);
+     b.copy(next).addScaledVector(box.velocity,-t-dt);
+     const hit=C.segmentBox(a,b,box.bounds);
+     if(hit!==null)stop=Math.min(stop,hit);
+    }
+    const ground=height(next.x,next.z)+.025;
+    if(next.y<=ground)stop=Math.min(stop,Math.max(0,(prev.y-ground)/Math.max(.0001,prev.y-next.y)));
+    visit(sample.copy(prev).lerp(next,stop));
+    if(stop<1||next.y<=ground)break;
+    prev=next;t+=dt;
+   }
+  }
   function fire(x,y,s){
    if(!ready||cooldown>0||hits===total||s.free)return false;
    if(Math.abs(s.speed)<.5){tell('Start moving to throw');return false;}
-   const b=aim(x,y),dir=ray.ray.direction;
-   const origin=ray.ray.at(.55,new T.Vector3());
-   const goal=b?b.bounds.getCenter(center):groundAim();
-   const shot=launch(C,origin,s,dir,goal,b?.velocity||still);
-   shot.object=stick.clone(true);shot.object.scale.setScalar(.72);shot.object.position.copy(origin);
+   const shot=plan(x,y,s);
+   shot.object=stick.clone(true);shot.object.scale.setScalar(.72);shot.object.position.copy(shot.origin);
    shot.yaw=Math.atan2(-shot.velocity.x,-shot.velocity.z);
    root.add(shot.object);flights.push(shot);throws++;cooldown=.32;
    return true;
@@ -264,9 +296,9 @@
    if(failed)return 'Targets unavailable · Restart to retry';
    if(!ready)return 'Loading throwing sticks and targets…';
    if(hits===total)return 'All targets hit in '+throws+' throws! Restart to play again.';
-   return time<until?notice:'Throw while riding · Tap a pot, balloon or mummy';
+   return time<until?notice:'Aim at a pot, balloon or mummy · Click, tap or press E to throw';
   }
-  return{reset,clear,update,fire,status,get score(){return hits+' / '+total+' targets';},get ready(){return ready;},get hits(){return hits;}};
+  return{reset,clear,update,fire,preview,status,get score(){return hits+' / '+total+' targets';},get ready(){return ready&&hits<total;},get hits(){return hits;}};
  }
  return{create,layout,launch,total};
 });
