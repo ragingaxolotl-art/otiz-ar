@@ -2,7 +2,8 @@ const {test}=require('node:test'),assert=require('node:assert/strict'),fs=requir
 const placement=require('../egypt-tomb-placements.js'),Collision=require('../tomb-collision.js');
 const Rooms=require('../tomb-rooms.js'),Chariot=require('../chariot-assembly.js');
 const read=path=>fs.readFileSync(path,'utf8');
-function catalog(){const ctx={};ctx.window=ctx;vm.runInNewContext(read('egypt-ar-data.js'),ctx);return ctx.ARTIFACTS;}
+function collection(){const ctx={};ctx.window=ctx;vm.runInNewContext(read('egypt-ar-data.js'),ctx);return ctx;}
+function catalog(){return collection().ARTIFACTS;}
 const expected=['throwing-sticks-ai','headrest-ai','fan-ai','senet','painted-chest','chariot-ai'];
 test('cards 1–6 follow the assignment photos, with settings attached to the same objects',()=>{
  const a=catalog(),settings=JSON.parse(read('egypt-ar-settings.json'));
@@ -14,7 +15,7 @@ test('cards 1–6 follow the assignment photos, with settings attached to the sa
 function printPage(search){
  const elements=new Map(),make=tag=>({tag,children:[],attributes:{},classList:{toggle(){},add(){},remove(){}},append(...children){this.children.push(...children)},setAttribute(k,v){this.attributes[k]=v;}});
  const document={body:make('body'),createElement:make,getElementById(id){if(!elements.has(id))elements.set(id,make(id));return elements.get(id);}};
- const ctx={ARTIFACTS:catalog(),document,location:{search,href:'https://example.test/egypt-cards.html'+search},URL,URLSearchParams,addEventListener(){},qrcode:()=>({addData(){},make(){},createSvgTag(){return '<svg/>';}})};
+ const ctx={...collection(),document,location:{search,href:'https://example.test/egypt-cards.html'+search},URL,URLSearchParams,addEventListener(){},qrcode:()=>({addData(){},make(){},createSvgTag(){return '<svg/>';}})};
  vm.runInNewContext(read('egypt-cards.js'),ctx);return elements;
 }
 test('the assignment print link produces only the six student cards and retains the chosen set across layouts',()=>{
@@ -35,15 +36,16 @@ test('the tomb starts with the same six priorities and includes generic Senet wi
  assert.deepEqual(Array.from(defs.slice(0,6),x=>x.id),expected);
  // Check the source roster before the game puts headrests in the cabinet,
  // separates the chariot, and moves the two burial finds inside the coffin.
- const cardIds=Array.from(catalog(),a=>a.id==='coffin-replica'?'nested-coffins-ai':a.id);
- const tombOnly=[
+ const cardIds=Array.from(catalog(),a=>a.id);
+ const newTombCards=[
   'scarab-bracelet','scarab-ring-ai','silver-trumpet','silver-trumpet-core',
   'shawabti-nedjem','shawabti-ramose','shawabti-psamtik','shawabti-horudja','shawabti-nesi-qa-shu',
   'shabti-nemes-ai','shabti-khepresh-ai','diadem-ai','ankhesenamun-chest','funerary-bed-ai',
   'burial-shrine-207-ai','burial-shrine-237-ai','burial-shrine-238-ai','burial-shrine-239-ai',
   'carter-50-chest-user','cow-head-264-user'
  ];
- assert.deepEqual(Array.from(defs,d=>d.id).sort(),[...cardIds,...tombOnly].sort());
+ for(const id of newTombCards)assert.ok(cardIds.includes(id),id+' needs a card');
+ for(const d of defs)assert.ok(cardIds.includes(d.id),d.id+' needs a card');
  assert.equal(defs.find(d=>d.id==='senet').credit,'Fisherowski');
  assert.equal(defs.find(d=>d.id==='senet').licenseUrl,'https://creativecommons.org/licenses/by/4.0/');
  const html=read('tomb.html'),script=html.indexOf('egypt-tomb-placements.js');
@@ -102,4 +104,39 @@ test('moved studies rest on the actual room floor and have a clear standing insp
  const rooms=Object.fromEntries(placement.entries.map(p=>[p.id,p.room]));
  assert.equal(rooms['headrest-ai'],'annexe');assert.equal(rooms.senet,'annexe');assert.equal(rooms['fan-ai'],'burial');assert.equal(rooms['shield-ai'],'annexe');assert.equal(rooms['shield-2-ai'],'annexe');
  assert.equal(rooms['model-boat-ai'],'treasury');assert.equal(rooms['chariot-ai'],'antechamber');
+});
+
+test('chosen extras use existing numbers and stay with the assignment across print layouts',()=>{
+ const query='?set=assignment&extras=26,7,7,3,99,invalid';
+ for(const layout of [4,1]){
+  const page=printPage(query+'&layout='+layout);
+  const sheets=page.get('cards').children;
+  const cards=layout===4?sheets.flatMap(s=>s.children):sheets;
+  assert.equal(sheets.length,layout===4?2:8);
+  assert.deepEqual(cards.map(c=>Number(c.innerHTML.match(/markers\/(\d+)\.png/)[1])),[1,2,3,4,5,6,7,26]);
+  assert.equal(page.get('key-list').children.length,8);
+  assert.equal(page.get('print-cards').textContent,'Print 8 cards');
+  assert.equal(page.get('edit-selection').href,'egypt.html?extras=7,26#egypt-ar');
+  const switchTo=new URL(page.get(layout===4?'one-layout':'four-layout').href);
+  assert.equal(switchTo.searchParams.get('extras'),'26,7,7,3,99,invalid');
+  assert.equal(new URL(page.get('scanner-link').href).searchParams.get('marker'),layout===4?'8':'16');
+  for(const card of cards)assert.match(card.innerHTML,/class="card-qr".*<svg\/>/);
+ }
+ assert.equal(printPage('').get('cards').children.length,15);
+ assert.equal(printPage(query+'&card=8').get('cards').children[0].children.length,1);
+});
+
+test('all scanner artifacts have static previews for the teacher picker',()=>{
+ for(const item of catalog()){
+  const preview=fs.readFileSync('assets/egypt/card-previews/'+item.id+'.webp');
+  assert.equal(preview.toString('ascii',8,12),'WEBP',item.id);
+ }
+});
+
+test('category groups cover each extra once and the print order follows the picker',()=>{
+ const {ARTIFACTS,AR_COLLECTION}=collection();
+ const numbers=Array.from(AR_COLLECTION.categories.flatMap(([,ns])=>ns));
+ assert.deepEqual([...numbers].sort((a,b)=>a-b),Array.from(ARTIFACTS.filter(a=>!a.assignmentPhoto),a=>a.n));
+ const page=printPage('?set=assignment&extras=60,27,7,28&layout=1');
+ assert.deepEqual(page.get('cards').children.map(c=>Number(c.innerHTML.match(/markers\/(\d+)\.png/)[1])),[1,2,3,4,5,6,27,28,7,60]);
 });

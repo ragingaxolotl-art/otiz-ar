@@ -2,7 +2,7 @@ document.getElementById('run').onclick=async function(){
   this.disabled=true;const out=document.getElementById('result'),report=[],frame=document.getElementById('app'),w=frame.contentWindow,d=w.document;
   const assert=(ok,msg)=>{if(!ok)throw Error(msg)},wait=fn=>new Promise((yes,no)=>{let tries=0;function tick(){if(fn())return yes();if(tries++>2400)return no(Error('Timed out: '+String(fn)));requestAnimationFrame(tick)}tick()});
   try{
-    await w.Classroom.ready;assert(w.Classroom.loaded,'Egypt settings did not load');assert(w.ARTIFACTS.length===26,'Wrong Egypt catalog');assert(w.Classroom.published.revision==='egypt-guardians-2','Loaded another collection settings');
+    await w.Classroom.ready;assert(w.Classroom.loaded,'Egypt settings did not load');assert(w.ARTIFACTS.length===60,'Wrong Egypt catalog');assert(w.Classroom.published.revision==='egypt-tomb-cards-1','Loaded another collection settings');
     const selector=d.getElementById('egypt-marker-size');selector.value='16';selector.dispatchEvent(new Event('change'));assert(w.Classroom.markerWidthCm===16.002,'Large card width not applied');selector.value='8';selector.dispatchEvent(new Event('change'));assert(w.Classroom.markerWidthCm===8.001,'Small card width not applied');
     d.getElementById('start-camera').click();await wait(()=>d.getElementById('arjs-video')?.complete&&d.querySelector('a-scene')?.hasLoaded);
     const source=d.getElementById('arjs-video');source.onload=null;assert(source.tagName==='IMG','Fixture requested real camera');
@@ -21,16 +21,16 @@ document.getElementById('run').onclick=async function(){
       assert(!d.getElementById('explore-host').hidden,'Capture disappeared with marker '+a.n);
       d.getElementById('panel-toggle').click();d.getElementById('explore-grow').click();assert(d.getElementById('explore-zoom').textContent==='200%','Zoom failed '+a.n);d.getElementById('explore-fit').click();assert(d.getElementById('explore-zoom').textContent==='100%','Fit failed '+a.n);
       d.getElementById('release-capture').click();assert(d.getElementById('explore-host').hidden,'Release failed '+a.n);assert(d.getElementById('keep-explore').disabled,'Lost card left Capture enabled '+a.n);
-      if(a.n===25||a.n===26){
+      if([25,26,32,47,60].includes(a.n)){
         for(let turns=1;turns<=3;turns++){
           await board(a.n,turns);
           await wait(()=>!d.getElementById('keep-explore').disabled&&d.getElementById('status').textContent.includes('Card '+a.n+' ·'));
-          assert([...d.querySelectorAll('a-marker')].filter(marker=>marker.object3D.visible).length===1,'Ambiguous rotated guardian '+a.n);
+          assert([...d.querySelectorAll('a-marker')].filter(marker=>marker.object3D.visible).length===1,'Ambiguous rotated card '+a.n);
           await board(null);await wait(()=>d.getElementById('keep-explore').disabled);
         }
       }
       report.push({card:a.n,name:a.name,capture:true,markerLoss:true,release:true,fit:true});
     }
-    document.getElementById('diagnostics').textContent=JSON.stringify(report,null,2);out.textContent='PASS: 26 markers recognized; 26 models loaded; Capture survives marker loss; zoom, fit, Release, credits and separate replica parts pass. Egypt settings isolated; both paper sizes pass.';
+    document.getElementById('diagnostics').textContent=JSON.stringify(report,null,2);out.textContent='PASS: 60 markers recognized; 60 models loaded; Capture survives marker loss; zoom, fit, Release, credits and separate replica parts pass. Egypt settings isolated; both paper sizes pass.';
   }catch(error){out.textContent='FAIL: '+error.message;document.getElementById('diagnostics').textContent=JSON.stringify(report,null,2);console.error(error);}finally{this.disabled=false;}
 };

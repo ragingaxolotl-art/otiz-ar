@@ -136,6 +136,17 @@
       const source=artifact.modelNode?gltf.scene.getObjectByName(artifact.modelNode):gltf.scene;
       if(!source)throw new Error('Missing model component: '+artifact.modelNode);
       const g=new T.Group(),content=source.clone(true);
+      // The sarcophagus shares unused vertex positions with the source room.
+      // Frame only its rendered triangles, without changing the cached geometry.
+      if(artifact.trimUnusedVertices)content.traverse(o=>{
+        if(o.isMesh&&o.geometry.index)o.geometry=o.geometry.toNonIndexed();
+      });
+      // Apply teaching poses to the clone so other uses keep the source assembly intact.
+      for(const [name,position] of Object.entries(artifact.nodePositions||{})){
+        const part=content.getObjectByName(name);
+        if(!part)throw new Error('Missing model component: '+name);
+        part.position.fromArray(position);
+      }
       content.rotation.set(...(artifact.modelRotation||[0,0,0]));content.updateMatrixWorld(true);
       const bounds=new T.Box3().setFromObject(content,true),size=bounds.getSize(new T.Vector3()),center=bounds.getCenter(new T.Vector3());
       if(!Number.isFinite(size.y)||Math.max(size.x,size.y,size.z)<=0)throw new Error('The model contains no visible geometry.');
