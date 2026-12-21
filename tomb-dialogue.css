@@ -1,0 +1,32 @@
+body:has(#valley-talk[open]) > :not(#viewport,#valley-talk,script,style){visibility:hidden!important}
+#valley-talk{
+ position:fixed;inset:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;padding:0;border:0;
+ color:#fff6df;background:transparent;font:500 17px/1.5 system-ui,sans-serif
+}
+#valley-talk::backdrop{background:linear-gradient(90deg,transparent 28%,#13202155)}
+#valley-talk[open]{display:flex;align-items:center;justify-content:flex-end}
+#valley-talk section{
+ width:min(45vw,440px);margin-right:6vw;max-height:92dvh;overflow:auto;box-sizing:border-box;
+ background:#132f2df5;border:1px solid #edc274;border-radius:18px;padding:clamp(16px,2.6vw,32px);box-shadow:0 12px 36px #21150140
+}
+#valley-talk .talk-place{color:#edc274;letter-spacing:.14em;text-transform:uppercase;font:bold 12px system-ui}
+#valley-talk h2{font:bold clamp(25px,3vw,36px) Georgia,serif;color:#ffe7ac;margin:6px 0 0}
+#valley-talk p{margin:14px 0 20px}
+#valley-talk button{display:flex;align-items:center;justify-content:space-between;text-align:left;width:100%;padding:11px 14px;margin:8px 0 0;border:1px solid #edc27480;background:#21433f;color:#fff4d6;font:bold 16px system-ui;border-radius:10px;cursor:pointer;gap:8px}
+#valley-talk .talk-actions button:first-child{background:#ffdc83;color:#172e2a}
+#valley-talk button:is(:hover,:focus-visible){outline:2px solid #ffdf97;outline-offset:2px}
+#valley-talk kbd{color:inherit;font:600 12px system-ui;border:1px solid currentColor;background:none;opacity:.78}
+#valley-talk .talk-leave{background:none;border-color:transparent;font-size:14px;padding-bottom:3px}
+@media(max-width:649px) and (orientation:portrait){
+ #valley-talk[open]{align-items:flex-end;justify-content:center}
+ #valley-talk section{width:94vw;max-height:51dvh;margin:0 0 2dvh;padding:14px 18px}
+ #valley-talk::backdrop{background:linear-gradient(transparent 40%,#13202155)}
+}
+@media(max-height:550px),(max-width:750px){
+ #valley-talk{font-size:15px}
+ #valley-talk p{margin:7px 0 12px}
+ #valley-talk button{font-size:14px;padding:8px 12px;margin-top:6px}
+}
+#talk-ranger{position:fixed;left:50%;transform:translateX(-50%);top:70px;z-index:44;background:#143936;color:#ffe3a3;border:1px solid #f6ce73;box-shadow:0 3px 9px #25180955;font-weight:700;padding:10px 16px;border-radius:11px}
+#talk-ranger[hidden],body:has(dialog[open]) #talk-ranger,body.cardboard #talk-ranger{display:none}
+@media(max-width:920px){#talk-ranger{top:116px}}

@@ -496,6 +496,11 @@
     })});
    }
   });
+  function talk(){
+   if(!player||!available||menu.open)return;
+   if(!options.dialogue)return offer();
+   root.TombDialogue.greetMummy(T,player,options.dialogue,near===right,offer);
+  }
   function offer(){
    if(!player||!available||menu.open)return;
    selected=near;menu.innerHTML=selected===right?rightMenu:leftMenu;
@@ -550,12 +555,12 @@
   function target(point){
    if(!player||!wanted||menu.open||distanceTo(near)>talkAt)return null;
    ray.setFromCamera(point||middle,camera);
-   return ray.ray.intersectsBox(near.box)?{verb:'Talk',label:'Talk to the mummy',action:offer}:null;
+   return ray.ray.intersectsBox(near.box)?{verb:'Talk',label:'Talk to the mummy',action:talk}:null;
   }
   // The outdoor shortcut takes players to the same host as walking up to the ramp.
   function visitCourse(){
    if(!available||performance.now()<retryAt){course.start();return;}
-   if(player&&near===right&&camera.position.distanceTo(right.home)<talkAt){offer();return;}
+   if(player&&near===right&&camera.position.distanceTo(right.home)<talkAt){talk();return;}
    onVisit(right.meeting,right.look,'mummy');
   }
   return {target,update,left,right,visitCourse};

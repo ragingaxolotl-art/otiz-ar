@@ -116,11 +116,11 @@
    flags.instanceColor.needsUpdate=true;
   };
  }
- function create({T,landscape,details,height,onMount,onExit,createTargets}){
+ function create({T,landscape,details,height,onMount,onExit,createTargets,hasSticks=()=>true}){
   const view=new T.PerspectiveCamera(73,1,.05,950),world=new T.Scene(),axle=new T.Group();
   world.name='Chariot ride';world.add(axle);world.fog=landscape.fog;
   const targets=createTargets?.({T,world,view,height,route,length});
-  let throwHeld=true,choosing=false,roundStarted=false;
+  let throwHeld=true,choosing=false,roundStarted=false,unlocked=false;
   const input=pedals(),motion=matchMedia('(prefers-reduced-motion: reduce)');
   const trail=new T.Group();world.add(trail);
   let state=null,horse,cart,home,restore,highlight,padHeld=false,drag=null,shade;
@@ -190,6 +190,7 @@
   $('exit').onclick=leave;$('reset').onclick=()=>reset();
   $('fast').onclick=()=>{state.fast=!state.fast;};
   function mode(free,event){
+   if(!free&&!unlocked)return;
    choosing=false;panel.classList.toggle('choosing',false);
    state.free=free;trail.visible=!free;
    if(free){panel.classList.toggle('aim-stick',false);targets?.clear();}
@@ -248,7 +249,7 @@
    b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);input.press(e.pointerId,b.dataset.key,e.timeStamp);};
    b.onpointerup=b.onpointercancel=b.onlostpointercapture=e=>input.release(e.pointerId,e.timeStamp);
   }
-  function mount(assembled,rig,returnTeam){
+  function mount(assembled,rig,returnTeam,choice){
    if(state||document.querySelector('dialog[open]'))return false;
    highlight??=makeTrail(T,trail,height);
    home=landscape.parent;restore=returnTeam;cart=assembled;horse=rig;
@@ -259,9 +260,13 @@
    horse.horse.position.set(0,.002,cart.position.z-2.06);
    shade=horse.horse.getObjectByName('Basket shadow');
    if(shade){axle.add(shade);shade.position.z=horse.horse.position.z+2.68;}
-   choosing=!!targets;
+   unlocked=!!targets&&hasSticks();
+   choosing=unlocked;
+   $('free').hidden=!!targets&&!unlocked;
+   $('play').hidden=!unlocked;
    panel.classList.toggle('choosing',choosing);
-   reset(choosing);pointAt();panel.showModal();padHeld=true;
+   reset(!!targets);pointAt();panel.showModal();padHeld=true;
+   if(choice==='drive'||choice==='play')mode(choice==='drive');
    return true;
   }
   function update(dt,pad,aspect){
@@ -321,7 +326,8 @@
    write('free',s.free?'Drive & throw':'Just drive');
    $('center').hidden=Math.abs(s.look)+Math.abs(s.pitch)<.01;
    const nearEdge=Math.min(s.x-limits.west,limits.east-s.x,s.z-limits.north,limits.south-s.z)<Math.max(6,Math.abs(s.speed)*2);
-   write('status',s.edge?'Valley edge · Reverse or return to the start':nearEdge?'Valley edge ahead · Slow down and turn':s.free?'Explore the valley · Drag to look around':targets?targets.status():'Ride between the gold flags');
+   const driveHint=unlocked?'Explore the valley · Drag to look around':'Find the throwing sticks in the antechamber to unlock Drive & throw';
+   write('status',s.edge?'Valley edge · Reverse or return to the start':nearEdge?'Valley edge ahead · Slow down and turn':s.free?driveHint:targets?targets.status():'Ride between the gold flags');
   }
   return{mount,update,leave,world,view,get active(){return !!state;}};
  }

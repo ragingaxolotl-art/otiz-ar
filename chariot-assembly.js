@@ -52,16 +52,16 @@
    });
   }
   const replay=document.createElement('button'),ride=document.createElement('button');
-  function mount(){
+  function mount(mode){
    if(!onRide||!rig?.horse.parent||rolling||!atSite()||!canAct()||!isCollected(record.id))return false;
    return onRide(assembled,rig,()=>{
     group.add(assembled,rig.horse);
     movePass(0);
-   });
+   },mode);
   }
   if(onRide){
    ride.hidden=true;ride.id='chariot-mount';ride.textContent='Ride chariot';
-   ride.onclick=mount;panel.append(ride);
+   ride.onclick=()=>mount();panel.append(ride);
   }
   if(typeof window!=='undefined'&&window.TombHorse){
    replay.hidden=true;
@@ -153,7 +153,7 @@
     }else message(p.name+' fitted. '+(nextPart(fitted)?.hint||''));}}
    if(!paused)ui();
   }
-  return{attach,update,target,visit,fit,get fitted(){return fitted.slice();},get group(){return group;}};
+  return{attach,update,target,visit,fit,mount,get rideReady(){return !!rig?.horse.parent&&!rolling&&isCollected(record.id);},get fitted(){return fitted.slice();},get group(){return group;}};
  }
  return{parts,record,scale,definitions,nextPart,canFit,create};
 });
