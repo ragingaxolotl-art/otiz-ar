@@ -63,7 +63,7 @@
    guard:['Guardian clue','A dark guardian keeps watch with pointed ears. He never barks.'],
    block:['Protection clue','Two treasures can take a blow for you. Either one will do.'],
    doorway:['Doorway pair clue','Two silent twins stand face to face across a doorway. You’ve found {found} of 2.'],
-   ready:['Course unlocked','Both sentries are in place! Race the clock or try to stop the runners. Hold a throw too long and they’ll block it. Watch for an opening when they jump or crawl.','celebrate'],
+   ready:['Course unlocked','Both sentries are in place! Race the clock or try to stop the runners. Keep one runner in your sights for 3 seconds and they’ll block your throw. Watch for an opening when they jump or crawl.','celebrate'],
    keep,pots:['Reply · Speed run','Pot speed run','reply'],chase:['Reply · Chase','Stop the mummy','reply']
   }
  };

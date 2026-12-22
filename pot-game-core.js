@@ -23,7 +23,7 @@
  function spinPhase(time,power){return spinRate(power)*Math.max(0,time);}
  // The left pad's stripe is at local z=0. Keep half a metre for the
  // player's stance, including when aiming sideways or moving diagonally.
- const throwingStance=.5,practiceWidth=20;
+ const throwingStance=.5,practiceWidth=20,practiceOrigin={x:-23,z:-52};
  function movePractice(position,side,forward,yaw,dt){
   const step=1.65*clamp(dt,0,.05)/Math.max(1,Math.hypot(side,forward));
   return {
@@ -32,5 +32,5 @@
   };
  }
  function shardNodes(root){const parts=[];root.traverse(node=>{if(/-shard-\d{2}$/.test(node.name||''))parts.push(node);});return parts;}
- return{throwingStance,practiceWidth,chargeSpeed,chargeRate,chargeDuration,trajectory,releasePoint,shotFromView,shardNodes,makeSkid,advanceSkid,chargePower,spinRate,spinPhase,movePractice,gravity,angle,releaseHeight,releaseForward,targets,clamp,velocity,position,landingDistance,segmentBox,firstHit,makeShot,advance};
+ return{throwingStance,practiceWidth,practiceOrigin,chargeSpeed,chargeRate,chargeDuration,trajectory,releasePoint,shotFromView,shardNodes,makeSkid,advanceSkid,chargePower,spinRate,spinPhase,movePractice,gravity,angle,releaseHeight,releaseForward,targets,clamp,velocity,position,landingDistance,segmentBox,firstHit,makeShot,advance};
 });

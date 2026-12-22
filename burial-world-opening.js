@@ -50,9 +50,14 @@
    return shadow;
   }
   function revealShrines(){
-   const {x,z,width,length}=clearing,ground=groundHeight(x,z);
-   const left=x-width/2,near=z+length/2;
-   const rowX=left+2.95,caseX=x+2.4,caseZ=near-3.6;
+   const {x,z,length}=clearing,ground=groundHeight(x,z);
+   // The range extends into the old clearing. Leave 65 cm between
+   // its right edge and the back of the 5.265 m outer shrine.
+   const {practiceOrigin,practiceWidth}=typeof window==='undefined'?require('./pot-game-core.js'):window.PotGameCore;
+   const near=z+length/2,rowX=practiceOrigin.x+practiceWidth/2+5.265/2+.65;
+   // Leave a walking aisle beyond the open door leaves. The coffins
+   // and their loose finds subsequently land relative to this case.
+   const caseX=rowX+7.5,caseZ=near-3.6;
    const shrines=burialLayers.shrineObjects,stone=burialLayers.stoneObjects;
    const lid=stone.find(o=>o.userData.stoneLid||o.name==='stone-sarcophagus-lid');
    if(shrines.length!==4||!lid)throw Error('Incomplete shrine assembly');
@@ -111,7 +116,7 @@
     const reaction=ease((time-.4)/1.45),wide=ease((time-2.1)/5.6),finish=ease((time-release)/2.6);
     const target=v(x+1.5,ground+1.22,z-4.5)
      .lerp(v(x+.4,ground+1.7,z-1.6),reaction)
-     .lerp(v(x-6,ground+1.3,z+1+finish*2),wide);
+     .lerp(v((rowX+caseX)/2,ground+1.3,z+1+finish*2),wide);
     const offset=v(2.95,-.15,.15).lerp(v(4.9,0,-5.4),reaction)
      .lerp(v(14,11,-7+finish*5),wide);
     offset.multiplyScalar(Math.max(1,1.35/camera.aspect)*.73/Math.tan(camera.fov*Math.PI/360));

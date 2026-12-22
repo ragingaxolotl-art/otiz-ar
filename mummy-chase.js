@@ -110,51 +110,84 @@
   // Shields stay separate from the shared mummy skeleton and the notebook.
   // The runner plants both feet until the shield has come all the way down.
   const shieldSize=shieldTemplate&&new T.Box3().setFromObject(shieldTemplate).getSize(new T.Vector3());
+  // Reuse the grip across waves, without changing either notebook shield.
+  let grip;
   function equip(player){
    if(!shieldTemplate)return null;
    const shield=shieldTemplate.clone(true);
-   shield.visible=false;shield.name='Ceremonial shield';
+   shield.visible=true;shield.name='Ceremonial shield';
+   if(!grip){
+    const depth=shieldSize.z/2+.18;
+    const path=[[-.21,0],[-.18,-depth],[.18,-depth],[.21,0]];
+    grip=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(
+     path.map(([x,z])=>new T.Vector3(x,shieldSize.y/2,z))
+    ),16,.029,8,false),new T.MeshStandardMaterial({color:0x75451e,roughness:.85}));
+    grip.name='Shield grip';
+   }
+   shield.add(grip.clone());
    player.body.parent?.add(shield);
    const bones={};
    player.body.traverse(o=>{if(o.isBone)bones[o.name.replace(/^mixamorig:?/,'')]=o;});
-   return {shield,bones,raised:0,hold:0};
+   const arms=['LeftArm','LeftForeArm','RightArm','RightForeArm']
+    .map(name=>bones[name]).filter(Boolean).map(bone=>[bone,new T.Quaternion()]);
+   return {shield,bones,arms,posed:false,raised:0,hold:0,aim:0};
+  }
+  function restore(g){
+   if(!g?.posed)return;
+   for(const [bone,q] of g.arms)bone.quaternion.copy(q);
+   g.posed=false;
   }
   function clearShields(){
-   for(const m of members)m.guard?.shield.removeFromParent();
+   for(const m of members){restore(m.guard);m.guard?.shield.removeFromParent();}
   }
-  function guardStep(m,p,dt,charge){
-   if(!m.guard)return false;
+  function guardStep(m,p,dt,aimed){
    const g=m.guard;
-   if(charge>=1.05&&p.phase===null&&!p.vaultSpeed&&p.height>1){
-    // Leave time for the stick to travel from the platform after release.
+   if(!g)return false;
+   g.aim=aimed===m.target?Math.min(3,g.aim+dt):0;
+   if(g.aim>=3-1e-9&&p.phase===null&&!p.vaultSpeed&&p.height>1){
+    // Keep the plate up long enough for a throw already in flight.
     g.hold=.28+Math.min(1.65,m.distance/19);
    }else g.hold=Math.max(0,g.hold-dt);
-   g.raised=clamp(g.raised+(g.hold?dt/.21:-dt/.27));
-   g.shield.visible=g.raised>0;
-   m.target.blocking=g.raised>=.8;
+   g.raised=clamp(g.raised+(g.hold?dt/.32:-dt/.27));
+   m.target.blocking=g.raised>=.9;
    return g.raised>0;
   }
-  function brace(body,g){
+  const parent=new T.Quaternion(),turn=new T.Quaternion(),direction=new T.Vector3(),axis=new T.Vector3();
+  const wrist=new T.Vector3(),elbow=new T.Vector3();
+  function carry(body,g,low=false){
+   if(!g)return;
    const u=smooth(g.raised),{shield,bones}=g;
-   shield.rotation.set(0,body.rotation.y,0);
-   shield.position.copy(body.position);
-   shield.translateX(.54*(1-u));shield.translateZ(.56);
-   shield.position.y+=.25*u;
-   shield.scale.setScalar(.45+.55*u);
-   shield.rotateY((1-u)*1.32);
-   // Point the upper arms down and the forearms towards the handle.
-   for(const side of ['Left','Right']){
-    const arm=bones[side+'Arm'],fore=bones[side+'ForeArm'],hand=bones[side+'Hand'];
-    if(!arm||!fore||!hand)continue;
-    const sign=side==='Left'?1:-1;
-    for(const [bone,child,x,y,z] of [[arm,fore,.19*sign,-.88,.43],[fore,hand,-.52*sign,.3,.84]]){
-     const parent=bone.parent.getWorldQuaternion(new T.Quaternion()).invert();
-     const dir=new T.Vector3(x,y,z).normalize().applyQuaternion(body.quaternion).applyQuaternion(parent);
-     const current=child.position.clone().normalize().applyQuaternion(bone.quaternion);
-     const turn=new T.Quaternion().setFromUnitVectors(current,dir).multiply(bone.quaternion);
-     bone.quaternion.slerp(turn,u);
-    }
+   for(const [bone,q] of g.arms)q.copy(bone.quaternion);
+   g.posed=true;
+   function point(bone,child,x,y,z,weight){
+    if(!bone||!child)return;
+    bone.parent.getWorldQuaternion(parent).invert();
+    direction.set(x,y,z).normalize().applyQuaternion(body.quaternion).applyQuaternion(parent);
+    axis.copy(child.position).normalize().applyQuaternion(bone.quaternion);
+    turn.setFromUnitVectors(axis,direction).multiply(bone.quaternion);
+    bone.quaternion.slerp(turn,weight);
    }
+   // Keep the plate on the left forearm. Bring the free hand across to
+   // steady the back as the runner lifts it into the line of the throw.
+   point(bones.LeftArm,bones.LeftForeArm,.58-.5*u,-.81+.55*u,.18+.72*u,low?.35:1);
+   point(bones.LeftForeArm,bones.LeftHand,.1-.95*u,-.45+.75*u,.82-.35*u,low?.35:1);
+   point(bones.RightArm,bones.RightForeArm,-.12,-.38,.91,u);
+   point(bones.RightForeArm,bones.RightHand,.8,.35,.49,u);
+   const scale=body.scale.x;
+   shield.scale.setScalar(scale);
+   shield.rotation.set(low?-Math.PI/2:0,body.rotation.y+1.2*(1-u),0,'YXZ');
+   if(bones.LeftHand&&bones.LeftForeArm){
+    bones.LeftHand.getWorldPosition(wrist);
+    bones.LeftForeArm.getWorldPosition(elbow);
+    shield.position.copy(wrist).lerp(elbow,.25);
+    shield.parent?.worldToLocal(shield.position);
+   }else{
+    shield.position.set(.42*(1-u),.76+.39*u,.42).multiplyScalar(scale).applyQuaternion(body.quaternion).add(body.position);
+   }
+   // Give the knuckles clearance and centre the plate across the torso.
+   shield.translateX(-.13*u*scale);
+   shield.translateZ((.125+.075*u+shieldSize.z/2)*scale);
+   shield.translateY(-shieldSize.y*.5*scale);
   }
   // Sweep the stick against the front face before testing the runner behind it.
   function barrier(a,b){
@@ -215,12 +248,14 @@
    const dx=origin.x+runner.x-body.position.x;
    m.distance=Math.hypot(dx,gap);
    const braced=m.guard?.raised>0;
-   body.rotation.y=braced?Math.atan2(dx,gap):p.yaw+(Math.atan2(dx,Math.max(.1,gap))-p.yaw)*homeIn;
+   restore(m.guard);
+   const face=Math.atan2(dx,Math.max(.1,gap));
+   body.rotation.y=p.yaw+(face-p.yaw)*(homeIn+(1-homeIn)*smooth(m.guard?.raised||0));
    if(braced)player.play('Idle',1,false,.12);
    else player.play(p.clip,p.phase===null?p.rate*rate:0,false,.09);
    if(p.phase!==null)player.seek(p.phase);
    player.tick(dt);
-   if(braced)brace(body,m.guard);
+   carry(body,m.guard,p.height<1);
    // The sideways vault tucks the feet and spreads the limbs. Keep the
    // target over the moving torso instead of the air below the runner.
    const tuck=p.clip===leaps[3]?smooth((p.phase-.24)/.14)*smooth((.59-p.phase)/.14):0;
@@ -238,8 +273,9 @@
     const m=makeRunner(i,count),p=m.player;
     members.push(m);targets.push(m.target);
     p.body.visible=true;p.body.scale.setScalar(1);p.fade(1);
-    position(m,0,standing);p.play('Idle',1,false,0);p.tick(0);
+    position(m,0,standing);restore(m.guard);p.play('Idle',1,false,0);p.tick(0);
     if(automatic)p.body.scale.setScalar(.12);
+    carry(p.body,m.guard);
    }
   }
   function fall(m,dt){
@@ -255,13 +291,13 @@
     if(m.fallAge>=1.95)body.visible=false;
    }
   }
-  function update(dt,moving,runner=standing,chargeSeconds=0){
+  function update(dt,moving,runner=standing,aimed=null){
    age+=dt;
    if(state==='waiting'||state==='countdown'){
     const wait=!moving&&(state==='waiting'||age<1.5);
-    for(const {player} of members){
+    for(const {player,guard} of members){
      player.body.scale.setScalar(wait&&state==='countdown' ? .12+.88*smooth(age/.36) : 1);
-     if(wait)player.tick(dt);
+     if(wait){restore(guard);player.tick(dt);carry(player.body,guard);}
     }
     if(wait)return;
     state='running';age=0;
@@ -269,9 +305,11 @@
    let ahead=null;
    for(const m of members){
     if(m.target.broken){fall(m,dt);continue;}
-    if(state!=='running'||age<m.delay){m.player.tick(dt);continue;}
+    if(state!=='running'||age<m.delay){
+     restore(m.guard);m.player.tick(dt);carry(m.player.body,m.guard);continue;
+    }
     const p=pose(m.d,m.attempt,m.route);
-    const planted=guardStep(m,p,dt,chargeSeconds);
+    const planted=guardStep(m,p,dt,aimed);
     let next=planted?m.d:m.d-dt*velocity(m.d,p,m.pace,m.route);
     // Keep space through the narrow weave and when a vaulter catches a crawler.
     if(ahead)next=Math.min(m.d,Math.max(next,ahead.d+1.65));
@@ -292,7 +330,10 @@
    }
   }
   return {
-   count:6,targets,update,barrier,exit(){clearShields();pool.hide();},
+   count:6,targets,update,barrier,exit(){
+    clearShields();pool.hide();
+    if(grip){grip.geometry.dispose();grip.material.dispose();grip=null;}
+   },
    reset(at){
     origin=at;stops=0;wave=1;order=random()<.5?1:2;
     lead=previous<0?Math.floor(random()*3):(previous+order)%3;
@@ -303,6 +344,7 @@
    hit(target){
     const m=members.find(o=>o.target===target);
     if(!this.ready||!m||target.broken)return;
+    restore(m.guard);
     if(m.guard)m.guard.shield.visible=false;
     target.blocking=false;target.broken=true;stops++;m.last=stops===6;m.player.play('falling_down',1.45,true,.08);
     const left=members.filter(o=>!o.target.broken).length;
@@ -320,7 +362,7 @@
     if(state==='won')return 'Six stops · Chase complete';
     if(state==='reached')return 'Caught! Your stops are saved.';
     if(state==='down')return 'Wave cleared!';
-    if(members.some(m=>m.target.blocking))return 'Shield up! Release sooner on your next throw.';
+    if(members.some(m=>m.target.blocking))return 'Shield up! Switch targets or aim away to lower it.';
     let nearest=Infinity,left=0;
     for(const m of members)if(!m.target.broken){left++;nearest=Math.min(nearest,m.distance);}
     return left+' approaching · nearest '+nearest.toFixed(1)+' m';

@@ -54,11 +54,17 @@
   return [{gesture:'Ready',text:say(id,'ready')}];
  }
  // Copies keep the original mesh and textures. Never move the collected source.
- function practiceCopy(T,source,height){
+ function practiceCopy(T,source,height,shield=false){
   const group=new T.Group(),model=source.clone(true);
   model.visible=true;model.traverse(o=>o.layers.set(0));
   model.position.set(0,0,0);model.quaternion.identity();group.add(model);
   const box=new T.Box3().setFromObject(model),size=box.getSize(new T.Vector3());
+  // Collected shields are nested inside a rotated Annexe display.
+  // Stand the copy upright before scaling so thickness never becomes height.
+  if(shield&&size.z>size.y){
+   model.rotation.x=-Math.PI/2;
+   box.setFromObject(model).getSize(size);
+  }
   if(!(size.y>0))throw Error('Practice model has no height');
   const scale=height/size.y,center=box.getCenter(new T.Vector3());
   model.scale.multiplyScalar(scale);
@@ -261,7 +267,7 @@
     if(!available(site)||!canTalk()||distance(site)>reach||requirements(site).length)return;
     let target=null;
     if(game==='figures')target=figureGame(T,scene,getSource);
-    if(game==='chase')target=root.MummyChase.create(T,pool,Math.random,practiceCopy(T,getSource(shieldId(has)),1.62));
+    if(game==='chase')target=root.MummyChase.create(T,pool,Math.random,practiceCopy(T,getSource(shieldId(has)),1.12,true));
     if(game==='crowd'){
      const data=new FormData(settings.querySelector('form'));
      // A practice shield belongs to the crowd. Only the right-hand chase
@@ -269,7 +275,7 @@
      const shield=has('shield-ai')&&getSource('shield-ai')||
       (await (options.practiceLoader||loader).loadAsync('assets/egypt/models/shield-ai.glb')).scene;
      if(!available(site)||!canTalk()||distance(site)>reach||requirements(site).length)return;
-     const shieldTemplate=practiceCopy(T,shield,1.28);
+     const shieldTemplate=practiceCopy(T,shield,1.28,true);
      const stage=figureGame(T,scene,getSource);
      target=challenge(T,pool,{number:Number(data.get('size')),stage,shieldTemplate,reactions,stationary:data.get('motion')==='stay'});
     }
