@@ -36,3 +36,20 @@
  #mummy-offer button{padding:8px 12px;margin-top:7px}
  #mummy-offer h2{font-size:25px}
 }
+
+/* Mummy Crowd. Keep the return warning clear of the throwing arc. */
+.stick-warning{position:absolute;top:14px;left:50%;transform:translateX(-50%);min-width:244px;max-width:90vw;padding:9px 17px 12px;border:1px solid #ffcb70;background:#442315f5;color:#fff3da;box-shadow:0 4px 18px #2310024a;border-radius:9px;text-align:center;overflow:hidden}
+.stick-warning strong{display:block;font:700 19px/1.25 Georgia,serif;color:#ffdd94}
+.stick-warning span{font-size:13px}
+.stick-warning i{position:absolute;height:4px;left:0;right:0;bottom:0;transform-origin:left;background:#f6c55e}
+.stick-warning[data-state=hit]{background:#6f2519ef}
+.stick-warning:is([data-state=blocked],[data-state=dodged]){background:#123c32f5;border-color:#94d9ae}
+.stick-block{position:absolute;right:16px;bottom:16px;display:flex;align-items:center;gap:10px;border:1px solid #daba6c;background:#122b25f5;border-radius:9px;padding:10px 15px;color:#fff3da;font:600 15px/1.25 system-ui;pointer-events:auto;touch-action:none;user-select:none}
+.stick-block b{font-size:15px;line-height:1;padding:6px 8px 8px;background:#efc369;color:#19362c;clip-path:polygon(0 6%,50% 0,100% 6%,94% 70%,76% 90%,50% 100%,24% 90%,6% 70%)}
+.stick-block[aria-pressed=true]{background:#f4ca72;color:#173229}
+.stick-block[aria-pressed=true] b{background:#163a30;color:#fff5ce}
+@media(max-width:1020px){.stick-warning{right:10px;left:auto;transform:none;min-width:0;max-width:45vw}}
+@media(max-width:690px){.stick-block{bottom:auto;top:12px;right:12px;padding:8px;font-size:12px}.stick-warning{top:29%;left:50%;right:auto;transform:translateX(-50%);max-width:92vw;width:max-content}.stick-warning strong{font-size:15px}.stick-warning span{font-size:12px}.throwing-game-ui:has(.stick-defense) .throw-header{max-width:calc(100vw - 154px)}}
+.stick-dodge{display:none;position:absolute;top:50%;transform:translateY(-50%);left:12px;min-height:46px;padding:8px 12px;border-radius:9px;color:#fff2d2;border:1px solid #daba6c;background:#122b25ed;font:600 14px system-ui;touch-action:none;pointer-events:auto;user-select:none}
+.stick-dodge+.stick-dodge{left:auto;right:12px}
+.stick-warning:is([data-state=wind],[data-state=flight])~.stick-dodge{display:block}

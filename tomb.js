@@ -94,6 +94,24 @@
  const inspectionBudget=window.TombTextureBudget.create({THREE:T,enabled:limitTextures,maxSize:1024});
  sourceLoader.register(parser=>({...inspectionBudget.plugin(parser),name:'TOMB_inspection_images'}));
  const walk=window.TombWalkModels.create({T,loader,sourceLoader});
+ // Both ranges and the chariot reuse this pair. Share one texture set and
+ // keep each original practice model available if the small file is missing.
+ let schoolSticks;
+ const practiceLoader={loadAsync(url){
+  const match=/^assets\/egypt\/games\/throwing-stick-(left|right)\.glb$/.exec(url);
+  if(!match||!limitTextures())return walk.loadAsync(url);
+  schoolSticks??=loader.loadAsync('assets/egypt/games/school-sticks.glb?v=1').then(({scene})=>{
+   const pair={};
+   for(const side of ['left','right']){
+    const stick=scene.getObjectByName('throwing-stick-'+side);
+    if(!stick)throw Error('Missing practice stick');
+    const group=new T.Group();group.add(stick);
+    pair[side]={scene:group};
+   }
+   return pair;
+  }).catch(()=>null);
+  return schoolSticks.then(pair=>pair?.[match[1]]||walk.loadAsync(url));
+ }};
  let loadOutside,outsideLoad=null,travelId=0,travel=null,travelTarget=null,loadRoom,loadCoffins;
  let practiceLoad=null;
  function preparePractice(){
@@ -1085,7 +1103,7 @@
   chariotRide??=window.ChariotRide.create({
    hasSticks:()=>collection.collected.includes('throwing-sticks-ai'),
    T,landscape:exteriorLink.group,details:exteriorLink.world.exploration,height:(x,z)=>exteriorLink.height(x,z),
-   createTargets:options=>window.ChariotTargets.create({...options,loader,practiceLoader:walk,
+   createTargets:options=>window.ChariotTargets.create({...options,loader,practiceLoader,
     audio:tombAudio,C:window.PotGameCore,crowd:window.TombMummy.crowd}),
    onMount(){clearInput();releaseMouse();resetSprint();},
    onExit(){
@@ -1125,7 +1143,7 @@
     if(!open){lastSelection=-Infinity;canvas.focus({preventScroll:true});}
    }});
    outdoorGames=window.TombOutdoorActivities.create({T,dialogue,scene:outdoors,camera,canvas,loader,height:(x,z)=>exteriorLink.height(x,z),textures:exteriorLink.world.textures,isUnlocked:id=>collection.collected.includes(id),getSenet:()=>window.TombBookBridge.getSource('senet'),onSenet:openSenetGame,
-    practiceLoader:walk,isolateRange:true,rangeLandscape:exteriorLink.group,rangeDetails:world.exploration,
+    practiceLoader,lowGraphics:limitTextures,isolateRange:true,rangeLandscape:exteriorLink.group,rangeDetails:world.exploration,
     mummyRevealed:()=>collection.stage>=8,
     canTalk:()=>started&&!suspended&&!travel&&areas.active==='outside'&&!collection.busy&&!held&&!outdoorGames?.active&&!exteriorLink.isCarrying(),
     getSource:id=>window.TombBookBridge.getSource(id),
@@ -1450,6 +1468,9 @@
  function studentScale(){
   if(testRun?.ratio)return testRun.ratio;
   if(window.TombMac||graphics.settings.id!=='low'||mode==='cardboard'||recoveryScale)return null;
+  // Respect the school GPU budget even on a full-screen, high-DPI display.
+  // The text and controls are independent of the 3D drawing buffer.
+  if(outdoorGames?.active&&graphics.settings.maxPixels)return Math.min(1,Math.sqrt(graphics.settings.maxPixels/Math.max(1,width*height)));
   const outside=areas.active==='outside';
   const clearing=outside&&exteriorLink?.canOpen()&&
    (burialOpening.active||collection.busy||exteriorLink.nearBurial(player.x,player.z));

@@ -1,6 +1,6 @@
 /* Collected objects unlock practice copies. Throws use flat horizontal spin. */
 (function(root){'use strict';
-root.TombOutdoorGames={create({T,scene,camera,canvas,loader,height,textures,isUnlocked,getSenet,onSenet,onVisit,onRangeStart,onRangeExit,onImpact=()=>{},onClatter=()=>{},onSpin=()=>{},message=()=>{},course=null,site=null,prefix='',includeTable=true,tableScene=null,courseExitLabel=null,speedRun=false,managed=false,allowed=()=>true}){
+root.TombOutdoorGames={create({T,scene,camera,canvas,loader,height,textures,isUnlocked,getSenet,onSenet,onVisit,onRangeStart,onRangeExit,onImpact=()=>{},onClatter=()=>{},onSpin=()=>{},message=()=>{},course=null,site=null,prefix='',includeTable=true,lowGraphics=()=>false,tableScene=null,courseExitLabel=null,speedRun=false,managed=false,allowed=()=>true}){
  const C=root.PotGameCore,rangeOrigin=site||C.practiceOrigin,tableSite={x:12,z:-57},group=new T.Group(),range=new T.Group(),table=new T.Group();
  group.name='Outdoor games';scene.add(group);range.name='Throwing-stick practice range';range.position.set(rangeOrigin.x,height(rangeOrigin.x,rangeOrigin.z)+(course ? .06 : .11),rangeOrigin.z);group.add(range);table.name='Outdoor Senet table';table.position.set(tableSite.x,height(tableSite.x,tableSite.z),tableSite.z);if(includeTable)(tableScene||group).add(table);
  const keys=new Set(),sources=[],potSources=[],shardSources=[],pots=[],fragments=[],fallen=[],dust=[],colliders=[],ray=new T.Raycaster(),point=new T.Vector2(),up=new T.Vector3(0,1,0),flat=new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),-Math.PI/2);
@@ -23,9 +23,11 @@ root.TombOutdoorGames={create({T,scene,camera,canvas,loader,height,textures,isUn
  const finished=()=>hits===(challenge?.count??pots.length);
  // A practice copy can be charged as soon as the previous stick leaves the hand.
  const flights=[];
- const canThrow=()=>!finished()&&(!challenge||challenge.ready);
+ const canScore=()=>!finished()&&(!challenge||challenge.ready);
+ const canThrow=()=>canScore()&&!challenge?.defense?.locked;
  function launchLabel(){
   if(finished()&&(speedRun||challenge))return speedRun&&!challenge&&!timedFinish?'Cross the finish line':'Round complete';
+  if(challenge?.defense?.locked)return challenge.defense.blocking?'Lower shield to throw':'Recovering…';
   if(challenge&&!challenge.ready)return course?'Waiting for runners…':'Mummy down!';
   return charging?'Release left-click to throw':'Hold left-click to charge · release to throw';
  }
@@ -49,10 +51,24 @@ root.TombOutdoorGames={create({T,scene,camera,canvas,loader,height,textures,isUn
  if(!managed){const activities=document.createElement('div');activities.id='outside-activities';activities.innerHTML='<button id="outside-pot-game" disabled>Find the throwing sticks to practise</button><button id="outside-senet-table" disabled>Collect Senet to set up the table</button><p>Outdoor activities unlock when you collect their objects.</p>';if(!includeTable)activities.querySelector('#outside-senet-table').remove();register(activities);document.getElementById('outside-transport').append(activities);}
  const ui=document.createElement('section');ui.id='throwing-game-ui';ui.hidden=true;ui.setAttribute('aria-label',activityName);ui.innerHTML='<header class="throw-header"><h2>Throwing-stick practice</h2><p id="throw-score" role="status">0 / 6 pots · 0 throws</p><div><button id="throw-exit">Explore outside · Esc</button><button id="throw-reset">Reset pots</button><button id="throw-effects">Effects on</button></div></header><p id="throw-feedback" role="status"></p><div class="throw-aim-reticle" aria-hidden="true">+</div><div class="throw-controls"><div class="throw-readout"><span id="throw-stick-name">Stick 1</span><span id="throw-angle">Angle 18°</span><output id="throw-distance">Short throw</output></div><div id="throw-charge" role="progressbar" aria-label="Throw power" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div><button id="throw-launch">Hold left-click to charge · release to throw</button><p>WASD moves behind the line · drag or use arrow keys to aim<br>Look to aim · hold left-click to set power<br>Arc and circle show full-charge reach · meter sets throw power</p></div>';register(ui);document.body.append(ui);
  if(course){ui.classList.add('course-ui');$('throw-exit').textContent=courseExitLabel||'Course menu · Esc';ui.querySelector('h2').textContent='Run & throw course';ui.querySelector('.throw-controls p').textContent='WASD moves · double-tap W / Shift runs · Space jumps · C crouches · drag / arrows aim · hold left-click, release to throw. Arc and circle show full-charge reach; meter sets throw power.';const restart=document.createElement('button');restart.textContent='Restart course';restart.hidden=speedRun;restart.onclick=()=>{practice=course.reset();reset();canvas.focus({preventScroll:true});};ui.querySelector('.throw-header div').append(restart);}
- const directions=ui.querySelector('.throw-controls p'),regularHelp=directions.textContent;
+ const directions=ui.querySelector('.throw-controls p'),regularHelp=directions.textContent,regularMarkup=directions.innerHTML;
  if(!managed){$('outside-pot-game').onclick=()=>start();if(includeTable)$('outside-senet-table').onclick=()=>onVisit({x:tableSite.x+1.5,z:tableSite.z+1.5},{x:tableSite.x,y:table.position.y+1,z:tableSite.z});}
  function feedback(text,duration=3){$('throw-feedback').textContent=text;feedbackUntil=performance.now()+duration*1000;}
- function controls(){const write=(id,value)=>{const el=$(id);if(el.textContent!==value)el.textContent=value;};const percent=Math.round(power*100);$('throw-charge').setAttribute('aria-valuenow',String(percent));$('throw-charge').setAttribute('aria-valuetext',percent+' percent power');$('throw-charge').firstElementChild.style.transform='scaleX('+power+')';write('throw-distance','Max ~'+predictedDistance.toFixed(1)+' m');write('throw-angle','Angle '+Math.round(elevation*radians)+'°');write('throw-score',(challenge?.score??(hits+(challenge?' / '+challenge.count+(course?' stops':' hits'):' / 6 pots')))+' · '+shots+' '+(shots===1?'throw':'throws'));write('throw-stick-name','Stick '+(selected+1)+(charging?' charging':' ready'));write('throw-launch',launchLabel());$('throw-launch').disabled=!canThrow();const enabled=$('tomb-sound')?.getAttribute('aria-pressed')!=='false';write('throw-effects',enabled?'Effects on':'Effects off');}
+ let lastPower=-1;
+ function controls(){
+  const write=(id,value)=>{const el=$(id);if(el.textContent!==value)el.textContent=value;};
+  if(power!==lastPower){
+   lastPower=power;const percent=Math.round(power*100);
+   $('throw-charge').setAttribute('aria-valuenow',String(percent));$('throw-charge').setAttribute('aria-valuetext',percent+' percent power');$('throw-charge').firstElementChild.style.transform='scaleX('+power+')';
+  }
+  write('throw-distance','Max ~'+predictedDistance.toFixed(1)+' m');write('throw-angle','Angle '+Math.round(elevation*radians)+'°');write('throw-score',(challenge?.score??(hits+(challenge?' / '+challenge.count+(course?' stops':' hits'):' / 6 pots')))+' · '+shots+' '+(shots===1?'throw':'throws'));
+  const defense=challenge?.defense;
+  write('throw-stick-name',defense?.blocking?'Shield up':defense?.locked?'Hit!':'Stick '+(selected+1)+(charging?' charging':' ready'));
+  write('throw-launch',launchLabel());
+  const launch=$('throw-launch'),disabled=!canThrow();
+  if(launch.disabled!==disabled)launch.disabled=disabled;
+  const enabled=$('tomb-sound')?.getAttribute('aria-pressed')!=='false';write('throw-effects',enabled?'Effects on':'Effects off');
+ }
  function chooseStick(){if(heldStick)camera.remove(heldStick);heldStick=sources[selected]?.clone(true)||null;if(!heldStick)return;heldStick.name='Ready throwing stick '+(selected+1);heldStick.traverse(o=>{o.layers.set(3);if(o.isMesh)o.castShadow=false;});if(challenge&&!course)heldStick.position.set(.51,-.48,-1);else heldStick.position.set(.36,-.27,-1);heldStick.rotation.set(-.4,.2,-.7);camera.add(heldStick);}
  function clearTransient(){onSpin({active:false});for(const shot of flights)scene.remove(shot.object);flights.length=0;for(const f of fragments)scene.remove(f.object);fragments.length=0;for(const f of fallen)scene.remove(f.object);fallen.length=0;for(const f of dust){scene.remove(f.object);f.object.geometry.dispose();f.object.material.dispose();}dust.length=0;}
  function reset(){charging=null;sprint=null;keys.clear();clearTransient();for(const pot of pots){pot.broken=false;pot.toppled=false;pot.tip=null;pot.object.position.copy(pot.home);pot.object.quaternion.identity();pot.object.visible=group.visible&&!challenge;pot.tag.visible=!challenge;}
@@ -64,8 +80,11 @@ root.TombOutdoorGames={create({T,scene,camera,canvas,loader,height,textures,isUn
   }
   shots=hits=0;power=0;$('throw-feedback').textContent='';controls();}
  async function start({target=null,hosted=false}={}){if(managed&&(!hosted||!allowed()))return;if(!ready){message('The practice copies are still loading.');return;}if(!isUnlocked('throwing-sticks-ai')){message('Collect the throwing sticks in the tomb first.');return;}if(active||!await onRangeStart())return;challenge=target;fromMummy=hosted;
+  challenge?.defense?.mount({ui,canvas,camera});
   const title=challenge?(course?'Stop the mummy':challenge.title):speedRun?'Pot speed run':(course?'Run & throw course':'Throwing-stick practice');
   if(platform)platform.visible=!!challenge;
+  if(!course&&challenge?.defense)directions.textContent='Drag or use arrows to aim · Hold left-click and release to throw · A / D to dodge'+(challenge.defense.shield?' · Hold B or right-click to block':'');
+  else if(!course&&directions.textContent!==regularHelp)directions.innerHTML=regularMarkup;
   if(course)directions.textContent=challenge?'A / D move · drag or arrows to aim · hold left-click and release to throw. Runners raise shields after 3 seconds in your sights.':regularHelp;
   ui.querySelector('h2').textContent=title;
   ui.setAttribute('aria-label',title);
@@ -81,7 +100,16 @@ root.TombOutdoorGames={create({T,scene,camera,canvas,loader,height,textures,isUn
  function endCharge(cancel=false){if(!charging)return;if(!cancel)power=C.chargePower((performance.now()-charging.started)/1000,chargeSpeed);charging=null;if(!cancel&&!document.hidden&&!document.querySelector('dialog[open]'))launch();else power=0;controls();}
  function shotOrigin(local=false){const p=C.releasePoint(camera.fov,camera.aspect);releaseVector.set(p.x,p.y,p.z).applyMatrix4(camera.matrixWorld);return{x:releaseVector.x-(local?range.position.x:0),y:releaseVector.y-(local?range.position.y:0),z:releaseVector.z-(local?range.position.z:0)};}
  function aimedShot(strength,local=false){camera.getWorldDirection(lookDirection);const eye={x:camera.position.x-(local?range.position.x:0),y:camera.position.y-(local?range.position.y:0),z:camera.position.z-(local?range.position.z:0)};return C.shotFromView(shotOrigin(local),eye,lookDirection,strength);}
- function updateGuide(){const show=canThrow();guide.visible=landing.visible=show;if(!show)return;const shot=aimedShot(1,true);let ground=.035,path;for(let i=0;i<4;i++){path=C.trajectory(shot,64,ground);if(!course)break;const y=course.floorAt(path.landing.x+range.position.x,path.landing.z+range.position.z,path.landing.y+range.position.y+.05)-range.position.y+.025;if(!Number.isFinite(y)||Math.abs(y-ground)<.002)break;ground=y;}path=C.trajectory(shot,64,ground);const positions=guideGeometry.attributes.position;for(const[i,p]of path.points.entries())positions.setXYZ(i,p.x,p.y,p.z);positions.needsUpdate=true;guideGeometry.computeBoundingSphere();landing.position.set(path.landing.x,path.landing.y,path.landing.z);predictedDistance=Math.hypot(path.landing.x-practice.x,path.landing.z-practice.z);controls();}
+ let lastGuide;
+ function updateGuide(){
+  const show=canThrow();guide.visible=landing.visible=show;
+  if(!show){lastGuide=null;return;}
+  // A stationary camera on the flat range has an unchanged full-power arc.
+  if(!course){
+   if(lastGuide&&lastGuide.x===practice.x&&lastGuide.z===practice.z&&lastGuide.yaw===aim&&lastGuide.pitch===elevation&&lastGuide.aspect===camera.aspect)return;
+   lastGuide={x:practice.x,z:practice.z,yaw:aim,pitch:elevation,aspect:camera.aspect};
+  }
+  const shot=aimedShot(1,true);let ground=.035,path;for(let i=0;i<4;i++){path=C.trajectory(shot,64,ground);if(!course)break;const y=course.floorAt(path.landing.x+range.position.x,path.landing.z+range.position.z,path.landing.y+range.position.y+.05)-range.position.y+.025;if(!Number.isFinite(y)||Math.abs(y-ground)<.002)break;ground=y;}path=C.trajectory(shot,64,ground);const positions=guideGeometry.attributes.position;for(const[i,p]of path.points.entries())positions.setXYZ(i,p.x,p.y,p.z);positions.needsUpdate=true;guideGeometry.computeBoundingSphere();landing.position.set(path.landing.x,path.landing.y,path.landing.z);predictedDistance=Math.hypot(path.landing.x-practice.x,path.landing.z-practice.z);controls();}
  function launch(){if(!active||!canThrow())return;updateCamera(camera);const shot=aimedShot(power),object=sources[selected].clone(true),thrown=selected,yaw=Math.atan2(-shot.velocity.x,-shot.velocity.z);object.position.set(shot.origin.x,shot.origin.y,shot.origin.z);object.quaternion.setFromAxisAngle(up,yaw).multiply(flat);object.name='Horizontally spinning practice stick';scene.add(object);flights.push({...shot,object,power,yaw,stick:thrown,phase:0});challenge?.thrown?.(shot);power=0;shots++;selected=1-selected;chooseStick();$('throw-feedback').textContent='';controls();}
  function makeDust(pot){const count=32,positions=new Float32Array(count*3),vel=[];for(let i=0;i<count;i++){positions[i*3]=pot.object.position.x;positions[i*3+1]=pot.object.position.y+.5;positions[i*3+2]=pot.object.position.z;const a=i/count*Math.PI*2;vel.push(new T.Vector3(Math.cos(a)*(1+i%3*.3),.4+i%4*.2,Math.sin(a)*(1+i%3*.3)));}const geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3));const object=new T.Points(geometry,new T.PointsMaterial({color:0xd6b58c,size:.11,transparent:true,opacity:.55,depthWrite:false}));scene.add(object);dust.push({object,vel,age:0});}
  function breakPot(pot,hit){pot.broken=true;pot.object.visible=false;hits++;const source=shardSources[pot.variant];for(const[i,node]of source.entries()){const object=node.clone(true);object.position.multiplyScalar(pot.scale).add(pot.object.position);object.scale.multiplyScalar(pot.scale);scene.add(object);const center=new T.Box3().setFromObject(object).getCenter(new T.Vector3()),angle=Math.atan2(center.z-pot.object.position.z,center.x-pot.object.position.x);fragments.push({object,age:0,settled:false,v:new T.Vector3(Math.cos(angle)*(1.7+i%3*.4),1.3+i%4*.45,Math.sin(angle)*(1.7+i%3*.4)-.7),spin:new T.Vector3((i%3-1)*5,2.5+i*.2,(i%2?1:-1)*4)});}makeDust(pot);onImpact();feedback(hits===pots.length?(speedRun?'Six pots down! Cross the finish line.':'All six pots down! Reset to play again.'):'Shattered! '+(pots.length-hits)+' left · stick '+(selected+1)+' ready.',hits===pots.length?20:3);}
@@ -124,7 +152,7 @@ root.TombOutdoorGames={create({T,scene,camera,canvas,loader,height,textures,isUn
  launchButton.addEventListener('keyup',e=>{if(e.code==='Enter'&&charging?.input===e.code){e.preventDefault();endCharge();}});
  window.addEventListener('keydown',e=>{if(!active||document.querySelector('dialog[open]'))return;if(e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();exit();return;}if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;const allowed=['KeyW','KeyA','KeyS','KeyD','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space','KeyR',...(course?['ShiftLeft','ShiftRight','KeyJ','KeyC','KeyE']:[])];if(!allowed.includes(e.code))return;e.preventDefault();e.stopImmediatePropagation();if(course&&challenge&&!['KeyA','KeyD','KeyE','KeyR','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code))return;keys.add(e.code);if(e.code===chargeKey&&!e.repeat)beginCharge(e.code);if(course&&e.code==='KeyW'&&!e.repeat)sprint=root.TombCore.forwardSprint(sprint,1,performance.now());if(e.code==='KeyR'&&!e.repeat)reset();if(course&&!e.repeat){if(e.code==='Space'||e.code==='KeyJ')practice=course.jump(practice);if(e.code==='KeyC')practice=course.crouch(practice);}},true);
  window.addEventListener('keyup',e=>{if(!active)return;if(keys.has(e.code)||e.code===chargeKey){e.preventDefault();e.stopImmediatePropagation();keys.delete(e.code);if(course&&e.code==='KeyW')sprint=root.TombCore.forwardSprint(sprint,0,performance.now());if(e.code===chargeKey&&charging?.input===e.code)endCharge();}},true);
- function clearControls(){stopClock();sprint=null;keys.clear();drag=null;endCharge(true);onSpin({active:false});}window.addEventListener('blur',clearControls);document.addEventListener('visibilitychange',()=>{if(document.hidden)clearControls();});
+ function clearControls(){challenge?.defense?.release();stopClock();sprint=null;keys.clear();drag=null;endCharge(true);onSpin({active:false});}window.addEventListener('blur',clearControls);document.addEventListener('visibilitychange',()=>{if(document.hidden)clearControls();});
  function aimAt(yaw,pitch){
   if(!active)return;
   aim=course?yaw:C.clamp(yaw,-1.42,1.42);
@@ -169,6 +197,8 @@ root.TombOutdoorGames={create({T,scene,camera,canvas,loader,height,textures,isUn
    practice.x=C.clamp(practice.x+lateral*dt*2.65,-2.04,2.04);
   }else if(course){
    practice=course.step(practice,{side,forward,yaw:aim,run:keys.has('ShiftLeft')||keys.has('ShiftRight')||!!sprint?.boost,dt});
+  }else if(challenge?.defense?.strafe&&!side&&!forward){
+   practice=C.movePractice(practice,challenge.defense.strafe,0,0,dt);
   }else practice=C.movePractice(practice,side,forward,aim,dt);
   if(practice.notice)feedback(practice.notice,4);
   const turn=(Number(keys.has('ArrowLeft'))-Number(keys.has('ArrowRight')))*dt*.8;aim=course?aim+turn:C.clamp(aim+turn,-1.42,1.42);elevation=C.clamp(elevation+(Number(keys.has('ArrowUp'))-Number(keys.has('ArrowDown')))*dt*.4,-45/radians,60/radians);
@@ -186,7 +216,7 @@ root.TombOutdoorGames={create({T,scene,camera,canvas,loader,height,textures,isUn
   }
   if(result?.message)feedback(result.message,2);
   tickRace(moving||shots>0);
-  if(feedbackUntil&&performance.now()>feedbackUntil&&!finished())$('throw-feedback').textContent='';if(charging){power=C.chargePower((performance.now()-charging.started)/1000,chargeSpeed);}if(heldStick){heldStick.visible=!(challenge&&!course&&finished());heldStick.rotation.x=-.4-(charging?power*.85:0);}controls();
+  if(feedbackUntil&&performance.now()>feedbackUntil&&!finished())$('throw-feedback').textContent='';if(charging){power=C.chargePower((performance.now()-charging.started)/1000,chargeSpeed);}if(heldStick){heldStick.visible=!(challenge&&!course&&finished())&&!challenge?.defense?.blocking;heldStick.rotation.x=-.4-(charging?power*.85:0);}controls();
   // Resolve each stick independently. Only the newest airborne stick drives
   // the shared spin sound. Older impacts must never reset the next charge.
   for(let i=0;i<flights.length;){
@@ -198,13 +228,13 @@ root.TombOutdoorGames={create({T,scene,camera,canvas,loader,height,textures,isUn
    object.quaternion.setFromAxisAngle(up,yaw).multiply(flat);
    if(!event){i++;continue;}
    flights.splice(i,1);
-   if(canThrow()){
+   if(canScore()){
     if(event.type==='hit'){
      if(challenge){hits++;feedback(challenge.hit(event.pot),finished()?20:2);onClatter();}
      else breakPot(event.pot,event.point);
     }else{
      if(event.catchStick){
-      event.catchStick(object);feedback('Caught! Try another throw.');
+      event.catchStick(object);feedback('');
      }else if(event.shield)feedback(course?'Shield block! Aim for less than 3 seconds or switch runners.':'Blocked! Throw past the shield as the mummy turns.');
      else if(event.type==='obstacle')feedback(course&&!challenge?'Hit the obstacle. Move around it, jump, or aim over it.':'Blocked! Aim higher or move sideways.');
      else miss(flight);
@@ -223,6 +253,13 @@ root.TombOutdoorGames={create({T,scene,camera,canvas,loader,height,textures,isUn
   for(const f of fragments){if(f.settled)continue;f.age+=dt;f.v.y-=C.gravity*dt;f.object.position.addScaledVector(f.v,dt);f.object.rotation.x+=f.spin.x*dt;f.object.rotation.y+=f.spin.y*dt;f.object.rotation.z+=f.spin.z*dt;f.object.updateMatrixWorld(true);const bottom=new T.Box3().setFromObject(f.object).min.y;if(bottom<range.position.y+.025){f.object.position.y+=range.position.y+.025-bottom;f.v.y=Math.abs(f.v.y)*.2;f.v.x*=.75;f.v.z*=.75;f.spin.multiplyScalar(.7);}if(f.age>4){f.settled=true;}}
   for(let i=dust.length-1;i>=0;i--){const d=dust[i];d.age+=dt;const pos=d.object.geometry.attributes.position;for(let j=0;j<pos.count;j++){d.vel[j].y-=dt*.5;pos.setXYZ(j,pos.getX(j)+d.vel[j].x*dt,pos.getY(j)+d.vel[j].y*dt,pos.getZ(j)+d.vel[j].z*dt);}pos.needsUpdate=true;d.object.material.opacity=.55*Math.max(0,1-d.age/1.1);if(d.age>1.1){scene.remove(d.object);d.object.geometry.dispose();d.object.material.dispose();dust.splice(i,1);}}
   for(const pot of pots){if(!pot.tip)continue;pot.tip.age+=dt;const t=Math.min(1,pot.tip.age/.65),angle=(100*Math.PI/180)*(1-Math.pow(1-t,3));pot.object.quaternion.setFromAxisAngle(pot.tip.axis,angle).multiply(pot.tip.start);pot.object.position.y=pot.home.y;pot.object.updateMatrixWorld(true);pot.object.position.y+=pot.home.y-new T.Box3().setFromObject(pot.object).min.y;if(t===1)pot.tip=null;}
+  // Retire spent practice sticks, never a live throw or a pot-tipping skid.
+  if(lowGraphics()){
+   for(let i=0;fallen.length>3&&i<fallen.length;){
+    if(!fallen[i].skid.done){i++;continue;}
+    scene.remove(fallen[i].object);fallen.splice(i,1);
+   }
+  }
   for(let i=fallen.length-1;i>=0;i--){const f=fallen[i];f.age+=dt;if(!f.skid.done){const events=C.advanceSkid(f.skid,dt,challenge?[]:pots,()=>range.position.y+.01);for(const event of events){if(event.type==='tip')tipPot(event.pot,f.skid.velocity);if(event.type==='clatter'&&!f.clattered){onClatter();f.clattered=true;}}f.object.position.set(f.skid.position.x,f.skid.position.y,f.skid.position.z);f.yaw+=Math.hypot(f.skid.velocity.x,f.skid.velocity.z)*dt*1.8;f.object.quaternion.setFromAxisAngle(up,f.yaw).multiply(flat);}if(f.age>12){scene.remove(f.object);fallen.splice(i,1);}}
   if(charging&&!canThrow())endCharge(true);
   if(speedRun&&!challenge&&finished())tickRace(true);
@@ -245,11 +282,12 @@ root.TombOutdoorGames={create({T,scene,camera,canvas,loader,height,textures,isUn
    targets.push({index,blocking:!!target.blocking,x:(min.x+max.x)/2,y:(min.y+max.y)/2,z:(min.z+max.z)/2});
   }
   return {played,shots,hits,count:challenge?.count??pots.length,targets,aim,elevation,power,
+   defense:challenge?.defense?.status,blocking:challenge?.defense?.blocking,
    charging:!!charging,inFlight:flights.length,ready:canThrow(),state:challenge?.state,wave:challenge?.wave,
    complete:challenge?challenge.complete:speedRun?!!timedFinish:finished(),timedFinish,
    eye:{x:camera.position.x,y:camera.position.y,z:camera.position.z},aspect:camera.aspect,fov:camera.fov,
    x:practice.x,distance:-practice.z,grounded:practice.grounded,crouched:practice.crouched};
  }
- return{init,start,update,updateCamera,target,aimAt,readRound,pause:clearControls,get floorY(){return range.position.y+.01;},get ready(){return ready;},get challenge(){return challenge;},get timedFinish(){return timedFinish;},get clock(){return clock();},get potsDone(){return finished();},get ui(){return ui;},get movement(){return course?{...practice,x:range.position.x+practice.x,z:range.position.z+practice.z,feet:range.position.y+practice.feet,yaw:aim}:null;},interact(p){const item=target(p);if(!item)return false;item.action();return true;},get active(){return active;},get inspectionGroup(){return heldStick;},colliders,exit,cancelCharge:()=>endCharge(true)};
+ return{init,start,update,updateCamera,target,aimAt,readRound,pause:clearControls,get floorY(){return range.position.y+.01;},get ready(){return ready;},get challenge(){return challenge;},get timedFinish(){return timedFinish;},get clock(){return clock();},get potsDone(){return finished();},get ui(){return ui;},get movement(){return course?{...practice,x:range.position.x+practice.x,z:range.position.z+practice.z,feet:range.position.y+practice.feet,yaw:aim}:null;},interact(p){const item=target(p);if(!item)return false;item.action();return true;},get active(){return active;},get inspectionGroup(){return challenge?.defense?.shield?.visible?challenge.defense.shield:heldStick;},colliders,exit,cancelCharge:()=>endCharge(true)};
 }};
 })(window);

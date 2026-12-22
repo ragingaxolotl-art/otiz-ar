@@ -1,4 +1,5 @@
 // Loaded only by the ranger edition's left-hand Mummy Crowd game.
+import {createReturns} from './mummy-returns.mjs?v=1';
 const duck='Ducking',roll='Corkscrew Evade',dive='Goalkeeper Diving Save',receive='Receive';
 let library;
 export async function prepare(T,loader,model){
@@ -22,13 +23,15 @@ export async function prepare(T,loader,model){
  return context=>create(T,clips,paths,context);
 }
 
-function create(T,clips,paths,{C,members,random,stationary,inside,space,rest}){
+function create(T,clips,paths,{C,members,random,stationary,inside,space,rest,playerShield}){
+ const defense=createReturns(T,C,playerShield);
  const point=new T.Vector3(),catchSize=new T.Vector3(.44,.43,.24);
  const between=(lo,hi)=>lo+random()*(hi-lo);
  const angle=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
  let moves=[];
  function pick(list){return list.splice(Math.floor(random()*list.length),1)[0];}
  function reset(){
+  defense.reset();
   // Choose different unarmed players on replay. The others retain their
   // ordinary walks, spin jumps and shields.
   const free=members.filter(m=>!m.shield);
@@ -37,11 +40,13 @@ function create(T,clips,paths,{C,members,random,stationary,inside,space,rest}){
   for(let i=0;i<count;i++){
    const m=pick(free),body=m.player.body;
    m.jumpIn=Infinity;
-   m.reactor={delay:between(1.3,2.6)+i*1.7,cooldown:0,hand:body.getObjectByName('LeftHand'),
+   m.reactor={delay:between(1.3,2.6)+i*1.7,cooldown:0,
+    arm:body.getObjectByName('LeftArm'),fore:body.getObjectByName('LeftForeArm'),hand:body.getObjectByName('LeftHand'),
     joints:['Hips','Spine2','LeftFoot','RightFoot'].map(name=>body.getObjectByName(name)),palm:new T.Box3()};
   }
  }
  function clear(m){
+  defense.cancel(m);
   m.action?.caught?.removeFromParent();
   m.action=null;
  }
@@ -87,6 +92,7 @@ function create(T,clips,paths,{C,members,random,stationary,inside,space,rest}){
  // Predict only to schedule the gesture. The actual stick still has to
  // intersect the moving hand before it hits the mummy or another object.
  function thrown(shot){
+  if(defense.busy)return;
   const {velocity:v,origin:o}=shot,speed=Math.hypot(v.x,v.z);
   let nearest=Infinity,chosen;
   for(const m of members){
@@ -111,7 +117,9 @@ function create(T,clips,paths,{C,members,random,stationary,inside,space,rest}){
   r.cooldown=Math.max(0,r.cooldown-dt);
   if(!m.action){
    r.delay-=dt;
-   if(r.delay>0||members.filter(o=>o.action).length>=2)return false;
+   if(r.delay>0)return false;
+   let active=0;
+   for(const other of members)if(other.action&&++active===2)return false;
    dodge(m,practice);
   }
   const a=m.action,body=m.player.body;
@@ -126,9 +134,10 @@ function create(T,clips,paths,{C,members,random,stationary,inside,space,rest}){
   body.rotation.y=m.yaw;
   body.position.set(origin.x+m.x,origin.y+.012,origin.z+m.z);
   m.player.tick(elapsed);
-  if(a.caught){
-   grip(m);
-   a.caught.scale.setScalar(Math.min(1,(a.duration-a.elapsed)/.22));
+  if(a.name===receive){
+   a.origin=origin;a.practice=practice;
+   if(a.wind!==undefined)defense.arm(m,dt);
+   if(a.caught)grip(m);
   }
   if(a.elapsed>=a.duration){
    clear(m);r.delay=between(3.1,6.8);rest(m);
@@ -151,6 +160,7 @@ function create(T,clips,paths,{C,members,random,stationary,inside,space,rest}){
   if(a.name===receive)r.palm.setFromCenterAndSize(point.set(.09,0,0).applyMatrix4(r.hand.matrixWorld),catchSize);
  }
  function barrier(from,to,hit){
+  if(defense.busy)return hit;
   for(const m of members){
    const a=m.action;
    if(a?.name!==receive||a.caught||a.elapsed<.42||a.elapsed>.72)continue;
@@ -161,10 +171,10 @@ function create(T,clips,paths,{C,members,random,stationary,inside,space,rest}){
      // Reparent this throw only. The next practice stick is already ready.
      a.caught=object;object.name='Caught throwing stick';hand.add(object);
      object.position.set(.09,0,0);
-     grip(m);
+     grip(m);defense.start(m,a.origin,a.practice);
     }};
   }
   return hit;
  }
- return {reset,clear,thrown,step,bounds,barrier};
+ return {reset,clear,thrown,step,bounds,barrier,defense};
 }

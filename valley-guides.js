@@ -241,6 +241,9 @@
   async function play(site,game){
    if(busy||range.active||course.active||requirements(site).length||!canTalk())return;
    if(game==='settings'){
+    if(guides)settings.querySelector('h2 + p').textContent=
+     'Hit every mummy and all seven shabtis. Mummies can throw a caught stick back! '+
+     (shieldId(has)?'Dodge with A or D, or hold B or the right mouse button to block.':'Dodge with A or D. Find a shield in the tomb to block.');
     settings.returnValue='cancel';onMummyMenu(true);settings.showModal();return;
    }
    busy=true;
@@ -254,7 +257,7 @@
      const model=await loader.loadAsync('assets/egypt/games/'+file);
      if(guides&&game==='crowd'){
       try{
-       const module=await import('./mummy-reactions.mjs?v=1');
+       const module=await import('./mummy-reactions.mjs?v=2');
        reactions=await module.prepare(T,loader,model);
       }catch(error){
        console.warn('Extra mummy animations unavailable. Using regular crowd.',error);
@@ -270,14 +273,16 @@
     if(game==='chase')target=root.MummyChase.create(T,pool,Math.random,practiceCopy(T,getSource(shieldId(has)),1.12,true));
     if(game==='crowd'){
      const data=new FormData(settings.querySelector('form'));
-     // A practice shield belongs to the crowd. Only the right-hand chase
-     // requires students to collect a shield of their own.
+     // A borrowed crowd shield never counts as a player's discovery.
      const shield=has('shield-ai')&&getSource('shield-ai')||
       (await (options.practiceLoader||loader).loadAsync('assets/egypt/models/shield-ai.glb')).scene;
      if(!available(site)||!canTalk()||distance(site)>reach||requirements(site).length)return;
      const shieldTemplate=practiceCopy(T,shield,1.28,true);
+     const found=reactions&&shieldId(has);
+     const owned=found&&getSource(found);
+     const playerShield=owned?practiceCopy(T,owned,.82,true):null;
      const stage=figureGame(T,scene,getSource);
-     target=challenge(T,pool,{number:Number(data.get('size')),stage,shieldTemplate,reactions,stationary:data.get('motion')==='stay'});
+     target=challenge(T,pool,{number:Number(data.get('size')),stage,shieldTemplate,playerShield,reactions,stationary:data.get('motion')==='stay'});
     }
     await session.start({hosted:true,target});
    }catch(err){console.warn('Valley game failed to start',err);message('The game could not load. Try again here in a moment.');}

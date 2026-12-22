@@ -170,7 +170,7 @@
   return {restore,apply,hands:limbs.map(l=>l.hand).filter(Boolean)};
  }
 
- function challenge(T,pool,{number=0,stationary=false,stage,shieldTemplate,reactions,random=Math.random}){
+ function challenge(T,pool,{number=0,stationary=false,stage,shieldTemplate,playerShield=null,reactions,random=Math.random}){
   // Local to the throwing line. Stagger the walkers between the side walls
   // and keep the rear ones on the player's side of the low ledges.
   const slots=[[-2.42,-5.8],[2.33,-6.7],[-6.58,-6.12],[6.6,-6.04],
@@ -198,7 +198,7 @@
   const gaits={Wander:.57,Retreat:-.58,Hurry:1.36,Veer:1.25,Backpedal:-1.16};
   const strides=Object.keys(gaits);
   let origin,hits,phase,wait,flip,firstGait,firstRest,falls,lastFall;
-  const moves=reactions?.({C:root.PotGameCore,members,random,stationary,inside,space,rest});
+  const moves=reactions?.({C:root.PotGameCore,members,random,stationary,inside,space,rest,playerShield});
   function bounds(m){
    const body=m.player.body;
    body.updateMatrixWorld(true);
@@ -434,6 +434,7 @@
   }
   function update(dt,moving,practice=start){
    stage.update(dt);
+   moves?.defense.update(dt,practice,origin);
    for(const m of members){
     const {player}=m;
     if(phase==='rise'&&m.state==='down'){
@@ -483,8 +484,8 @@
    const left=members.length-hits;
    return left?(left===1?'One mummy still standing.':left+' mummies still standing.'):stage.ready?'Mummies down! Finish the shabtis.':'All targets down!';
   }
-  return {targets,reset,update,hit,miss(){},barrier,thrown:moves?.thrown,
-   exit(){clear();stage.exit();handle.geometry.dispose();handle.material.dispose();},
+  return {targets,reset,update,hit,miss(){},barrier,thrown:moves?.thrown,defense:moves?.defense,
+   exit(){moves?.defense.exit();clear();stage.exit();handle.geometry.dispose();handle.material.dispose();},
    get count(){return members.length+stage.count;},
    get score(){return hits+'/'+members.length+' mummies · '+stage.hits+'/'+stage.count+' shabtis';},
    get ready(){return hits<members.length||stage.ready;},
