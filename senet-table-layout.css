@@ -11,3 +11,114 @@ html,body{height:100%;overflow:hidden}
 #table-view{grid-area:game;min-width:0;min-height:0;width:100%;height:100%;background:radial-gradient(ellipse at 50% 45%,#eadfc5,#b69d72)}
 @media(max-height:580px) and (min-width:650px){#senet-table-app{grid-template-columns:235px minmax(0,1fr);grid-template-rows:50px minmax(0,1fr)}.table-header{padding:4px 10px;gap:8px}.table-header h1{font-size:24px}.table-header>button,.table-header #senet-effects-toggle{min-height:34px;padding:5px 9px;font-size:13px}#table-players{font-size:14px}#table-guide{padding:14px;gap:12px}#table-top .senet-pixel-banner{font-size:27px;min-height:68px;margin-bottom:12px}#table-current-player{font-size:17px;margin-bottom:8px}#step-hint{font-size:15px}#table-top-actions button,#table-top #step-actions button{min-height:42px;font-size:15px}}
 @media(max-width:649px){#senet-table-app{grid-template-columns:190px minmax(0,1fr);grid-template-rows:92px minmax(0,1fr)}.table-header{flex-wrap:wrap;gap:5px;padding:6px 9px}.table-header h1{font-size:23px}#table-players{font-size:13px;justify-content:flex-end;flex-wrap:nowrap}#table-players span{padding:4px 6px}.table-header>button,.table-header #senet-effects-toggle{font-size:13px;min-height:34px;padding:5px 8px}#table-guide{padding:14px 12px}#table-current-player{font-size:17px}#table-top .senet-pixel-banner{font-size:25px;min-height:95px}#step-hint{font-size:15px}#table-top-actions button,#table-top #step-actions button{font-size:15px;min-height:44px}#table-top #piece-choices{grid-template-columns:1fr}#table-guide footer{font-size:12px}#table-guide footer button,#table-guide footer a{font-size:13px}}
+
+#player-dialog{width:min(460px,calc(100vw - 24px))}
+#player-form [hidden]{display:none}
+#player-form .game-options{display:flex;border:0;padding:0;gap:4px;margin:14px 0 8px;min-width:0}
+.game-options legend{font-weight:650;margin-bottom:7px}
+.game-options label{flex:1;position:relative;margin:0;cursor:pointer}
+.game-options input{position:absolute;width:1px;height:1px;opacity:0;padding:0}
+.game-options span{display:grid;align-items:center;text-align:center;background:#fffbef;border:1px solid #b1a383;min-height:44px;height:100%;padding:6px 2px;font-size:14px;border-radius:6px}
+.game-options input:checked+span{background:#163c4b;color:#ffdd8d;border-color:#163c4b}
+.game-options input:focus-visible+span{outline:3px solid #bf831e;outline-offset:1px}
+.game-options label:hover span{border-color:#163c4b}
+#level-note{font-size:14px;color:#664f28}
+#table-players{min-width:0}
+#table-players span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#table-guide{overflow-wrap:anywhere}
+#table-top #piece-choices button small{display:block;font-size:12px;color:#594220;font-weight:650}
+#table-top #piece-choices button:only-child{grid-column:1/-1}
+@media(max-width:649px){
+  #player-dialog{padding:18px}
+  .game-options span{font-size:13px}
+  #senet-table-app{grid-template-columns:minmax(0,1fr);grid-template-rows:86px minmax(140px,39dvh) minmax(0,1fr);grid-template-areas:"header" "game" "guide"}
+  #table-guide{border:0;border-top:2px solid #bd913b;gap:8px;padding:12px 16px}
+  #table-current-player{margin-bottom:3px;font-size:16px}
+  #table-top .senet-pixel-banner{min-height:0;font-size:21px;margin-bottom:4px}
+  #table-coach{margin-bottom:10px}
+  #step-hint,#throw-result{font-size:14px;line-height:1.35}
+  #throw-result{margin-top:5px}
+  #table-top #piece-choices{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #table-top #piece-choices button{font-size:13px;padding:5px 2px}
+  #table-top #step-actions{flex-direction:row}
+  #table-guide footer{flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;padding-top:3px}
+  #table-guide footer span{display:none}
+  #table-players{flex:1 1 70%}
+  .table-header{justify-content:space-between}
+}
+@media(max-height:550px) and (min-width:650px){
+  #table-top{grid-row:auto}
+  #table-top .senet-pixel-banner{min-height:0;font-size:22px;margin:0 0 4px}
+  #table-coach{margin-bottom:8px}
+  #throw-result,#step-hint{font-size:14px;line-height:1.3;margin-top:4px}
+  #table-top #piece-choices button{padding:3px}
+}
+#quick-option{font-size:15px;font-weight:650;cursor:pointer;color:#f3d38b}
+#quick-play{width:18px;height:18px;vertical-align:middle;accent-color:#f3ce76;margin:0 6px 2px 0}
+#quick-info{display:block;margin-top:4px;font-weight:400;line-height:1.4;color:#e5d6b5}
+@media(max-height:490px) and (min-width:600px){
+  #player-dialog{width:min(650px,96vw);padding:12px 20px}
+  #player-form{display:grid;grid-template-columns:1fr 1fr;column-gap:20px;align-items:center}
+  #player-form .eyebrow{display:none}
+  #players-title,#mode-options,#mode-note,#level-options,#level-note{grid-column:1}
+  #player-form .game-options{margin:3px 0 5px}
+  #player-form h2{margin:0 0 6px;font-size:23px}
+  #player-form p{margin:3px 0 8px;font-size:13px}
+  #player-form>label,#player-form>button,#names-error{grid-column:2}
+  #player-form>label.green{grid-row:1/3;align-self:end}
+  #player-form>label.blue{grid-row:3}
+  #player-form>button.primary{grid-row:4}
+  #names-cancel{grid-row:5}
+  #names-error:not(:empty){grid-row:6}
+}
+
+/* Keep both scores visible when the names are wider than the table. */
+#table-players{flex-wrap:nowrap;align-items:center}
+#table-players span{display:flex;align-items:baseline;min-width:0;gap:.3em}
+#table-players bdi{min-width:0;overflow:hidden;text-overflow:ellipsis}
+#table-players .score{flex:none;font:inherit;font-variant-numeric:tabular-nums}
+#table-guide{overflow-anchor:none;overscroll-behavior:contain}
+#table-top button{overflow-wrap:anywhere}
+@media(max-width:879px){
+ .table-header{padding-inline:8px;gap:6px}
+ #table-players{font-size:13px;gap:5px}
+ #table-players span{padding:4px 5px}
+ .table-header>button,.table-header #senet-effects-toggle{padding-inline:7px;font-size:13px;white-space:nowrap}
+}
+@media(max-width:649px){
+ .table-header{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto auto;gap:3px 6px;padding:4px 8px}
+ .table-header>div:first-child{display:none}
+ #table-players{grid-column:1/-1;justify-content:center}
+ .table-header>button,.table-header #senet-effects-toggle{padding-inline:3px;min-width:0;font-size:clamp(11px,3vw,13px)}
+}
+@media(min-width:445px) and (max-width:649px) and (max-height:530px){
+ #senet-table-app{grid-template-columns:clamp(166px,35vw,210px) minmax(0,1fr);grid-template-rows:48px minmax(0,1fr);grid-template-areas:"header header" "guide game"}
+ .table-header{display:flex;flex-wrap:nowrap;padding-inline:6px;gap:4px}
+ .table-header>button,.table-header #senet-effects-toggle{padding-inline:5px;font-size:12px}
+ #table-players{flex:1 1 0;font-size:12px}
+ #table-guide{padding:7px 9px;gap:8px;border-right:2px solid #bd913b;border-top:0}
+ #table-current-player{font-size:14px}
+ #table-top .senet-pixel-banner{font-size:18px}
+ #step-hint,#throw-result{font-size:13px;line-height:1.3}
+ #table-coach{margin-bottom:6px}
+ #table-top #piece-choices{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+ #table-top #piece-choices button{padding:3px;font-size:12px}
+ #table-top #step-actions{flex-direction:column;gap:5px}
+ #table-top-actions button,#table-top #step-actions button{min-height:36px;font-size:13px;padding:5px}
+}
+@media(max-width:444px) and (max-height:485px){
+ #senet-table-app{grid-template-rows:74px minmax(120px,32dvh) minmax(0,1fr)}
+ #table-guide{padding:7px 10px}
+}
+@media(max-width:760px){
+ #table-players .score small{display:none}
+}
+#table-players .score small{font:inherit}
+.table-header button[hidden]{display:none}
+@media(min-width:445px) and (max-width:649px) and (max-height:290px){
+ #table-current-player{font-size:13px}
+ #table-top .senet-pixel-banner{font-size:16px;line-height:1.2}
+ #step-hint,#throw-result{font-size:12px}
+ #table-top #piece-choices button{min-height:35px}
+}
+

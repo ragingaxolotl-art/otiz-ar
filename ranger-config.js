@@ -38,8 +38,8 @@
   senet:{
    intro:['Before the table opens','How about a race we can both run sitting down?'],
    board:['Game clue','Look for a winding road of thirty squares. Your fingers do the walking.'],
-   ready:['Table unlocked','Ready to race? Bring five pieces home in as few throws as you can, or take turns with a friend. Who’s playing?','celebrate'],
-   keep,solo:['Reply · One player','One player · Solo practice','reply'],pair:['Reply · Two players','Two players · Take turns','reply']
+   ready:['Table unlocked','Think you can beat me to the finish? Race my five blue pieces, practise on your own or play a friend.','celebrate'],
+   keep,solo:['Reply · One player','One player · Play the keeper','reply'],pair:['Reply · Two players','Two players · Take turns','reply']
   },
   chariot:{
    intro:['Looking for a ride','Look at that obstacle course! If only we had something to ride…'],
