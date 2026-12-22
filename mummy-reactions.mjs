@@ -1,5 +1,5 @@
 // Loaded only by the ranger edition's left-hand Mummy Crowd game.
-import {createReturns} from './mummy-returns.mjs?v=1';
+import {createReturns} from './mummy-returns.mjs?v=1-fx1';
 const duck='Ducking',roll='Corkscrew Evade',dive='Goalkeeper Diving Save',receive='Receive';
 let library;
 export async function prepare(T,loader,model){

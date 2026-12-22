@@ -28,7 +28,7 @@ dialog#inspector.study[open] {
 }
 #inspector.study canvas:active { cursor: grabbing; }
 #inspector.study #model-status {
-  position: absolute; inset: 12px auto auto 14px; z-index: 1; color: white;
+  position: absolute; inset: 12px auto auto 14px; z-index: 1; color: white; background: #11232ae6; padding: 5px 9px; border-radius: 5px;
   font: 14px/1.4 system-ui,sans-serif; margin: 0; pointer-events: none;
 }
 #inspector.study .study-tools, #inspector.study #inspect-view-controls, #inspector.study .study-top {

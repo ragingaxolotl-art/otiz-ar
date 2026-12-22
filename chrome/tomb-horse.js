@@ -37,15 +37,23 @@
   // Crossfade the moving strides of the short demonstration, skipping
   // its start and stop. Keep the original one-shot action for replays.
   const cycle=mixer.clipAction(clip.clone());
-  function poseRide(strides){
+  // Use the artist's first frame for a halt. It keeps all four hooves
+  // planted even if the last moving frame was in the middle of a stride.
+  const stand=mixer.clipAction(new T.AnimationClip('Halt',1,clip.tracks.map(t=>t.clone().trim(0,0))));
+  let resting=false;
+  function poseRide(strides,amount=1){
+   if(resting&&amount===0)return;
+   resting=amount===0;
    const stride=1.30,phase=((strides%1+1)%1)*stride;
    const blend=Math.max(0,(phase-(stride-.28))/.28);
    walk.paused=false;walk.enabled=true;walk.time=.49+phase;
    cycle.play();cycle.time=Math.max(0,.49+phase-stride);
-   cycle.weight=blend*blend*(3-2*blend);walk.weight=1-cycle.weight;
+   cycle.weight=blend*blend*(3-2*blend)*amount;walk.weight=amount-cycle.weight;
+   stand.weight=1-amount;
+   if(amount<1)stand.play();else stand.stop();
    mixer.update(0);
   }
-  return {horse,poseRide,pose(metres){cycle.stop();walk.weight=1;pose(metres);}};
+  return {horse,poseRide,pose(metres){resting=false;stand.stop();cycle.stop();walk.weight=1;pose(metres);}};
  }
  async function prepare(T){
   let timer;
@@ -168,7 +176,10 @@
    legs.push({fore,side,phase:(side===1?.5:0)+(fore?.25:0),pos,rest:pos.array.slice(),mat:mesh.geometry});
   }
   addShadows(T,horse);
+  let resting=false;
   function pose(distance,amount){
+   if(resting&&amount===0)return;
+   resting=amount===0;
    const stride=distance/1.54,bob=Math.sin(tau*stride*2)*amount;
    body.position.y=.021*bob;headRig.rotation.x=.046*bob;
    hair.rotation.z=.105*amount*Math.sin(tau*stride);
@@ -186,7 +197,7 @@
     pos.needsUpdate=true;mat.computeVertexNormals();
    }
   }
-  return {horse,pose,poseRide:(strides,amount)=>pose(((strides%1+1)%1)*1.54,amount)};
+  return {horse,pose,poseRide:(strides,amount=1)=>pose(((strides%1+1)%1)*1.54,amount)};
  }
 
 })(window);

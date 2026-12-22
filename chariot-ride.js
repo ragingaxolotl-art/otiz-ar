@@ -165,11 +165,11 @@
    flags.instanceColor.needsUpdate=true;
   };
  }
- function create({T,landscape,details,height,onMount,onExit,createTargets,hasSticks=()=>true}){
+ function create({T,audio,landscape,details,height,onMount,onExit,createTargets,hasSticks=()=>true}){
   const view=new T.PerspectiveCamera(73,1,.05,950),world=new T.Scene(),axle=new T.Group();
   world.name='Chariot ride';world.add(axle);world.fog=landscape.fog;
   const targets=createTargets?.({T,world,view,height,route,length});
-  let throwHeld=true,choosing=false,unlocked=false,countdown=0,settle=0;
+  let throwHeld=true,choosing=false,unlocked=false,countdown=0,settle=0,strideAmount=0;
   const input=pedals(),motion=matchMedia('(prefers-reduced-motion: reduce)');
   const trail=new T.Group();world.add(trail);
   let state=null,horse,cart,home,restore,highlight,padHeld=false,drag=null,shade;
@@ -189,6 +189,7 @@
     <div class="ride-route"><span data-bearing aria-hidden="true">↑</span><span data-goal></span></div>
     <button data-exit>Dismount <kbd>Esc</kbd></button></header>
    <div class="ride-actions">
+    <button data-effects type="button">Effects on</button>
     <button data-fast aria-pressed="false">Speed up</button>
     <button data-free>Change ride</button>
     <button data-center hidden>Face forward</button>
@@ -200,6 +201,16 @@
    <button data-reset>Restart ride <kbd>R</kbd></button>`;
   document.body.append(panel);
   const $=name=>panel.querySelector('[data-'+name+']');
+  const effects=document.querySelector('#tomb-sound');
+  $('effects').hidden=!audio||!effects;
+  function syncEffects(){
+   if(!audio)return;
+   $('effects').disabled=!!effects?.disabled;
+   $('effects').textContent=audio.enabled?'Effects on':'Effects off';
+   $('effects').setAttribute('aria-pressed',String(audio.enabled));
+  }
+  effects?.addEventListener('effectschange',syncEffects);syncEffects();
+  $('effects').onclick=()=>{effects?.click();panel.focus?.({preventScroll:true});};
   const ring=$('aim'),flight=$('flight'),projected=new T.Vector3();
   let aimX=0,aimY=0,overButton=false;
   function pointAt(e,fromMenu=false){
@@ -221,7 +232,8 @@
    });
    flight.setAttribute('d',path);
   }
-  function clear(){drag=null;input.clear();if(state)state.speed=state.steer=0;}
+  let stopSignal;
+  function clear(){stopSignal?.();stopSignal=null;audio?.gallop(0);drag=null;input.clear();if(state)state.speed=state.steer=0;}
   function write(k,v){const el=$(k);if(el.textContent!==v)el.textContent=v;}
   function reset(kind=state.kind,auto=state.auto){
    clear();
@@ -231,14 +243,14 @@
    panel.classList.toggle('throw-mode',kind==='play');
    panel.classList.toggle('aim-stick',false);
    trail.visible=!state.free;highlight(0);throwHeld=true;
-   countdown=auto?3:0;settle=0;
+   countdown=auto?3:0;settle=0;strideAmount=0;
    if(kind==='play')targets?.reset();else targets?.clear();
    $('count').hidden=true;
    pointAt();panel.focus?.();
   }
   function leave(){
    if(!state)return;
-   clear();targets?.clear();state=null;panel.close();panel.classList.toggle('aim-stick',false);
+   clear();audio?.stop();targets?.clear();state=null;panel.close();panel.classList.toggle('aim-stick',false);
    home.add(landscape);if(details)landscape.add(details);
    if(shade){horse.horse.add(shade);shade.position.z=2.68;}
    restore();onExit();
@@ -284,10 +296,11 @@
    ]);
   }
   function finish(s){
+   audio?.cue('trophy');
    const race=s.kind==='race',laps=s.lapTimes;
    const best=Math.min(...laps.map((v,i)=>v-(laps[i-1]||0)));
    const result=race?'Three laps · 36 gates · Best lap '+clock(best):
-    targets.throws+' throws · '+(s.auto?'Three laps complete':'All targets hit');
+    targets.throws+' throws · '+(targets.complete?'All targets hit':'Three laps complete');
    menu((race?'Flag race':'Pot challenge')+' · '+(s.auto?'Easy':'Hard'),
     race?clock(s.elapsed):targets.score,result,[
      ['again','replay','Try again','',()=>reset()],['back','back','Choose another ride','',rides],
@@ -296,9 +309,18 @@
   }
   $('exit').onclick=leave;$('reset').onclick=()=>reset();
   $('fast').onclick=()=>{state.fast=!state.fast;};
-  $('free').onclick=()=>targets?rides():reset(state.free?'race':'drive',false);
+  // Auto drive still runs all three laps. Once there is nothing left
+  // to throw at, offer the score without making the player wait.
+  const perfect=()=>state?.auto&&state.kind==='play'&&targets?.complete;
+  $('free').onclick=()=>{
+   if(perfect())finish(state);
+   else if(targets)rides();
+   else reset(state.free?'race':'drive',false);
+  };
   $('center').onclick=()=>{state.look=state.pitch=0;};
+  const recovery=document.querySelector('#graphics-recovery');
   function throwStick(){
+   if(document.hidden||recovery?.hidden===false)return;
    if(state?.kind==='play'&&!choosing&&!countdown&&!state.finished)targets?.fire(aimX,aimY,state);
   }
   panel.onpointerdown=e=>{
@@ -382,7 +404,7 @@
     pad={};
    }
    const down=input.down;
-   const s=state,old=s.gate,boost=!!(down('boost')||pad.jump);
+   const s=state,old=s.gate,atStart=!s.elapsed,boost=!!(down('boost')||pad.jump);
    const forward=down('w')-down('s')+(pad.forward||0);
    const loading=s.kind==='play'&&!targets?.loaded;
    if(!choosing&&!loading&&countdown>0)countdown=Math.max(0,countdown-dt);
@@ -394,7 +416,9 @@
    }
    s.look-=(pad.turn||0)*dt*2;
    s.pitch=clamp(s.pitch-(pad.look||0)*dt*1.5,-.94,1.3);
-   if(s.gate!==old)highlight(s.gate);
+   if(atStart&&s.elapsed&&s.kind==='race')stopSignal=audio?.cue('signal');
+   if(s.gate!==old){highlight(s.gate);if(!s.finished)audio?.cue('gate');}
+   audio?.gallop(choosing||loading||countdown?0:s.speed);
    panel.classList.toggle('moving',Math.abs(s.speed)>.02);
    const sin=Math.sin(s.yaw),cos=Math.cos(s.yaw),y=height(s.x,s.z);
    const shaft=s.lead-hitchOffset;
@@ -407,10 +431,18 @@
    // In a turn the outside wheel travels further than the inside one.
    for(const wheel of cart.children)if(wheel.name==='left-wheel'||wheel.name==='right-wheel')
     wheel.rotation.x=-(s.travel+wheel.position.x*s.turn)/.46;
-   horse.poseRide(s.strides,Math.min(1,Math.abs(s.speed)));
-   const bob=motion.matches?0:Math.sin(s.strides*4*Math.PI)*.012;
+   // A hard brake can stop the cart in a single frame. Let the horse
+   // settle over a third of a second without changing the axle or race time.
+   const targetStride=Math.min(1,Math.abs(s.speed));
+   strideAmount+=clamp(targetStride-strideAmount,-3*dt,3*dt);
+   const gait=strideAmount*strideAmount*(3-2*strideAmount);
+   horse.poseRide(s.strides,gait);
+   const bob=motion.matches?0:Math.sin(s.strides*4*Math.PI)*.012*gait;
    view.position.set(s.x,y+1.99+bob,s.z);
-   view.rotation.set(-.235+slope+s.pitch,s.yaw+s.look,motion.matches?0:bank-.009*s.steer*s.speed,'YXZ');
+   // Leave sky above the track for the suspended pots and their balloons.
+   // The race and free ride keep their lower view of the flags and road.
+   const basePitch=s.kind==='play'?-.065:-.235;
+   view.rotation.set(basePitch+slope+s.pitch,s.yaw+s.look,motion.matches?0:bank-.009*s.steer*s.speed,'YXZ');
    if(view.aspect!==aspect){view.aspect=aspect;view.updateProjectionMatrix();}
    if(targets&&!choosing){
     targets.update(dt,s);
@@ -434,6 +466,7 @@
    const lap='Lap '+(s.auto||race?Math.min(s.laps+1,lapCount)+' / '+lapCount:s.laps+1);
    const goalName=s.free?'Start':lap+(race?' · Gate '+(s.gate+1)+' / '+gates.length:'');
    write('goal',goalName+' · '+Math.round(Math.hypot(dx,dz))+' m');
+   if(targets)write('free',perfect()?'See score':'Change ride');
    write('fast',s.fast?'Slow down':'Speed up');
    $('fast').setAttribute('aria-pressed',String(s.fast));
    $('center').hidden=Math.abs(s.look)+Math.abs(s.pitch)<.01;
@@ -443,7 +476,12 @@
    write('status',s.finished?'Finish line!':s.edge?'Valley edge · Reverse or return to the start':
     nearEdge?'Valley edge ahead · Slow down and turn':message);
   }
-  return{mount,update,leave,world,view,get active(){return !!state;}};
+  return{mount,update,leave,world,view,pause:clear,get active(){return !!state;},
+   get activity(){
+    if(!state)return null;
+    if(choosing)return 'Chariot · Menu';
+    return state.kind==='play'?'Chariot · Pot challenge':state.kind==='race'?'Chariot · Flag race':'Chariot · Free range';
+   }};
  }
  return{create,start,step,pedals,route,gates,length,topSpeed,limits,lapCount,clock};
 });

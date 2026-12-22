@@ -42,6 +42,7 @@ export function createReturns(T,C,shield){
   const object=a.caught;
   body.parent.attach(object);object.name='Returning throwing stick';
   a.caught=null;pending=null;
+  globalThis.TombEffects?.cue('slide');
   from.copy(object.position);
   const duration=C.clamp(.65+.023*from.distanceTo(target),.82,1.12);
   velocity.subVectors(target,from).multiplyScalar(1/duration);
@@ -56,6 +57,7 @@ export function createReturns(T,C,shield){
  function finish(value){
   clearFlight();
   outcome=value;linger=1.25;
+  globalThis.TombEffects?.cue(value==='blocked'?'block':value==='hit'?'hit':'cloth');
   if(value==='hit'){stun=1.15;held.clear();}
  }
  function update(dt,practice,origin){

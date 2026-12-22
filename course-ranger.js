@@ -1,17 +1,22 @@
 /* Chariot clues are given in person. Only ride choices start an activity. */
 (function(root,factory){
- const api=factory(root.RangerConfig||(typeof require==='function'&&require('./ranger-config.js')));
+ const api=factory(root.RangerRegalia||(typeof require==='function'&&require('./ranger-regalia.js')),root.RangerConfig||(typeof require==='function'&&require('./ranger-config.js')));
  if(typeof module==='object'&&module.exports)module.exports=api;
  else root.CourseRanger=api;
-})(globalThis,function(settings){
+})(globalThis,function(royal,settings){
  'use strict';
  const say=(id,vars)=>settings.choose('chariot',id,vars);
  function rideClue(count,has){
   const id=!count?'none':has('chariot-basket')?(count===1?'stand':'partner'):(count===1?'single':'twins');
   return say(id,{found:count});
  }
+ function requirements(has){
+  if(!royal)return [{gesture:'open',text:'The riding course could not load. Please reload the Tomb.'}];
+  return royal.missing(has).map(id=>({gesture:id==='signal'?'raise':'open',text:say(id)}));
+ }
  function conversation({parts,has,fitted,ready,clues=true}){
   const lines=[],choices=[],missing=parts.find(p=>!has(p.id)),sticks=has('throwing-sticks-ai');
+  const locked=clues&&has('chariot-ai')?requirements(has):[];
   if(!has('chariot-ai')){
    if(missing){
     lines.push({gesture:'raise',text:say('intro')});
@@ -31,6 +36,9 @@
     }
     choices.push({label:say('workshop'),id:'close'});
    }
+  }else if(locked.length){
+   lines.push(...locked);
+   choices.push({label:say('search'),id:'close'});
   }else if(!ready){
    lines.push({gesture:'hip',text:clues?say('horse'):
     'Watch the horse pull the chariot. We can hop aboard when it comes back.'});
@@ -49,5 +57,5 @@
   }
   return {lines,choices};
  }
- return {conversation};
+ return {conversation,requirements};
 });

@@ -124,7 +124,7 @@ export async function tourBurial({g,doc,step,wait,delay,shot,pick,click}){
     const parts=['chariot-basket','chariot-left-wheel','chariot-right-wheel'];
     requireState(g.chariot&&parts.every(has),'Collect the chariot body and both wheels first.');
     requireState(g.placed&&!collection.busy&&g.room==='outside','The outdoor workshop is not available.');
-    g.chariot.visit();
+    if(g.approachStation)g.approachStation(19.65,-58.45);else g.chariot.visit();
     for(const [index,id] of parts.entries()){
       await wait(()=>ready('chariot-fit'),'The workshop did not offer the next part.',7000);
       click('chariot-fit');
@@ -132,14 +132,21 @@ export async function tourBurial({g,doc,step,wait,delay,shot,pick,click}){
       if(!index)await shot('Chariot body and wheels','Are the two wheels waiting beside the mounted body?');
     }
     await wait(()=>g.held?.def.id==='chariot-ai'&&!g.held.loadingDetail,'The completed chariot did not open for study.');
-    await shot('Assembled chariot','Do both wheels line up with the axle in the study view?');
+    const detailed=!!g.held.releaseOriginal;
+    await shot('Assembled chariot','Do both wheels line up with the axle in the study view?',!detailed);
     click('study-collect');
-    await wait(()=>has('chariot-ai')&&ready('chariot-replay'),'The horse did not finish the first pass.',18000);
-    click('chariot-replay');
-    await wait(()=>$('chariot-replay').hidden,'The horse replay did not start.',3500);
+    await wait(()=>has('chariot-ai')&&!g.held,'The chariot did not enter the book.');
+    const replay=$('chariot-replay');
+    if(replay){
+      await wait(()=>ready('chariot-replay'),'The horse did not finish the first pass.',45000);
+      click('chariot-replay');
+      await wait(()=>replay.hidden,'The horse replay did not start.',3500);
+    }else await wait(()=>g.chariot.passing||g.chariot.rideReady,'The horse did not start its pass.',45000);
     await delay(1600);
-    await shot('Horse pulling the chariot','Does the horse walk parallel to the course with its feet grounded and the chariot attached?');
-    await wait(()=>ready('chariot-replay'),'The horse replay did not finish.',12000);
+    await shot('Horse pulling the chariot','Do the wheels and feet move together as the horse pulls the chariot?');
+    await wait(()=>replay?ready('chariot-replay'):g.chariot.rideReady&&ready('chariot-mount'),'The horse did not finish its pass.',24000);
+    requireState(detailed,'The assembled chariot opened without its full detail.');
+    return 'Assembled chariot opened in full detail and horse pass finished';
   });
 
   let assembly;

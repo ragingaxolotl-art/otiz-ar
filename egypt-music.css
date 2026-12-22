@@ -3,4 +3,24 @@
 #mode-controls .music-controls button{min-height:44px}
 .game-room-nav .music-controls{display:flex;gap:8px}
 @media(max-height:540px) and (min-width:600px){#mode-controls .music-controls{top:12px;bottom:auto;left:50%;right:auto;transform:translateX(-50%)}}
-@media(max-width:500px) and (orientation:portrait){#mode-controls .music-controls{left:12px;right:auto;bottom:240px}}
+@media(max-width:500px) and (orientation:portrait){#mode-controls .music-controls{left:12px;right:auto;bottom:304px}}
+#tomb-audio-settings{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 20px}
+#tomb-audio-settings button{min-height:44px;padding:8px 12px;border:1px solid #d4b676;border-radius:6px;background:#322519;color:#ffedcc}
+#tomb-audio-settings button[aria-pressed=true]{color:#1d1a13;background:#f3d395}
+#tomb-audio-settings label{display:flex;align-items:center;gap:10px;grid-column:1/-1;min-width:0;font-size:14px;margin:0;flex-wrap:wrap}
+#tomb-tracks{min-width:0;max-width:100%;flex:1 1 200px;min-height:42px;font:inherit}
+#tomb-audio-settings input{flex:1 1 130px;max-width:100%;accent-color:#ecc57e}
+#audio-sources summary{cursor:pointer;font-weight:700;padding:10px 0;color:#f4ca75}
+#audio-sources li{margin:6px 0}
+#tomb-sound[aria-pressed=false]{color:#f2d6b4;border-style:dashed}
+
+#help{--help-space:clamp(15px,3vw,28px);padding:0 var(--help-space) var(--help-space);scroll-padding-top:74px}
+#help .controls-top{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;justify-content:space-between;padding:12px 0 8px;background:#211b14;border-bottom:1px solid #ad945c69}
+#help .controls-top h2{margin:0;font-size:clamp(19px,4vw,26px);line-height:1.15}
+#help #close-help{flex:none;width:44px;height:44px;padding:0;display:grid;place-items:center}
+#help .controls-tip{margin:10px 0 6px;line-height:1.45}
+#help #tomb-audio-settings{margin:8px 0;align-items:center}
+#tomb-audio-settings .music-volume input{margin:0}
+#help #tomb-tracks{width:auto;text-overflow:ellipsis}
+@media(max-width:540px){#tomb-audio-settings label{gap:5px}#help #tomb-tracks{flex-basis:100%}#tomb-audio-settings button{font-size:14px;padding:6px}}
+@media(max-height:550px){#help h3{margin:12px 0 4px}#help .controls-top{padding:6px 0}#tomb-audio-settings .music-volume input{min-height:34px}}

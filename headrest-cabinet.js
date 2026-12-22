@@ -90,6 +90,14 @@
   function zoom(delta){if(!main)return false;mainHolder.scale.setScalar(Math.max(.4,Math.min(2.2,mainHolder.scale.x*Math.exp(-delta*.001))));return true;}
   function dispose(){disposed=true;root.removeFromParent();requests.clear();entries.clear();}
   return{root,init,open,select,close,hit,floatingHit,update,
+   // A failed opening also closes the lid and returns the tray to its
+   // original position. Let those transitions finish before pausing.
+   get resting(){
+    if(!loaded||state.open||Math.abs(hinge.rotation.x)>1e-6||hinge.position.distanceToSquared(lidHome)>1e-12)return false;
+    if(Math.abs(boxHolder.scale.x-1)>1e-6||boxHolder.position.lengthSq()>1e-12)return false;
+    for(const entry of entries.values())if(entry.progress>1e-6)return false;
+    return true;
+   },
    get revealed(){return state.open&&items.every(item=>entries.get(item.id)?.progress>=.99);},
    collect(id){if(!entries.has(id)||collected.has(id))return false;collected.add(id);entries.get(id).group.visible=false;state={...state,selected:'box'};showMain('box');changed();return true;},sourceBox(){const copy=boxHolder.clone(true);copy.position.set(0,0,0);copy.scale.setScalar(1);const lid=copy.getObjectByName(lidNode);if(lid){lid.position.copy(lidHome);lid.rotation.x=0;}return copy;},get empty(){return items.every(i=>collected.has(i.id));},rotate,zoom,dispose,inspectTarget:()=>main||boxDetail,get state(){return{...state}},get ready(){return loaded},get selectedName(){return state.selected==='box'?boxName:items.find(i=>i.id===state.selected)?.name;},get items(){return items.map(i=>({...i,ready:entries.has(i.id),collected:collected.has(i.id)}));}};
  }

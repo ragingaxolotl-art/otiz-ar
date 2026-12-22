@@ -1,0 +1,259 @@
+{
+  "license": "Pixabay Content License",
+  "licenseUrl": "https://pixabay.com/service/license-summary/",
+  "music": [
+    {
+      "title": "Egypt Expedition - a mysterious artefact",
+      "artist": "SamuelFJohanns",
+      "via": "Pixabay",
+      "url": "https://pixabay.com/music/ambient-egypt-expedition-a-mysterious-artefact-119132/",
+      "sourceFile": "samuelfjohanns-egypt-expedition-a-mysterious-artefact-119132.mp3",
+      "sha256": "15a5e9ccac001c144e16aa3f76babbdf8f1cfc1f202bc54087e1570fcefdf16c",
+      "file": "tomb-expedition.mp3",
+      "changes": "Levelled and encoded as 96 kbps stereo MP3 at 32 kHz."
+    },
+    {
+      "title": "Anguish of the Pharaoh",
+      "artist": "ArizonaGuide",
+      "via": "Pixabay",
+      "url": "https://pixabay.com/music/world-anguish-of-the-pharaoh-407414/",
+      "sourceFile": "arizonaguide-anguish-of-the-pharaoh-407414.mp3",
+      "sha256": "1c3861342d06c9af0f9a6d30c051b8ae0c01efaf7c714778e59ae86f3b7626ef",
+      "file": "tomb-pharaoh.mp3",
+      "changes": "Levelled and encoded as 96 kbps stereo MP3 at 32 kHz."
+    },
+    {
+      "title": "Fading Light of the Faiyum - Ancient Egyptian Arabic Ney Flute",
+      "artist": "ArizonaGuide",
+      "via": "Pixabay",
+      "url": "https://pixabay.com/music/world-fading-light-of-the-faiyum-ancient-egyptian-arabic-ney-flute-176523/",
+      "sourceFile": "arizonaguide-fading-light-of-the-faiyum-ancient-egyptian-arabic-ney-flute-176523.mp3",
+      "sha256": "6c29a37e8f6826537507bfe6db3a987dd107ed5d3942a27864bf0edb35ad474a",
+      "file": "tomb-faiyum.mp3",
+      "changes": "Levelled and encoded as 96 kbps stereo MP3 at 32 kHz."
+    }
+  ],
+  "effects": [
+    {
+      "title": "Flashlight Click",
+      "artist": "CreepyPastry",
+      "via": "freesound_community on Pixabay",
+      "url": "https://pixabay.com/sound-effects/film-special-effects-flashlight-click-46073/",
+      "sourceFile": "freesound_community-flashlight-click-46073.mp3",
+      "sha256": "cdb7572c55b73079b41b1f538fdd016bf036103b1480945c6d808848676bf46e",
+      "cues": [
+        "on",
+        "off"
+      ],
+      "changes": "Trimmed, mixed to mono, levelled and faded for gameplay."
+    },
+    {
+      "title": "Turn a Page",
+      "artist": "CreatorsHome",
+      "via": "Pixabay",
+      "url": "https://pixabay.com/sound-effects/film-special-effects-turn-a-page-336933/",
+      "sourceFile": "creatorshome-turn-a-page-336933.mp3",
+      "sha256": "0e0357e620059de4e03ff8344ba50ef65a636d079623795fc009726e85bb31a9",
+      "cues": [
+        "page"
+      ],
+      "changes": "Trimmed, mixed to mono, levelled and faded for gameplay."
+    },
+    {
+      "title": "Wooden Thud (Mono)",
+      "artist": "Breviceps",
+      "via": "freesound_community on Pixabay",
+      "url": "https://pixabay.com/sound-effects/film-special-effects-wooden-thud-mono-6244/",
+      "sourceFile": "freesound_community-wooden-thud-mono-6244.mp3",
+      "sha256": "5dc02ab9dae62f906eea1f6a2da28d0deb37fa1fd1069142c84be0869ad1b557",
+      "cues": [
+        "wood"
+      ],
+      "changes": "Trimmed, mixed to mono, levelled and faded for gameplay."
+    },
+    {
+      "title": "Short Success Sound Glockenspiel Treasure Video Game",
+      "artist": "FunWithSound",
+      "via": "freesound_community on Pixabay",
+      "url": "https://pixabay.com/sound-effects/film-special-effects-short-success-sound-glockenspiel-treasure-video-game-6346/",
+      "sourceFile": "freesound_community-short-success-sound-glockenspiel-treasure-video-game-6346.mp3",
+      "sha256": "451bf706e5aabfd718c918ae1423d387da89df7847b0647dfd55a64341d1e1a2",
+      "cues": [
+        "chime"
+      ],
+      "changes": "Trimmed, mixed to mono, levelled and faded for gameplay."
+    },
+    {
+      "title": "Treasure Chest Locking",
+      "artist": "49603404",
+      "via": "Pixabay",
+      "url": "https://pixabay.com/sound-effects/film-special-effects-treasure-chest-locking-331798/",
+      "sourceFile": "49603404-treasure-chest-locking-331798.mp3",
+      "sha256": "7667bf1b45c18d287c6cde59a5d21bca4cde790434a07ca75fdbd67de43304c2",
+      "cues": [
+        "latch",
+        "snap"
+      ],
+      "changes": "Trimmed, mixed to mono, levelled and faded for gameplay."
+    },
+    {
+      "title": "Balloon Pop",
+      "artist": "Laumark",
+      "via": "freesound_community on Pixabay",
+      "url": "https://pixabay.com/sound-effects/film-special-effects-balloon-pop-48030/",
+      "sourceFile": "freesound_community-balloon-pop-48030.mp3",
+      "sha256": "0b6d6eaf627bc7cc571f3289fcf7e7e5b7dfa1d92f247b4f7e26e9646576cc6b",
+      "cues": [
+        "pop"
+      ],
+      "changes": "Trimmed, mixed to mono, levelled and faded for gameplay."
+    },
+    {
+      "title": "Writing with Pencil",
+      "artist": "sarthakraj_308",
+      "via": "Pixabay",
+      "url": "https://pixabay.com/sound-effects/film-special-effects-writing-with-pencil-290381/",
+      "sourceFile": "sarthakraj_308-writing-with-pencil-290381.mp3",
+      "sha256": "a2ff77732adcfd5f9912828b1731d31be7c226fbda7085af83e14ea75023e599",
+      "cues": [
+        "pencil"
+      ],
+      "changes": "Trimmed, mixed to mono, levelled and faded for gameplay."
+    },
+    {
+      "title": "Shield Impact (3)",
+      "artist": "Yodguard",
+      "via": "Pixabay",
+      "url": "https://pixabay.com/sound-effects/film-special-effects-shield-impact-3-382411/",
+      "sourceFile": "yodguard-shield_impact-3-382411.mp3",
+      "sha256": "3908c73c43fe038195010958bdfb1284b66e44c3dad3c398a69c7c13a1c70c9d",
+      "cues": [
+        "shield"
+      ],
+      "changes": "Trimmed, mixed to mono, levelled and faded for gameplay."
+    },
+    {
+      "title": "Camera Shutter",
+      "artist": "ThompsonMan",
+      "via": "freesound_community on Pixabay",
+      "url": "https://pixabay.com/sound-effects/technology-camera-shutter-6305/",
+      "sourceFile": "freesound_community-camera-shutter-6305.mp3",
+      "sha256": "4953fea9de8e596cebaa5de24cc9d00e6631935f207c001cee55e57b122284f0",
+      "cues": [
+        "shutter"
+      ],
+      "changes": "Trimmed, mixed to mono, levelled and faded for gameplay."
+    },
+    {
+      "title": "Jewelry-003",
+      "artist": "MaGs_007",
+      "via": "freesound_community on Pixabay",
+      "url": "https://pixabay.com/sound-effects/film-special-effects-jewelry-003-102885/",
+      "sourceFile": "freesound_community-jewelry-003-102885.mp3",
+      "sha256": "fbfb65f55165707b1308ddf097012f97e9d9449d2b7315223f7ec6aa4236dc2c",
+      "cues": [
+        "jewel"
+      ],
+      "changes": "Trimmed, mixed to mono, levelled and faded for gameplay."
+    },
+    {
+      "title": "Horse Galloping",
+      "artist": "DRAGON-STUDIO",
+      "via": "Pixabay",
+      "url": "https://pixabay.com/sound-effects/nature-horse-galloping-339737/",
+      "sourceFile": "dragon-studio-horse-galloping-339737.mp3",
+      "sha256": "0e39144704e1e43869fbd38ff15b55175139817afebe177963a3cc94e7e1dbb9",
+      "cues": [
+        "gallop"
+      ],
+      "changes": "Trimmed, mixed to mono, levelled and faded for gameplay."
+    },
+    {
+      "title": "Cloth Rustling 5",
+      "artist": "toefur",
+      "via": "freesound_community on Pixabay",
+      "url": "https://pixabay.com/sound-effects/film-special-effects-cloth-rustling-5-83018/",
+      "sourceFile": "freesound_community-cloth-rustling-5-83018.mp3",
+      "sha256": "ef36705c41512b4b6cd7e5a9529d614e752eb7dab8e823bd3aadaedf950e5a49",
+      "cues": [
+        "cloth"
+      ],
+      "changes": "Trimmed, mixed to mono, levelled and faded for gameplay."
+    },
+    {
+      "title": "French Horn Signal 2",
+      "artist": "PhonosUPF",
+      "via": "freesound_community on Pixabay",
+      "url": "https://pixabay.com/sound-effects/musical-french-horn-signal-2-97845/",
+      "sourceFile": "freesound_community-french-horn-signal-2-97845.mp3",
+      "sha256": "fac0f1713a67f201087b3fe79882233d3de7dd087a12143301b0c85b9cf4e3a2",
+      "cues": [
+        "signal"
+      ],
+      "changes": "Trimmed, mixed to mono, levelled and faded for gameplay."
+    }
+  ],
+  "bank": "tomb-effects.mp3",
+  "clips": {
+    "on": [
+      0.075,
+      0.159
+    ],
+    "off": [
+      0.309,
+      0.192
+    ],
+    "page": [
+      0.576,
+      0.375
+    ],
+    "wood": [
+      1.026,
+      0.448
+    ],
+    "chime": [
+      1.549,
+      1.385
+    ],
+    "latch": [
+      3.009,
+      0.966
+    ],
+    "snap": [
+      4.05,
+      0.248
+    ],
+    "pop": [
+      4.373,
+      0.404
+    ],
+    "pencil": [
+      4.852,
+      0.547
+    ],
+    "shield": [
+      5.474,
+      0.618
+    ],
+    "shutter": [
+      6.167,
+      0.328
+    ],
+    "jewel": [
+      6.57,
+      0.671
+    ],
+    "gallop": [
+      7.316,
+      2.096
+    ],
+    "cloth": [
+      9.487,
+      0.524
+    ],
+    "signal": [
+      10.086,
+      3.316
+    ]
+  }
+}

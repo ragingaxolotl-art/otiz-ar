@@ -29,7 +29,7 @@ const route = [
     ['Outer coffin', 'Zoom in on Carter 253. Look for crisp carved lines. Save a note and watch the lid move clear of the next coffin.'],
     ['Middle coffin', 'Inspect the colored bands on Carter 254. Add a different note and open it. Check the next layer is intact.'],
     ['Mask & regalia', 'Open the innermost coffin. Study and collect the mask and the crook and flail separately. Check both observations are saved.'],
-    ['Horse & chariot', 'Fit the basket and wheels outside. Study and collect the chariot. Watch the horse pull it, then try Replay.']
+    ['Horse & chariot', 'Fit the basket and wheels outside. Study and collect the chariot. Watch the horse pull it until the mount button appears.']
   ]],
   ['Treasury', [
     ['Canopy & figures', 'Return through the burial chamber and enter the Treasury. Inspect the canopy and all four goddesses before opening it.'],
@@ -42,10 +42,10 @@ const route = [
     ['Return trip', 'Return to the Antechamber and watch FPS while moving. Check for any wait when revisiting a room.']
   ]],
   ['Outdoor games', [
-    ['Throwing sticks', 'Collect the throwing sticks in the Annexe. Go outside and check both ranges unlock.'],
+    ['Throwing sticks', 'Record the sticks and two guardians in the Antechamber, a shield in the Annexe, and the Anubis shrine and seven shabtis in the Treasury. Visit both stations.'],
     ['Throwing-stick practice', 'Aim and release a charged throw. Clear all six pots on the left and reset them.'],
-    ['Mummy crowd', 'Meet the left mummy. Choose six wandering mummies. Knock them all down and wait for them to get up and applaud. Try Play again.'],
-    ['Pot speed run', 'Meet the right mummy. Hit six pots, jump both hurdles, crouch under the roof, climb the steps, weave and jump the gap. Cross the finish line and check the time.'],
+    ['Mummy crowd', 'At the left range, choose eight wandering mummies. Knock down all eight and the seven shabtis and wait for them to get up and applaud. Try Play again.'],
+    ['Pot speed run', 'Visit the right course. Hit six pots, jump both hurdles, crouch under the roof, climb the steps, weave and jump the gap. Cross the finish line and check the time.'],
     ['Stop the mummy', 'Let the runner reach you once. Retry from the raised line. Stop waves of one, two and three runners using only sideways movement. Check the win, then play again and exit.']
   ]]
 ];

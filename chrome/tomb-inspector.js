@@ -10,9 +10,11 @@
  }
  // A tilted throne's front feet can be much closer to the camera than its
  // back. Fit the projected corners of each mesh, including that depth.
- function fitDistance(T, root, object, camera) {
+ function fitDistance(T, root, object, camera, home = false) {
   root.updateWorldMatrix(true,true);
-  const origin = new T.Matrix4().copy(root.parent.matrixWorld).invert();
+  // In the Pixel book the pivot carries only the user's turn and pan.
+  // Measure the original view in pivot coordinates, without moving it.
+  const origin = new T.Matrix4().copy((home ? root : root.parent).matrixWorld).invert();
   const transform = new T.Matrix4(), corner = new T.Vector3();
   const slope = Math.tan(camera.fov*Math.PI/360)*.88;
   let distance = 0;
@@ -27,7 +29,7 @@
      for (const z of [box.min.z,box.max.z]) {
       corner.set(x,y,z).applyMatrix4(transform);
       const extent = Math.max(Math.abs(corner.y),Math.abs(corner.x)/camera.aspect);
-      distance = Math.max(distance,corner.z-root.position.z+extent/slope);
+      distance = Math.max(distance,corner.z-(home?0:root.position.z)+extent/slope);
      }
   });
   return distance;
@@ -84,15 +86,16 @@
    stage.insertAdjacentHTML('afterbegin', '<iframe id="study-frame" title="Object 3D study" hidden></iframe><img id="inspect-illustration" alt="" width="256" height="256" hidden>');
   }
   function describe(item, showNotes = true) {
+   stage.dataset.findId=item.id||'';
    $('inspect-room').textContent = rooms[item.room] || (collect ? 'Tomb find' : 'From your collection');
    $('inspect-title').textContent = item.displayLabel || (labelFor ? labelFor(item) : playLabel(item.name));
    $('book-observation-wrap').hidden = !showNotes;
    root.TombPhotos?.show($('book-observation-wrap'), showNotes ? item.id : null);
-   const key = 'tomb-observation:' + (item.observationId || item.id);
    notes.value = '';
+   notes.oninput = null;
    if (showNotes) {
-    try { notes.value = localStorage.getItem(key) || ''; } catch {}
-    notes.oninput = () => { try { localStorage.setItem(key, notes.value); } catch {} };
+    const bridge = root.TombBookBridge || root.parent.TombBookBridge;
+    bridge.bindNotes(notes, item.observationId || item.id);
    }
    const credit = $('model-credit');
    credit.textContent = '3D model · ' + (item.credit || 'Project teaching model');

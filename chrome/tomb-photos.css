@@ -88,3 +88,4 @@ dialog.find-photo-viewer button:focus-visible { outline:3px solid #e8bd55 }
   flex:auto; min-height:72px; font:16px/1.4 system-ui,sans-serif;
  }
 }
+:is(#inspector,#field-notebook) .find-strip button[hidden]{display:none}

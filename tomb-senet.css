@@ -1,1 +1,20 @@
 #senet-game-dialog{width:98vw;max-width:1500px;height:97dvh;max-height:97dvh;padding:0;background:#f6f4ec;color:#262b25;border:1px solid #c9ad72;border-radius:10px;overflow:hidden}#senet-game-dialog header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:7px 16px;height:52px}#senet-game-dialog h2{font:1.2rem Georgia,serif;margin:0}#senet-game-dialog header button{font:inherit;min-height:36px;padding:6px 12px;background:#304537;color:white;border-radius:6px;border:0}#senet-game-dialog iframe{display:block;border:0;width:100%;height:calc(100% - 52px);background:#f6f4ec}#senet-game-dialog::backdrop{background:#080a08c9}#senet-game-open,#senet-game-held{border-color:#e1ba56}
+
+@media(max-height:430px),(max-width:660px){
+ #senet-game-dialog header{height:42px;gap:6px;padding:3px 9px}
+ #senet-game-dialog header h2{font-size:16px}
+ #senet-game-dialog header button{font-size:14px;padding:5px 9px;white-space:nowrap}
+ #senet-game-dialog iframe{height:calc(100% - 42px)}
+}
+@media(max-width:360px){
+ #senet-game-dialog header h2{font-size:14px}
+ #senet-game-dialog header button{font-size:13px;padding-inline:7px}
+}
+
+
+#senet-problem:not([hidden]){height:calc(100% - 52px);display:grid;justify-items:center;align-content:center;gap:16px;padding:8px;text-align:center;overflow:auto}
+#senet-problem p{font:1.25rem Georgia,serif;margin:0;color:#262b25}
+#senet-retry{background:#304537;color:white;border:0;border-radius:6px;min-height:44px;min-width:120px;font:600 16px system-ui;cursor:pointer}
+#senet-retry:focus-visible{outline:3px solid #9f6512;outline-offset:3px}
+#senet-problem:not([hidden]) + #senet-game-frame{display:none}
+

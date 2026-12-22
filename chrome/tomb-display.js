@@ -10,6 +10,15 @@
   return inspecting||playing||outside&&!clearing?1:.9;
  }
 
+ // Maps still exported at 4096px that the student renderer downsamples
+ // to 2048px. Keep the manifest intact so a failed request can retry the source.
+ const prebuilt=new Set(['fan-ai-color.jpg','lotus-ai-color.jpg','throwing-sticks-ai-color.jpg','3f200446827e7f4429f0.jpg']);
+ function studyMip(url,width,height){
+  if(width!==4096||height!==4096)return null;
+  const name=url.split('/').pop();
+  return prebuilt.has(name)&&url==='assets/egypt/detail/'+name?'assets/egypt/study-2048/'+name:null;
+ }
+
  function linkDetailMaps(manifest,desktop=false){
   // This image is absent from the shared site directory. Use the student
   // copy and leave the Mac game's manifest and downloads untouched.
@@ -21,6 +30,12 @@
    if(materials?.['material-0']&&Object.keys(materials).length===1)materials['']=materials['material-0'];
   }
   return manifest;
+ }
+
+ // Several dark faience figures disappear against the usual teal. Change
+ // only the background so that their neutral lighting and patina stay intact.
+ function studyColor(id){
+  return ['shawabti-nesi-qa-shu','shawabti-nedjem','shawabti-ramose'].includes(id)?0xbdb7a5:0x15353e;
  }
 
  function fitPaintedLining(root){
@@ -100,5 +115,24 @@
   }
   return {render,release};
  }
- return {scale,linkDetailMaps,fitPaintedLining,createInspection};
+ // The Pixel book paints a still image of a 3D object. Schedule work
+ // only on changes and combine pointer events that arrive in one frame.
+ function createStudyFrames(paint,limited,request=requestAnimationFrame,cancel=cancelAnimationFrame){
+  let frame=null,last=-Infinity;
+  function queue(){
+   if(frame===null)frame=request(tick);
+  }
+  function tick(time){
+   frame=null;
+   if(limited()&&time-last<32){queue();return;}
+   last=time;
+   paint();
+  }
+  function stop(){
+   if(frame!==null)cancel(frame);
+   frame=null;last=-Infinity;
+  }
+  return {queue,stop};
+ }
+ return {createStudyFrames,scale,studyColor,studyMip,linkDetailMaps,fitPaintedLining,createInspection};
 });

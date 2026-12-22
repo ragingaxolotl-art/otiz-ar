@@ -158,7 +158,7 @@ export function checklistLines(rows=[]){
 export function traceData(m,shots=[],started){
   return {format:'tomb-playtest-1',recorder:'trace1',started:new Date(started).toISOString(),timeUnit:'milliseconds from session start',
     version:m.version,device:m.device,settings:m.settings,loads:m.loads,errors:m.errors,events:m.events,areas:m.areas,
-    mode:m.mode,incidentCount:m.incidentCount,incidents:m.incidents,checklist:m.checklist,gameEvents:m.gameEvents,
+    mode:m.mode,edition:m.edition,incidentCount:m.incidentCount,incidents:m.incidents,checklist:m.checklist,gameEvents:m.gameEvents,
     screenshots:shots.map((s,n)=>({number:n+1,at:s.at,trigger:s.trigger,reviewed:!!s.reviewed,
       ...(s.approvedTogether?{approvedTogether:true}:{}),
       ...(s.auto?{auto:s.auto,flagged:!!s.flagged,annotated:!!s.marks?.length}:{})}))};

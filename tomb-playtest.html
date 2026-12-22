@@ -134,6 +134,10 @@ summary{cursor:pointer;font-weight:650;color:var(--gold)}
 <label class="record"><input type="checkbox" id="auto-freeze" checked> Open a screenshot for notes after a freeze of ¾ second or longer</label>
 </div>
 <div class="row">
+<label>Edition <select id="edition">
+<option value="ranger">Ranger</option>
+<option value="light">Non-Ranger</option>
+</select></label>
 <label id="rate-label">Capture <select id="rate">
 <option value="0">On demand</option>
 <option value="15">Every 15 seconds</option>
@@ -202,6 +206,6 @@ summary{cursor:pointer;font-weight:650;color:var(--gold)}
 <div id="list"></div>
 </section>
 </main>
-<script type="module" src="chrome/tomb-playtest.js?v=waves-1"></script>
+<script type="module" src="chrome/tomb-playtest.js?v=editions-2"></script>
 </body>
 </html>

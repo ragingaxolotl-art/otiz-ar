@@ -36,6 +36,7 @@
     btn.onclick=()=>{if(item.next){index++;show();}else close(item.action);};
     actions.append(btn);
    });
+   menu.querySelector('section').scrollTop=0;
    actions.firstElementChild?.focus({preventScroll:true});
   }
   menu.oncancel=e=>{e.preventDefault();close();};

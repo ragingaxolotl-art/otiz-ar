@@ -245,9 +245,9 @@
    t.hit.broken=true;if(t.air)t.air.broken=true;
    hits++;
    if(t.actor){
-    t.actor.play(t.i%2?'Tumble':'Fall',1.4,true,.08);audio.stickClatter();tell('Mummy down!');
+    t.actor.play(t.i%2?'Tumble':'Fall',1.4,true,.08);if(audio.cue)audio.cue('hit');else audio.stickClatter();tell('Mummy down!');
    }else if(b.kind==='balloon'){
-    t.balloon.visible=false;t.dropping=true;t.dropY=t.body.position.y;audio.stickClatter();tell('Balloon popped!');
+    t.balloon.visible=false;t.dropping=true;t.dropY=t.body.position.y;if(audio.cue)audio.cue('pop');else audio.stickClatter();tell('Balloon popped!');
    }else{shatter(t);tell('Pot smashed!');}
   }
   function update(dt,ride){

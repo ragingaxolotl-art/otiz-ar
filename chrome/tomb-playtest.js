@@ -1,14 +1,23 @@
 import { markPhoto } from './tomb-markup.mjs?v=tour1';
 import { createPhotoReview, approveAll, undoApproval, setReviewed } from './tomb-photo-review.mjs?v=tour3';
-import { createChecklist } from './tomb-checklist.mjs?v=waves-1';
+import { createChecklist } from './tomb-checklist.mjs?v=stations-1';
 import { createRecorder, showRecovery } from './tomb-recorder.mjs?v=tour3';
-import { incidentTitle, incidentLines, checklistLines, routeSummary, traceData } from './tomb-incidents.mjs?v=tour3';
-import { makeReports } from './tomb-report.js?v=tour3';
+import { incidentTitle, incidentLines, checklistLines, routeSummary, traceData } from './tomb-incidents.mjs?v=editions-1';
+import { makeReports } from './tomb-report.js?v=editions-1';
 import { Meter, reading, overview, diagnostics, issueSummary, noteDigest } from './tomb-metrics.mjs?v=2';
 
 const $ = id => document.getElementById(id);
 const game = $('game'), feed = $('feed'), rate = $('rate'), editor = $('editor');
 const shots = [], exports = [], gameEvents = [];
+// Select from the two local entry pages only. Never treat a query value
+// as a path or relax the existing same-tab and same-origin checks.
+const editions={
+  ranger:{page:'tomb.html',name:'Ranger'},
+  light:{page:'tomb-chromebook.html',name:'Non-Ranger'}
+};
+const editionField=$('edition');
+editionField.value=new URLSearchParams(location.search).get('edition')==='light'?'light':'ranger';
+let edition;
 const clock = ms => [Math.floor(ms / 60000), Math.floor(ms / 1000) % 60]
   .map(n => String(n).padStart(2, '0')).join(':');
 const label = shot => shot.time + ' · ' + shot.place;
@@ -64,7 +73,7 @@ function bootTour(){
   tour=new AbortController();
   const {signal}=tour;
   game.credentialless=true;
-  const module=import('./tomb-tour.mjs?v=waves-1');
+  const module=import('./tomb-tour.mjs?v=stations-1');
   module.catch(()=>{if(!signal.aborted)finish('The self-test files could not load. Please try again.');});
   startingTimeout=setTimeout(()=>{if(!runner)finish('The game took too long to start. Please retry.');},120000);
   game.tombTest={
@@ -74,10 +83,10 @@ function bootTour(){
       recordEvent('Game load failed',true);
       finish(message||'The game stopped loading. Review the screenshots collected so far.');
     },
-    frame(time){
+    frame(time,activity){
       if(!runner||runner.movingRoom||signal.aborted)return;
       const doc=game.contentDocument,canvas=runner.renderer.domElement;
-      const area=runner.games?.activity||doc.getElementById('asset-status')?.textContent.trim()||runner.room;
+      const area=activity||runner.games?.activity||doc.getElementById('asset-status')?.textContent.trim()||runner.room;
       game.tombPlaytest.frame(time,area+(doc.getElementById('inspector')?.open?' / study':''),canvas,runner.renderer.info,runner.settings);
     },
     async ready(g){
@@ -464,7 +473,7 @@ function finish(message = '') {
   watchers.forEach(w=>w.disconnect());
   if (meter.startup===null) meter.event(clock(ended-started),'Startup','Welcome screen not reached');
   if (loadStart) meter.event(clock(ended-started),'Room load','Still loading when sharing stopped');
-  summary = {...meter.report(),...checks,...trace,gameEvents,mode:automatic?'self-test':'manual'};
+  summary = {...meter.report(),...checks,...trace,gameEvents,edition:edition.name,mode:automatic?'self-test':'manual'};
   runner=null;
   delete game.tombTest;
   $('flags').textContent=issueSummary(summary);
@@ -517,7 +526,7 @@ function invalidate() {
 function renderReview() {
   displayTrace();
   invalidate();
-  $('stats').textContent = clock(ended - started) + ' elapsed · ' + shots.length +
+  $('stats').textContent = summary.edition+' · '+clock(ended - started) + ' elapsed · ' + shots.length +
     (shots.length === 1 ? ' screenshot' : ' screenshots') + (shots.length ? '' : ' · Performance report only.');
   if(automatic){photoReview.refresh();return;}
   $('list').replaceChildren();
@@ -645,7 +654,7 @@ game.onload = () => {
     recordEvent('Game frame unavailable',true);
     return finish('The game could not load. Check the connection and try a new playtest.');
   }
-  if (game.contentWindow.location.pathname !== new URL('tomb.html', location.href).pathname) {
+  if (game.contentWindow.location.pathname !== new URL(edition.page, location.href).pathname) {
     return finish('Left the game. Tab sharing stopped.');
   }
   if (!game.contentDocument.getElementById('room-transition')) {
@@ -669,6 +678,8 @@ window.addEventListener('beforeunload', e => {
 });
 $('start').onclick = async () => {
   $('warning').hidden = true;
+  edition=editionField.value==='light'?editions.light:editions.ranger;
+  editionField.disabled=true;
   $('start').disabled = $('manual-mode').disabled = $('auto-mode').disabled = true;
   const media = navigator.mediaDevices;
   try {
@@ -714,7 +725,8 @@ $('start').onclick = async () => {
     started = Date.now();
     startRecording();
     if(automatic)bootTour();
-    game.src = 'tomb.html?version=inside&playtest=1&tester=waves-1'+(automatic?'&graphics=low&benchmark=1':'');
+    game.title='Tutankhamun’s tomb · '+edition.name;
+    game.src = edition.page+'?version=inside&playtest=1&tester=editions-1'+(automatic?'&graphics=low&benchmark=1':'');
     timer = setInterval(tick,250);
     resume();
   } catch (error) {
@@ -724,7 +736,7 @@ $('start').onclick = async () => {
     $('warning').textContent = error.name === 'Error' ? error.message :
       'Could not share the game. Choose This Tab in Chrome. If sharing is disabled on this device, try a device that allows it.';
     $('warning').hidden = false;
-  } finally { $('start').disabled = $('manual-mode').disabled = $('auto-mode').disabled = false; }
+  } finally { editionField.disabled=false; $('start').disabled = $('manual-mode').disabled = $('auto-mode').disabled = false; }
 };
 $('snap').onclick = () => capture();
 $('flag').onclick = () => {

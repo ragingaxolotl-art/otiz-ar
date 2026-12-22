@@ -1,4 +1,4 @@
-import { runSummary, checklistLines, traceLines, traceData } from './tomb-incidents.mjs?v=tour3';
+import { runSummary, checklistLines, traceLines, traceData } from './tomb-incidents.mjs?v=editions-1';
 // Everything is generated locally. Each PDF page pairs one screenshot with its note.
 import { reading, graphicsLine, overview, diagnostics, issueSummary, noteDigest } from './tomb-metrics.mjs?v=2';
 const recipient = 'guardh@danbury.k12.ct.us';
@@ -219,7 +219,9 @@ async function draft(subject, body, pdf, name, data) {
 
 export async function makeReports(shots, started, duration, metrics) {
   const date = new Date(started), stamp = date.toISOString().slice(0,19).replace(/:/g,'-');
-  const cover = metrics ? await performancePage(metrics,date.toLocaleString(),duration) : null;
+  const edition=metrics?.edition==='Non-Ranger'?'Non-Ranger':metrics?.edition==='Ranger'?'Ranger':'';
+  const prefix=edition?edition+' · ':'';
+  const cover = metrics ? await performancePage(metrics,prefix+date.toLocaleString(),duration) : null;
   const flags = metrics ? issueSummary(metrics) : '';
   const technical = metrics ? diagnostics(metrics) : [];
   const technicalPages = metrics ? await textPages('Technical checks',[flags,'',...technical]) : [];
@@ -250,12 +252,12 @@ export async function makeReports(shots, started, duration, metrics) {
   let first = 0;
   for (const [i,pages] of parts.entries()) {
     const part = parts.length > 1 ? 'Part ' + (i+1) + ' of ' + parts.length : '';
-    const name = 'tomb-playtest-' + stamp + (part ? '-' + (i+1) : '');
-    const subject = ((automatic?'Chromebook tomb self-test - ':'Chromebook tomb playtest - ') + stamp.slice(0,10) + ' ' + part).trim();
+    const name = 'tomb-playtest-' + (edition?edition.toLowerCase()+'-':'') + stamp + (part ? '-' + (i+1) : '');
+    const subject = ((automatic?'Chromebook tomb self-test - ':'Chromebook tomb playtest - ') + (edition?edition+' - ':'') + stamp.slice(0,10) + ' ' + part).trim();
     const selected=shots.slice(first,first+pages.length);
     const digest=noteDigest(selected,first);
     const notePages=await textPages('Corrections and observations',digest);
-    const summary = ['Tutankhamun’s tomb · Chromebook playtest',date.toLocaleString() + ' · ' + duration + ' elapsed',
+    const summary = [prefix+'Tutankhamun’s tomb · Chromebook playtest',date.toLocaleString() + ' · ' + duration + ' elapsed',
       ...overview(metrics),flags,runSummary(metrics),...(automatic?['Self-test · '+reviewCount]:shots.length?[reviewCount]:[]),
       !shots.length ? 'No screenshots saved' : 'Screenshots ' + (first+1) + '–' + (first+pages.length) + ' of ' + shots.length,
       'See ' + name + '.pdf for the playtest report.'].join('\r\n');

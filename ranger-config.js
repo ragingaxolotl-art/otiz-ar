@@ -50,6 +50,9 @@
    twins:['Both twins found','You’ve found {found} of 3. The twins can turn, but where will the king stand?'],
    build:['All pieces found','You found all three pieces! Start with the place to stand. Either twin can go on next.','celebrate'],
    record:['Assembled','Our ride is ready! Examine it and save it in your Pixel book. Then we can ride.','celebrate'],
+   signal:['Race signal missing','I need something to signal the race.'],
+   royalty:['Royal attire missing','Only royalty can ride this chariot.'],
+   search:['Reply · Search','I’ll keep looking','reply'],
    horse:['Demonstration','Watch the horse go! We can hop aboard when it comes back.'],
    ready:['Ready to ride','Ready to ride? Race through the gold flags, try the pots or explore the valley on your own.','celebrate'],
    missing:['Pot challenge locked','Want to hit the targets? Look for a pair of crescents that fly without wings. We can still race or go exploring!'],
@@ -72,7 +75,31 @@
   ['explain','Open hand','Talking',4],['nod','Gentle nod','Talking',3],['point','Point to the stairs','Talking',5],
   ['welcome','Wave hello','Celebrating',3.6]
  ].map(([id,label,group,duration])=>({id,label,group,duration,source:'Ranger gestures'}));
- const clips=[...builtins,...(catalog?.clips||[])],byId=new Map(clips.map(c=>[c.id,c]));
+ // Only the timing and labels travel with the menu. The shared guide
+ // controller solves the poses for each model at playback time.
+ const routines=[
+  ['idle_trace','Draw in the sand','Idle',7.8],
+  ['idle_breathe','Take a deep breath','Idle',4.8],
+  ['idle_horizon','Shade eyes and scout','Idle',6.4],
+  ['idle_at_ease','Hands on hips','Idle',7],
+  ['idle_stretch','Morning stretch','Idle',6],
+  ['idle_listen','Listen closely','Idle',5.6],
+  ['idle_boot','Check a boot','Idle',5.4],
+  ['idle_shoulders','Loosen shoulders','Idle',5],
+  ['talk_present','Present a clue','Talking',4.2],
+  ['talk_one','One more thing','Talking',3.6],
+  ['talk_compare','Weigh two choices','Talking',5.2],
+  ['talk_this_way','This way','Talking',4.4],
+  ['talk_size','Show how wide','Talking',4.6],
+  ['talk_pause','Hold on','Talking',3.8],
+  ['dance_step','Step touch dance','Celebrating',5],
+  ['dance_disco','Disco point dance','Celebrating',4.8],
+  ['dance_twist','Twist dance','Celebrating',4],
+  ['dance_march','High knees dance','Celebrating',4.4],
+  ['dance_sway','Overhead sway dance','Celebrating',6],
+  ['dance_shuffle','Shuffle dance','Celebrating',4.8]
+ ].map(([id,label,group,duration])=>({id,label,group,duration,source:'Ranger choreography',routine:true}));
+ const clips=[...builtins,...routines,...(catalog?.clips||[])],byId=new Map(clips.map(c=>[c.id,c]));
  const copy=obj=>JSON.parse(JSON.stringify(obj));
  const entry=(id,min=byId.get(id).duration,max=min)=>({id,min,max});
  const defaults={
@@ -81,6 +108,38 @@
   celebrate:{order:'cycle',steps:[entry('welcome'),entry('explain')]},
   welcome:{order:'cycle',steps:[entry('point',6.4)]}
  };
+ // Each station has its own rotation. Keep the original fallback for
+ // the guide-free edition, which deliberately omits the motion catalogue.
+ function cycle(...ids){
+  return {order:'cycle',steps:ids.map(id=>typeof id==='string'?entry(id):id)};
+ }
+ const rotations=catalog?{
+  entrance:{
+   idle:cycle('idle_listen','scan','idle_horizon','idle_trace','weight_shift','watch',entry('relaxed',5,8)),
+   talk:cycle('talk_this_way','talk_with_right_hand_open','nod','talk_present','acknowledging'),
+   celebrate:cycle('dance_sway','welcome','funnydancing_01','dance_step','big_heart_gesture')
+  },
+  left:{
+   idle:cycle('idle_horizon','idle_12','idle_trace','idle_at_ease','watch','scan',entry('relaxed',4,7)),
+   talk:cycle('talk_with_left_hand_raised','talk_size','head_nod_yes','talk_one','explain'),
+   celebrate:cycle('dance_disco',entry('clapping',2.3),'all_night_dance','dance_twist','cheer_with_both_hands')
+  },
+  senet:{
+   idle:cycle('idle_shoulders','idle_breathe','weight_shift','idle_trace','idle_listen','scan','watch',entry('relaxed',5,9)),
+   talk:cycle('talk_compare','stand_and_chat','talk_pause','nod','talk_with_right_hand_open'),
+   celebrate:cycle('dance_twist','big_heart_gesture','funnydancing_01','dance_sway','happy_hand_gesture')
+  },
+  chariot:{
+   idle:cycle('idle_trace','watch','idle_boot','idle_at_ease','scan','idle_12',entry('relaxed',4,7)),
+   talk:cycle('talk_present','talk_with_left_hand_on_hip','talk_compare','explain','head_nod_yes'),
+   celebrate:cycle('dance_shuffle','cheer_with_both_hands','all_night_dance','dance_disco',entry('clapping',2.3))
+  },
+  right:{
+   idle:cycle('idle_stretch','idle_trace','idle_breathe','catching_breath','watch','idle_shoulders','scan',entry('relaxed',4,6)),
+   talk:cycle('talk_with_right_hand_open','talk_one','talk_this_way','acknowledging','talk_pause'),
+   celebrate:cycle('dance_march','happy_hand_gesture','funnydancing_01','dance_step','welcome')
+  }
+ }:{};
  const key='tomb.rangers.v1';
  const blank=()=>({version:1,roles:{}});
  const validTime=n=>Number.isFinite(n)&&n>=.25&&n<=600;
@@ -125,7 +184,7 @@
   }
   return (values?.[i]||script[role][id][1]).replaceAll('{found}',String(vars.found??0));
  }
- function sequence(role,slot,profile=active){return profile.roles[role]?.motion?.[slot]||defaults[slot];}
+ function sequence(role,slot,profile=active){return profile.roles[role]?.motion?.[slot]||rotations[role]?.[slot]||defaults[slot];}
  function pages(lines){
   return lines.flatMap(line=>{
    const parts=line.text.trim().split(/\n\s*\n/);
@@ -162,7 +221,7 @@
   const packed=!!root.CompressionStream,bytes=packed?await transform(input,true):input;
   const code=btoa(Array.from(bytes,x=>String.fromCharCode(x)).join('')).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
   if(code.length>48000)throw Error('This setup is too long for a link. Use Export instead.');
-  const url=new URL(target,root.location.href);url.searchParams.set('v','range-2');
+  const url=new URL(target,root.location.href);url.searchParams.set('v','ground-1');
   url.hash='rangers='+(packed?'z':'u')+code;
   return url.href;
  }

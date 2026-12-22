@@ -13,9 +13,51 @@
  const origin=root.location.origin;
  const send=data=>{if(ready)frame.contentWindow.postMessage(data,origin);};
  function count(){return [...entries.values()].filter(e=>e.collected).length;}
- function sync(){button.textContent='Pixel book ('+count()+'/'+entries.size+')';send({kind:'tomb-book-sync',entries:[...entries.values()].map(e=>({id:e.id,name:e.name,displayLabel:labelFor(e),carterNumber:e.carterNumber,credit:e.credit,source:e.url?new URL(e.url,root.location.href).href:undefined,license:e.license,room:e.room,note:e.collected?e.note:undefined,collected:e.collected,observationId:e.observationId,analysisRotation:stoneView(e.id)?.rotation||e.analysisRotation}))});}
+ function sync(){
+  const n=count(),complete=n>0&&n===entries.size;
+  const caption=(complete?'✓ Book':'Pixel book')+' ('+n+'/'+entries.size+')';
+  if(button.textContent!==caption){
+   button.textContent=caption;
+   button.toggleAttribute?.('data-complete',complete);
+   button.ariaLabel=complete?'Pixel book complete. All '+n+' objects collected.':null;
+  }
+  send({kind:'tomb-book-sync',entries:[...entries.values()].map(e=>({id:e.id,name:e.name,displayLabel:labelFor(e),carterNumber:e.carterNumber,credit:e.credit,source:e.url?new URL(e.url,root.location.href).href:undefined,license:e.license,room:e.room,note:e.collected?e.note:undefined,collected:e.collected,observationId:e.observationId,analysisRotation:stoneView(e.id)?.rotation||e.analysisRotation}))});}
  // Sources never travel through postMessage. Only collected originals can be inspected.
+ const unsavedNotes=new Map();
+ // The book borrows the game's meshes. Notice which resources the game
+ // itself releases at the end of inspection. They still have CPU copies,
+ // but their next GPU upload only needs to last for that book view.
+ const retired=new WeakSet();
+ let bookGroup=null,bookLights=null;
+ function bookResources(model){
+  const resources=new Set();
+  model?.traverse?.(o=>{
+   if(!o.isMesh)return;
+   resources.add(o.geometry);
+   for(const m of [o.material].flat()){
+    if(!m)continue;
+    resources.add(m);
+    for(const t of Object.values(m))if(t?.isTexture)resources.add(t);
+   }
+  });
+  return resources;
+ }
+ function markRetired({target}){
+  target.removeEventListener('dispose',markRetired);
+  // Recovery disposes shared room resources too. They are still in use.
+  if(!renderer.getContext?.()?.isContextLost())retired.add(target);
+ }
+ function watchSnapshot(entry){
+  if(root.TombMac||renderer?.userData?.graphicsQuality!=='low'||entry.kind!=='artifact')return;
+  for(const r of bookResources(entry.source?.()))if(r&&!retired.has(r))r.addEventListener?.('dispose',markRetired);
+ }
+ function releaseBook(model){
+  bookGroup=bookLights=null;
+  if(root.TombMac||renderer.userData?.graphicsQuality!=='low')return;
+  for(const r of bookResources(model))if(retired.has(r))r.dispose();
+ }
  root.TombBookBridge={
+  bindNotes,
   getSource(id){const e=entries.get(id);return e?.collected?e.source?.():null;},
   whenDetailed(id){
    const model=this.getSource(id);
@@ -24,10 +66,30 @@
   },
   // The embedded finds page can reuse the paused game's GPU buffers. It
   // owns the pose and lights, and only receives the finished pixels.
-  display:stoneStudy?.restore?{THREE:T,draw:drawBook}:null
+  display:stoneStudy?.restore?{THREE:T,draw:drawBook,release:releaseBook,
+   get limited(){return renderer.userData?.graphicsQuality==='low';}
+  }:null
  };
+ // The existing canvas retains the last good image during context loss.
+ // Refresh a resized view or a changed pose once the renderer can draw again.
+ let repaintStudy=null;
+ // The book renderer draws a temporary scene outside the tomb. Detach its
+ // resources while the lost context still owns the graphics handles.
+ renderer?.domElement?.addEventListener?.('webglcontextlost',()=>{
+  bookLights?.release();
+  if(bookGroup)root.TombGraphicsRecovery?.release([bookGroup]);
+ });
+ renderer?.domElement?.addEventListener?.('webglcontextrestored',()=>{
+  if(!dialog.open)return;
+  const repaint=repaintStudy;
+  if(!repaint){send({kind:'tomb-book-redraw'});return;}
+  // Wait for the game's recovery handler to restore its pixel limits.
+  // The user may close or switch views before the next paint.
+  root.requestAnimationFrame(()=>{if(repaint===repaintStudy)repaint();});
+ });
  function drawBook(canvas,scene,camera,group,lights){
-  if(!dialog.open||page||!canvas.isConnected)return;
+  if(!dialog.open||page||!canvas.isConnected||renderer.getContext?.().isContextLost())return;
+  bookGroup=group;bookLights=lights;
   const source=renderer.domElement;
   if(source.width!==canvas.width||source.height!==canvas.height){
    restoreSize=stoneStudy.restore;
@@ -35,7 +97,8 @@
   }
   const color=renderer.getClearColor(new T.Color()),alpha=renderer.getClearAlpha();
   try{
-   renderer.setClearColor(0x15353e);
+   const id=canvas.parentElement?.dataset?.findId;
+   renderer.setClearColor(root.TombDisplay?.studyColor?.(id)??0x15353e);
    renderer.clear();
    lights.render(renderer,scene,camera,[group]);
    canvas.getContext('2d').drawImage(source,0,0);
@@ -122,6 +185,9 @@
   }
   const ctx=canvas.getContext('2d');
   function draw(){
+   // Assigning width or height clears the last good image. Preserve it
+   // across a screen rotation while WebGL is unavailable.
+   if(renderer.getContext?.()?.isContextLost())return;
    const source=renderer.domElement;
    const aspect=canvas.clientWidth/canvas.clientHeight;
    if(!Number.isFinite(aspect)||aspect<=0)return;
@@ -240,9 +306,14 @@
   $(id+'-in').onclick=()=>viewer.zoom(1.25);
   $(id+'-out').onclick=()=>viewer.zoom(.8);
   $(id+'-reset').onclick=()=>viewer.reset();
-  const resize=new ResizeObserver(()=>{if(dialog.open&&canvas.isConnected)viewer?.draw();});
+  const repaint=()=>{if(dialog.open&&canvas.isConnected)viewer?.draw();};
+  repaintStudy=repaint;
+  const resize=new ResizeObserver(repaint);
   resize.observe(canvas);
-  dialog.addEventListener('close',()=>resize.disconnect(),{once:true});
+  dialog.addEventListener('close',()=>{
+   resize.disconnect();
+   if(repaintStudy===repaint)repaintStudy=null;
+  },{once:true});
   return (layer,model)=>{
    const title=labelFor(layer),coffin=coffinStudy&&/^(outer|middle)-coffin-ai$/.test(layer.id);
    page.querySelector('h2').textContent=title;
@@ -323,8 +394,34 @@
  }
  function bindNotes(notes,id){
   const key='tomb-observation:'+id;
-  try{notes.value=localStorage.getItem(key)||'';}catch{}
-  notes.oninput=()=>{try{localStorage.setItem(key,notes.value);}catch{}};
+  // Keep the book and the study in sync even when a school blocks storage.
+  // Only unsaved edits live here. A saved note can still change in another tab.
+  let notice=notes.nextElementSibling?.classList.contains('note-lifetime')?notes.nextElementSibling:null;
+  function temporary(show){
+   if(show&&!notice){
+    notice=notes.ownerDocument.createElement('span');
+    notice.className='note-lifetime';
+    notice.setAttribute('role','status');
+    notes.after(notice);
+    notice.textContent='Changes last until you reload or close the game.';
+   }
+   if(notice)notice.hidden=!show;
+  }
+  let pending=unsavedNotes.has(key);
+  notes.value=unsavedNotes.get(key)??'';
+  if(!pending)try{notes.value=root.localStorage.getItem(key)||'';}catch{pending=true;}
+  temporary(pending);
+  notes.oninput=()=>{
+   try{
+    if(notes.value)root.localStorage.setItem(key,notes.value);
+    else root.localStorage.removeItem(key);
+    unsavedNotes.delete(key);
+    temporary(false);
+   }catch{
+    unsavedNotes.set(key,notes.value);
+    temporary(true);
+   }
+  };
  }
  let page=null;
  function studyShrines(layers,collect){
@@ -351,6 +448,7 @@
   function select(layer,icon){
    if(active===icon)return;
    active?.setAttribute('aria-pressed','false');
+   if(active)root.TombEffects?.cue('page');
    active=icon;
    icon.setAttribute('aria-pressed','true');
    root.TombPhotos?.show($('shrine-observation').previousElementSibling,layer.id);
@@ -372,10 +470,15 @@
   if(!dialog.open){onOpen({study:true});dialog.showModal();}
   select(layers[0],row.firstElementChild);
  }
- function open(id){if(page||document.body?.classList.contains('shrine-reveal')||document.body?.classList.contains('coffin-playback'))return;pending=entries.has(id)?id:null;if(!dialog.open){onOpen();dialog.showModal();}if(!frame.getAttribute('src'))frame.src='paper-inventory/?tomb=1&v=photos-1';sync();send({kind:'tomb-book-open',id:pending});if(ready)pending=null;frame.focus();}
+ function open(id){if(page||document.body?.classList.contains('shrine-reveal')||document.body?.classList.contains('coffin-playback'))return;pending=entries.has(id)?id:null;if(!dialog.open){onOpen();dialog.showModal();}if(!frame.getAttribute('src'))frame.src='paper-inventory/?tomb=1&v=photos-2';sync();send({kind:'tomb-book-open',id:pending});if(ready)pending=null;
+  // Keep focus on the dialog's close button until the book has handled
+  // its open message. A hidden frame swallows a quick Escape or B.
+ }
  function close(){if(dialog.open)dialog.close();}
  root.addEventListener('message',event=>{if(event.origin!==origin||event.source!==frame.contentWindow)return;const kind=event.data?.kind;if(kind==='tomb-book-ready'){ready=true;$('pixel-book-loading').hidden=true;sync();send({kind:dialog.open?'tomb-book-open':'tomb-book-hide',id:pending});pending=null;}else if(kind==='tomb-book-close')close();});
  dialog.addEventListener('close',()=>{
+  // Chrome queues this event. A new visit may already be using the book.
+  if(dialog.open)return;
   if(page){page.remove();page=null;dialog.classList.remove('studying-shrines','studying-layer');}
   if(restoreSize){restoreSize();restoreSize=null;}
   send({kind:'tomb-book-hide'});onClose();
@@ -385,7 +488,18 @@
  });
  button.onclick=()=>open();$('notebook-close').onclick=close;
  document.addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;if(e.code==='KeyB'&&!document.querySelector('dialog[open]:not(#field-notebook)')){e.preventDefault();if(dialog.open)close();else open();}});
+ let celebrated=false;
  sync();return{studyShrines,studyLayer,studyFind,prepareCoffin,prepareCanopic,get canopicArtwork(){return canopicArtwork;},
-  add(entry){const prior=entries.get(entry.id),fresh=!prior?.collected;entries.set(entry.id,{...prior,...entry,room:prior?.room||roomOf(entry),collected:true});if(!page)sync();return fresh;},open,get count(){return count();},get total(){return entries.size;}};
+  add(entry){const prior=entries.get(entry.id),fresh=!prior?.collected;entries.set(entry.id,{...prior,...entry,room:prior?.room||roomOf(entry),collected:true});if(!page)sync();
+   if(fresh){
+    watchSnapshot(entry);
+    const jewelry=/^(scarab-(bracelet|ring-ai|pectoral)|pectoral-ai|diadem-ai)$/.test(entry.id);
+    // Use a single brighter note on the last new discovery, even when the
+    // final piece is worn. Opening the book or reading a duplicate stays quiet.
+    const finish=!celebrated&&count()===entries.size;
+    if(finish)celebrated=true;
+    root.TombEffects?.cue(finish?'trophy':jewelry?'jewel':'chime');
+   }
+   return fresh;},open,get count(){return count();},get total(){return entries.size;}};
  }};
 })(window);

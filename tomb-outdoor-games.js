@@ -1,11 +1,11 @@
 /* Collected objects unlock practice copies. Throws use flat horizontal spin. */
 (function(root){'use strict';
-root.TombOutdoorGames={create({T,scene,camera,canvas,loader,height,textures,isUnlocked,getSenet,onSenet,onVisit,onRangeStart,onRangeExit,onImpact=()=>{},onClatter=()=>{},onSpin=()=>{},message=()=>{},course=null,site=null,prefix='',includeTable=true,lowGraphics=()=>false,tableScene=null,courseExitLabel=null,speedRun=false,managed=false,allowed=()=>true}){
+root.TombOutdoorGames={create({T,scene,camera,canvas,loader,height,textures,isUnlocked,getSenet,onSenet,onVisit,onRangeStart,onRangeExit,onImpact=()=>{},onClatter=()=>{},onCue=()=>{},onSpin=()=>{},message=()=>{},course=null,site=null,prefix='',includeTable=true,lowGraphics=()=>false,tableScene=null,courseExitLabel=null,speedRun=false,managed=false,allowed=()=>true}){
  const C=root.PotGameCore,rangeOrigin=site||C.practiceOrigin,tableSite={x:12,z:-57},group=new T.Group(),range=new T.Group(),table=new T.Group();
  group.name='Outdoor games';scene.add(group);range.name='Throwing-stick practice range';range.position.set(rangeOrigin.x,height(rangeOrigin.x,rangeOrigin.z)+(course ? .06 : .11),rangeOrigin.z);group.add(range);table.name='Outdoor Senet table';table.position.set(tableSite.x,height(tableSite.x,tableSite.z),tableSite.z);if(includeTable)(tableScene||group).add(table);
  const keys=new Set(),sources=[],potSources=[],shardSources=[],pots=[],fragments=[],fallen=[],dust=[],colliders=[],ray=new T.Raycaster(),point=new T.Vector2(),up=new T.Vector3(0,1,0),flat=new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),-Math.PI/2);
  const chasePitch=-.165;
- const chargeKey=course?'KeyE':'Space',chargeLabel='left mouse',chargeSpeed=C.chargeSpeed;let sprint=null;
+ const chargeKey=course?'KeyE':'Space',chargeSpeed=C.chargeSpeed;let sprint=null;
  let challenge=null,fromMummy=false,elapsed=0,clockStart=null,timedFinish=null;
  function clock(){return ((elapsed+(clockStart===null?0:performance.now()-clockStart))/1000).toFixed(2);}
  function stopClock(){
@@ -16,19 +16,23 @@ root.TombOutdoorGames={create({T,scene,camera,canvas,loader,height,textures,isUn
   if(!speedRun||challenge||timedFinish)return;
   if(clockStart===null&&(moving||elapsed))clockStart=performance.now();
   if(finished()&&practice.z<=-30.7){
-   stopClock();timedFinish=clock();
+   stopClock();timedFinish=clock();onCue('trophy');
    feedback('Six pots and the finish line! Time '+timedFinish+' s',3600);
   }
  }
+ let announcedWin=false;
  const finished=()=>hits===(challenge?.count??pots.length);
  // A practice copy can be charged as soon as the previous stick leaves the hand.
  const flights=[];
  const canScore=()=>!finished()&&(!challenge||challenge.ready);
- const canThrow=()=>canScore()&&!challenge?.defense?.locked;
+ const recovery=document.querySelector('#graphics-recovery');
+ const canThrow=()=>!document.hidden&&recovery?.hidden!==false&&canScore()&&!challenge?.defense?.locked;
+ let touchHints=false;
  function launchLabel(){
   if(finished()&&(speedRun||challenge))return speedRun&&!challenge&&!timedFinish?'Cross the finish line':'Round complete';
   if(challenge?.defense?.locked)return challenge.defense.blocking?'Lower shield to throw':'Recovering…';
   if(challenge&&!challenge.ready)return course?'Waiting for runners…':'Mummy down!';
+  if(touchHints)return charging?'Lift to throw':'Hold to charge · lift to throw';
   return charging?'Release left-click to throw':'Hold left-click to charge · release to throw';
  }
  let predictedDistance=0;const releaseVector=new T.Vector3(),lookDirection=new T.Vector3();
@@ -49,9 +53,30 @@ root.TombOutdoorGames={create({T,scene,camera,canvas,loader,height,textures,isUn
  const guideGeometry=new T.BufferGeometry();guideGeometry.setAttribute('position',new T.Float32BufferAttribute(new Float32Array(64*3),3));const guide=new T.Points(guideGeometry,new T.PointsMaterial({color:0xffdf7d,size:.035,transparent:true,opacity:.95,depthTest:false,depthWrite:false}));guide.renderOrder=20;range.add(guide);
  const landing=new T.Mesh(new T.RingGeometry(.26,.32,32),new T.MeshBasicMaterial({color:0xf4d17a,side:T.DoubleSide,transparent:true,opacity:.85,depthTest:false,depthWrite:false}));landing.rotation.x=-Math.PI/2;landing.renderOrder=21;range.add(landing);
  if(!managed){const activities=document.createElement('div');activities.id='outside-activities';activities.innerHTML='<button id="outside-pot-game" disabled>Find the throwing sticks to practise</button><button id="outside-senet-table" disabled>Collect Senet to set up the table</button><p>Outdoor activities unlock when you collect their objects.</p>';if(!includeTable)activities.querySelector('#outside-senet-table').remove();register(activities);document.getElementById('outside-transport').append(activities);}
- const ui=document.createElement('section');ui.id='throwing-game-ui';ui.hidden=true;ui.setAttribute('aria-label',activityName);ui.innerHTML='<header class="throw-header"><h2>Throwing-stick practice</h2><p id="throw-score" role="status">0 / 6 pots · 0 throws</p><div><button id="throw-exit">Explore outside · Esc</button><button id="throw-reset">Reset pots</button><button id="throw-effects">Effects on</button></div></header><p id="throw-feedback" role="status"></p><div class="throw-aim-reticle" aria-hidden="true">+</div><div class="throw-controls"><div class="throw-readout"><span id="throw-stick-name">Stick 1</span><span id="throw-angle">Angle 18°</span><output id="throw-distance">Short throw</output></div><div id="throw-charge" role="progressbar" aria-label="Throw power" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div><button id="throw-launch">Hold left-click to charge · release to throw</button><p>WASD moves behind the line · drag or use arrow keys to aim<br>Look to aim · hold left-click to set power<br>Arc and circle show full-charge reach · meter sets throw power</p></div>';register(ui);document.body.append(ui);
- if(course){ui.classList.add('course-ui');$('throw-exit').textContent=courseExitLabel||'Course menu · Esc';ui.querySelector('h2').textContent='Run & throw course';ui.querySelector('.throw-controls p').textContent='WASD moves · double-tap W / Shift runs · Space jumps · C crouches · drag / arrows aim · hold left-click, release to throw. Arc and circle show full-charge reach; meter sets throw power.';const restart=document.createElement('button');restart.textContent='Restart course';restart.hidden=speedRun;restart.onclick=()=>{practice=course.reset();reset();canvas.focus({preventScroll:true});};ui.querySelector('.throw-header div').append(restart);}
+ const ui=document.createElement('section');ui.id='throwing-game-ui';ui.hidden=true;ui.setAttribute('aria-label',activityName);ui.innerHTML='<header class="throw-header"><h2>Throwing-stick practice</h2><p id="throw-score" role="status">0 / 6 pots · 0 throws</p><div><button id="throw-exit">Explore outside · Esc</button><button id="throw-reset">Reset pots</button><button id="throw-effects">Effects on</button></div></header><p id="throw-feedback" role="status"></p><div class="throw-aim-reticle" aria-hidden="true">+</div><div class="throw-controls"><p>WASD moves behind the line · drag or use arrow keys to aim<br>Look to aim · hold left-click to set power<br>Arc and circle show full-charge reach · meter sets throw power</p><div class="throw-readout"><span id="throw-stick-name">Stick 1</span><span id="throw-angle">Angle 18°</span><output id="throw-distance">Short throw</output></div><div id="throw-charge" role="progressbar" aria-label="Throw power" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div><button id="throw-launch">Hold left-click to charge · release to throw</button></div>';register(ui);document.body.append(ui);
+ if(course){ui.classList.add('course-ui');$('throw-exit').textContent=courseExitLabel||'Course menu · Esc';ui.querySelector('h2').textContent='Run & throw course';ui.querySelector('.throw-controls p').textContent='WASD moves · Shift runs · Space jumps · C crouches. Drag or use arrows to aim. The arc shows full power.';const restart=document.createElement('button');restart.textContent='Restart course';restart.hidden=speedRun;restart.onclick=()=>{practice=course.reset();reset();canvas.focus({preventScroll:true});};ui.querySelector('.throw-header div').append(restart);}
  const directions=ui.querySelector('.throw-controls p'),regularHelp=directions.textContent,regularMarkup=directions.innerHTML;
+ // Track actual input on convertible Chromebooks, including taps in
+ // the station menu just before the player enters a game.
+ function describeControls(){
+  if(touchHints){
+   let tip='Drag to aim. The arc shows your reach at full power.';
+   if(course&&challenge)tip='Drag to aim. Move left or right. Runners shield after 3 seconds in your sights.';
+   else if(challenge?.defense)tip='Drag to aim. Tap the side arrows to dodge.'+(challenge.defense.shield?' Use the shield to block.':'');
+   directions.textContent=tip;
+   return;
+  }
+  if(!course&&challenge?.defense)directions.textContent='Drag or use arrows to aim · Hold left-click and release to throw · A / D to dodge'+(challenge.defense.shield?' · Hold B or right-click to block':'');
+  else if(!course&&directions.textContent!==regularHelp)directions.innerHTML=regularMarkup;
+  if(course)directions.textContent=challenge?'A / D move · drag or arrows to aim · hold left-click and release to throw. Runners raise shields after 3 seconds in your sights.':regularHelp;
+ }
+ function inputHints(next){
+  if(touchHints===next||root.TombMac)return;
+  touchHints=next;
+  if(active){describeControls();controls();}
+ }
+ window.addEventListener('pointerdown',event=>inputHints(event.pointerType==='touch'),true);
+ window.addEventListener('keydown',()=>inputHints(false),true);
  if(!managed){$('outside-pot-game').onclick=()=>start();if(includeTable)$('outside-senet-table').onclick=()=>onVisit({x:tableSite.x+1.5,z:tableSite.z+1.5},{x:tableSite.x,y:table.position.y+1,z:tableSite.z});}
  function feedback(text,duration=3){$('throw-feedback').textContent=text;feedbackUntil=performance.now()+duration*1000;}
  let lastPower=-1;
@@ -67,34 +92,31 @@ root.TombOutdoorGames={create({T,scene,camera,canvas,loader,height,textures,isUn
   write('throw-launch',launchLabel());
   const launch=$('throw-launch'),disabled=!canThrow();
   if(launch.disabled!==disabled)launch.disabled=disabled;
-  const enabled=$('tomb-sound')?.getAttribute('aria-pressed')!=='false';write('throw-effects',enabled?'Effects on':'Effects off');
+  const source=$('tomb-sound'),control=$('throw-effects'),enabled=source?.getAttribute('aria-pressed')!=='false';
+  if(control.disabled!==!!source?.disabled)control.disabled=!!source?.disabled;
+  if(control.getAttribute('aria-pressed')!==String(enabled))control.setAttribute('aria-pressed',String(enabled));
+  write('throw-effects',enabled?'Effects on':'Effects off');
  }
  function chooseStick(){if(heldStick)camera.remove(heldStick);heldStick=sources[selected]?.clone(true)||null;if(!heldStick)return;heldStick.name='Ready throwing stick '+(selected+1);heldStick.traverse(o=>{o.layers.set(3);if(o.isMesh)o.castShadow=false;});if(challenge&&!course)heldStick.position.set(.51,-.48,-1);else heldStick.position.set(.36,-.27,-1);heldStick.rotation.set(-.4,.2,-.7);camera.add(heldStick);}
  function clearTransient(){onSpin({active:false});for(const shot of flights)scene.remove(shot.object);flights.length=0;for(const f of fragments)scene.remove(f.object);fragments.length=0;for(const f of fallen)scene.remove(f.object);fallen.length=0;for(const f of dust){scene.remove(f.object);f.object.geometry.dispose();f.object.material.dispose();}dust.length=0;}
- function reset(){charging=null;sprint=null;keys.clear();clearTransient();for(const pot of pots){pot.broken=false;pot.toppled=false;pot.tip=null;pot.object.position.copy(pot.home);pot.object.quaternion.identity();pot.object.visible=group.visible&&!challenge;pot.tag.visible=!challenge;}
+ function reset(){announcedWin=false;charging=null;sprint=null;keys.clear();clearTransient();for(const pot of pots){pot.broken=false;pot.toppled=false;pot.tip=null;pot.object.position.copy(pot.home);pot.object.quaternion.identity();pot.object.visible=group.visible&&!challenge;pot.tag.visible=!challenge;}
   clockStart=timedFinish=null;elapsed=0;drag=null;
   if(challenge||(active&&speedRun)){
    aim=0;elevation=course&&challenge?chasePitch:0;
    practice=course?course.reset():{x:0,z:C.throwingStance};
    challenge?.reset(range.position);
   }
-  shots=hits=0;power=0;$('throw-feedback').textContent='';controls();}
+  shots=hits=0;power=0;feedbackUntil=0;$('throw-feedback').textContent='';controls();}
  async function start({target=null,hosted=false}={}){if(managed&&(!hosted||!allowed()))return;if(!ready){message('The practice copies are still loading.');return;}if(!isUnlocked('throwing-sticks-ai')){message('Collect the throwing sticks in the tomb first.');return;}if(active||!await onRangeStart())return;challenge=target;fromMummy=hosted;
   challenge?.defense?.mount({ui,canvas,camera});
   const title=challenge?(course?'Stop the mummy':challenge.title):speedRun?'Pot speed run':(course?'Run & throw course':'Throwing-stick practice');
   if(platform)platform.visible=!!challenge;
-  if(!course&&challenge?.defense)directions.textContent='Drag or use arrows to aim · Hold left-click and release to throw · A / D to dodge'+(challenge.defense.shield?' · Hold B or right-click to block':'');
-  else if(!course&&directions.textContent!==regularHelp)directions.innerHTML=regularMarkup;
-  if(course)directions.textContent=challenge?'A / D move · drag or arrows to aim · hold left-click and release to throw. Runners raise shields after 3 seconds in your sights.':regularHelp;
+  describeControls();
   ui.querySelector('h2').textContent=title;
   ui.setAttribute('aria-label',title);
-  // Keep the clear strip above the roof for the airborne target.
-  const notice=$('throw-feedback');
-  notice.style.top=course&&challenge?'2%':'';
-  notice.style.maxWidth=course&&challenge?'max(200px, calc(100vw - 770px))':'';
   $('throw-reset').textContent=challenge?'Play again':speedRun?'Restart run':'Reset pots';
   $('throw-exit').textContent=fromMummy?'Back to valley · Esc':courseExitLabel||(course?'Course menu · Esc':'Explore outside · Esc');
-  previousFov=camera.fov;active=true;practice=course?course.reset():{x:0,z:C.throwingStance};aim=0;elevation=C.angle;document.body.classList.add('throwing-practice');ui.hidden=false;sign.visible=false;reset();chooseStick();canvas.focus({preventScroll:true});feedback(challenge?(course?'':challenge.instruction):speedRun?'Six pots and the finish line. Move or charge to start the clock.':course?'Double-tap W or hold Shift + W to run. Space jumps, C crouches. Hold left-click to charge and release to throw while moving.':'Stay behind the line. Aim, hold left-click, then release.',5);}
+  previousFov=camera.fov;active=true;practice=course?course.reset():{x:0,z:C.throwingStance};aim=0;elevation=C.angle;document.body.classList.add('throwing-practice');ui.hidden=false;sign.visible=false;reset();chooseStick();canvas.focus({preventScroll:true});feedback(challenge?(course?'':challenge.instruction):speedRun?'Six pots and the finish line. Move or charge to start the clock.':course?'Double-tap W or hold Shift + W to run. Space jumps, C crouches. Hold left-click to charge and release to throw while moving.':touchHints?'Drag to aim. Hold to charge and lift to throw.':'Stay behind the line. Aim, hold left-click, then release.',5);}
  function exit(){if(!active)return;if(platform)platform.visible=false;charging=null;keys.clear();drag=null;active=false;ui.hidden=true;document.body.classList.remove('throwing-practice');if(heldStick){camera.remove(heldStick);heldStick=null;}camera.fov=previousFov;camera.updateProjectionMatrix();const hosted=fromMummy;challenge?.exit?.();challenge=null;fromMummy=false;reset();sign.visible=true;guide.visible=landing.visible=false;onRangeExit({x:range.position.x+practice.x,z:range.position.z+practice.z,feet:range.position.y+(course?practice.feet:.01)},{x:2.45,y:height(2.45,-21.8)+1,z:-21.8},hosted);}
  function beginCharge(input){if(!active||!canThrow()||charging||document.querySelector('dialog[open]'))return;tickRace(true);charging={input,started:performance.now()};power=0;controls();}
  function endCharge(cancel=false){if(!charging)return;if(!cancel)power=C.chargePower((performance.now()-charging.started)/1000,chargeSpeed);charging=null;if(!cancel&&!document.hidden&&!document.querySelector('dialog[open]'))launch();else power=0;controls();}
@@ -116,7 +138,7 @@ root.TombOutdoorGames={create({T,scene,camera,canvas,loader,height,textures,isUn
  function tipPot(pot,velocity){if(pot.broken||pot.toppled)return;pot.toppled=true;hits++;const direction=new T.Vector3(velocity.x,0,velocity.z).normalize();if(!direction.lengthSq())direction.set(0,0,-1);pot.tip={age:0,axis:new T.Vector3().crossVectors(up,direction).normalize(),start:pot.object.quaternion.clone()};feedback(hits===pots.length?(speedRun?'Six pots down! Cross the finish line.':'All six pots down! Reset to play again.'):'Knocked over! '+(pots.length-hits)+' left.');controls();}
  function miss(shot){
   if(challenge){challenge.miss();feedback('Missed! Try another throw.');return;}
-  const intact=pots.filter(p=>!p.broken&&!p.toppled);if(!intact.length)return;const nearest=intact.reduce((a,b)=>Math.hypot(a.object.position.x-shot.position.x,a.object.position.z-shot.position.z)<Math.hypot(b.object.position.x-shot.position.x,b.object.position.z-shot.position.z)?a:b);feedback(Math.abs(nearest.object.position.x-shot.position.x)>.8?'Adjust the angle or move sideways, then try again.':shot.position.z>nearest.object.position.z?'Short. Hold '+chargeLabel+' a little longer.':'Long. Release '+chargeLabel+' a little earlier.');}
+  const intact=pots.filter(p=>!p.broken&&!p.toppled);if(!intact.length)return;const nearest=intact.reduce((a,b)=>Math.hypot(a.object.position.x-shot.position.x,a.object.position.z-shot.position.z)<Math.hypot(b.object.position.x-shot.position.x,b.object.position.z-shot.position.z)?a:b);feedback(Math.abs(nearest.object.position.x-shot.position.x)>.8?'Adjust the angle or move sideways, then try again.':shot.position.z>nearest.object.position.z?(touchHints?'Short. Hold a little longer.':'Short. Hold left mouse a little longer.'):(touchHints?'Long. Lift a little earlier.':'Long. Release left mouse a little earlier.'));}
  $('throw-exit').onclick=exit;$('throw-reset').onclick=()=>{reset();canvas.focus({preventScroll:true});};$('throw-effects').onclick=()=>{$('tomb-sound')?.click();controls();canvas.focus({preventScroll:true});};
  const launchButton=$('throw-launch');
  function pressPointer(e,surface){
@@ -216,7 +238,8 @@ root.TombOutdoorGames={create({T,scene,camera,canvas,loader,height,textures,isUn
   }
   if(result?.message)feedback(result.message,2);
   tickRace(moving||shots>0);
-  if(feedbackUntil&&performance.now()>feedbackUntil&&!finished())$('throw-feedback').textContent='';if(charging){power=C.chargePower((performance.now()-charging.started)/1000,chargeSpeed);}if(heldStick){heldStick.visible=!(challenge&&!course&&finished())&&!challenge?.defense?.blocking;heldStick.rotation.x=-.4-(charging?power*.85:0);}controls();
+  if(feedbackUntil&&performance.now()>feedbackUntil&&!finished()){feedbackUntil=0;$('throw-feedback').textContent='';}
+  if(charging){power=C.chargePower((performance.now()-charging.started)/1000,chargeSpeed);}if(heldStick){heldStick.visible=!(challenge&&!course&&finished())&&!challenge?.defense?.blocking;heldStick.rotation.x=-.4-(charging?power*.85:0);}controls();
   // Resolve each stick independently. Only the newest airborne stick drives
   // the shared spin sound. Older impacts must never reset the next charge.
   for(let i=0;i<flights.length;){
@@ -230,15 +253,18 @@ root.TombOutdoorGames={create({T,scene,camera,canvas,loader,height,textures,isUn
    flights.splice(i,1);
    if(canScore()){
     if(event.type==='hit'){
-     if(challenge){hits++;feedback(challenge.hit(event.pot),finished()?20:2);onClatter();}
+     if(challenge){hits++;feedback(challenge.hit(event.pot),finished()?20:2);onCue('hit');}
      else breakPot(event.pot,event.point);
     }else{
      if(event.catchStick){
       event.catchStick(object);feedback('');
-     }else if(event.shield)feedback(course?'Shield block! Aim for less than 3 seconds or switch runners.':'Blocked! Throw past the shield as the mummy turns.');
+     }else if(event.shield)feedback(course?'Shield block! Aim for less than 3 seconds or switch runners.':'Shield block! Aim above the shield or throw as the mummy turns.');
      else if(event.type==='obstacle')feedback(course&&!challenge?'Hit the obstacle. Move around it, jump, or aim over it.':'Blocked! Aim higher or move sideways.');
      else miss(flight);
-     onClatter();
+     if(event.catchStick)onCue('catch');
+     else if(event.shield)onCue('shield');
+     else if(event.type==='obstacle')onCue('wood');
+     else onClatter();
     }
    }
    if(!event.catchStick)fallen.push({object,age:0,skid:C.makeSkid(flight),yaw,clattered:event.type==='ground'});
@@ -263,6 +289,8 @@ root.TombOutdoorGames={create({T,scene,camera,canvas,loader,height,textures,isUn
   for(let i=fallen.length-1;i>=0;i--){const f=fallen[i];f.age+=dt;if(!f.skid.done){const events=C.advanceSkid(f.skid,dt,challenge?[]:pots,()=>range.position.y+.01);for(const event of events){if(event.type==='tip')tipPot(event.pot,f.skid.velocity);if(event.type==='clatter'&&!f.clattered){onClatter();f.clattered=true;}}f.object.position.set(f.skid.position.x,f.skid.position.y,f.skid.position.z);f.yaw+=Math.hypot(f.skid.velocity.x,f.skid.velocity.z)*dt*1.8;f.object.quaternion.setFromAxisAngle(up,f.yaw).multiply(flat);}if(f.age>12){scene.remove(f.object);fallen.splice(i,1);}}
   if(charging&&!canThrow())endCharge(true);
   if(speedRun&&!challenge&&finished())tickRace(true);
+  const won=challenge?challenge.complete:!speedRun&&finished();
+  if(won&&!announcedWin){announcedWin=true;onCue('trophy');}
  }
  async function init(){const prefix='assets/egypt/games/',files=['throwing-stick-left.glb','throwing-stick-right.glb','practice-pot-01.glb','practice-pot-02.glb','practice-pot-01-shards.glb','practice-pot-02-shards.glb'],loaded=await Promise.all(files.map(file=>loader.loadAsync(prefix+file)));sources.push(loaded[0].scene,loaded[1].scene);potSources.push(loaded[2].scene,loaded[3].scene);shardSources.push(C.shardNodes(loaded[4].scene),C.shardNodes(loaded[5].scene));if(shardSources.some(parts=>parts.length!==12))throw Error('The twelve pot fragments did not load.');// Keep timed targets clear of the low roof, stair treads, crates and fences.
  const positions=speedRun?[[0,-6],[-1.45,-9],[1.32,-13.3],[-.95,-17.1],[1.28,-23.6],[-.2,-28.9]]:null;
@@ -288,6 +316,6 @@ root.TombOutdoorGames={create({T,scene,camera,canvas,loader,height,textures,isUn
    eye:{x:camera.position.x,y:camera.position.y,z:camera.position.z},aspect:camera.aspect,fov:camera.fov,
    x:practice.x,distance:-practice.z,grounded:practice.grounded,crouched:practice.crouched};
  }
- return{init,start,update,updateCamera,target,aimAt,readRound,pause:clearControls,get floorY(){return range.position.y+.01;},get ready(){return ready;},get challenge(){return challenge;},get timedFinish(){return timedFinish;},get clock(){return clock();},get potsDone(){return finished();},get ui(){return ui;},get movement(){return course?{...practice,x:range.position.x+practice.x,z:range.position.z+practice.z,feet:range.position.y+practice.feet,yaw:aim}:null;},interact(p){const item=target(p);if(!item)return false;item.action();return true;},get active(){return active;},get inspectionGroup(){return challenge?.defense?.shield?.visible?challenge.defense.shield:heldStick;},colliders,exit,cancelCharge:()=>endCharge(true)};
+ return{init,start,update,updateCamera,target,aimAt,readRound,get touchHints(){return touchHints;},pause:clearControls,get floorY(){return range.position.y+.01;},get ready(){return ready;},get challenge(){return challenge;},get timedFinish(){return timedFinish;},get clock(){return clock();},get potsDone(){return finished();},get ui(){return ui;},get movement(){return course?{...practice,x:range.position.x+practice.x,z:range.position.z+practice.z,feet:range.position.y+practice.feet,yaw:aim}:null;},interact(p){const item=target(p);if(!item)return false;item.action();return true;},get active(){return active;},get inspectionGroup(){return challenge?.defense?.shield?.visible?challenge.defense.shield:heldStick;},colliders,exit,cancelCharge:()=>endCharge(true)};
 }};
 })(window);

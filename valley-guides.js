@@ -211,7 +211,7 @@
   const right=site('right','run','Running guide','Right · Obstacle course',35.2,-39.6);
   const senet=site('senet','senet','Table keeper',clues?'Games table':'Senet table',10.5,-57.25);
   const entrance=site('entrance','range','Tomb guide','Tomb entrance',3.94,-19.4);
-  const chariot=site('chariot','course','Course ranger',clues?'Riding course':'Chariot workshop',19.65,-58.45,height(19.65,-58.45)+.07);
+  const chariot=site('chariot','course','Course ranger',clues?'Riding course':'Chariot workshop',19.65,-58.45,height(17.8,-57.4)+.072);
   const sites=guides?[entrance,left,senet,chariot,right]:[left,senet,chariot,right];
   const ray=new T.Raycaster(),middle=new T.Vector2();
   const distance=s=>Math.hypot(camera.position.x-s.home.x,camera.position.z-s.home.z,camera.position.y-s.home.y-1.55);
@@ -257,7 +257,7 @@
      const model=await loader.loadAsync('assets/egypt/games/'+file);
      if(guides&&game==='crowd'){
       try{
-       const module=await import('./mummy-reactions.mjs?v=2');
+       const module=await import('./mummy-reactions.mjs?v=2-fx1');
        reactions=await module.prepare(T,loader,model);
       }catch(error){
        console.warn('Extra mummy animations unavailable. Using regular crowd.',error);
@@ -351,7 +351,8 @@
    try{
     const url=s===chariot?'assets/egypt/games/course-ranger.glb?v=walk-1':'assets/egypt/games/valley-'+s.model+'.glb?v=guides-1';
     await rangerConfig.ready;
-    const model=await loader.loadAsync(url);T.Cache?.remove(url);
+    const model=options.loadGuide?await options.loadGuide(url):await loader.loadAsync(url);
+    if(!options.loadGuide)T.Cache?.remove(url);
     if(!s.wanted){dispose(model);return;}
     const body=model.scene;
     body.name='Valley guide · '+s.id;body.position.copy(s.home);
@@ -369,8 +370,8 @@
       o.geometry.setAttribute('color',new T.BufferAttribute(colors,3));o.material.vertexColors=true;
      }
     });
-    const shadow=new T.Mesh(new T.CircleGeometry(.4,20),new T.MeshBasicMaterial({color:0x553419,opacity:.24,transparent:true,depthWrite:false}));
-    shadow.rotation.x=-Math.PI/2;shadow.position.y=.012;shadow.scale.y=.67;body.add(shadow);
+    const shadow=new T.Mesh(new T.CircleGeometry(.4,20),new T.MeshBasicMaterial({color:0x553419,opacity:.24,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}));
+    shadow.rotation.x=-Math.PI/2;shadow.position.y=.003;shadow.scale.y=.67;body.add(shadow);
     s.modelData=model;
     s.actor=root.GuideMotion.create(T,model,s.id);
     valley.add(body);s.actor.update(0,camera);
@@ -390,7 +391,12 @@
     const d=distance(s);
     s.wanted=outside&&!playing&&d<(s.wanted?12:9.8);
     if(!s.wanted){
-     if(s!==speaking)unload(s);
+     if(s!==speaking){
+      unload(s);
+      // A missing actor leaves a working sign until the player walks
+      // away. Retry once on a new visit, never once per frame.
+      s.failed=false;
+     }
      continue;
     }
     if(!available(s)){

@@ -16,7 +16,7 @@
  function nextPart(fitted,found=[]){
   return parts.find(p=>canFit(p.id,found,fitted))||parts.find(p=>!fitted.includes(p.id))||null;
  }
- function create({chrome=false,T,scene,camera,height,isCollected,onVisit,onFind,onComplete=()=>{},onStudy=null,onRide=null,message=()=>{},canAct=()=>true}){
+ function create({chrome=false,T,scene,camera,height,isCollected,onVisit,onFind,onComplete=()=>{},onStudy=null,onRide=null,rideLocked=()=>false,explainRide=()=>{},message=()=>{},canAct=()=>true}){
   // Inside the front right rope, beside the throwing course and clear of Senet.
   const site={x:17.8,z:-57.4},group=new T.Group(),assembled=new T.Group(),staged=new T.Group(),ghosts=new T.Group();group.name='Outdoor chariot workshop';group.position.set(site.x,height(site.x,site.z)+.06,site.z);scene.add(group);group.add(assembled,staged,ghosts);assembled.position.y=ghosts.position.y=.532074*scale+.04;
   const fitted=[],models=new Map(),staging=new Map(),outlines=new Map(),labels=new Map(),ray=new T.Raycaster();let ready=false,anim=null,announced=false,lastCollected='';
@@ -51,7 +51,7 @@
   }
   // The study and the book always use the unhitched source. Only the
   // outdoor display moves, after the player has recorded the complete cart.
-  let rig=null,preparing=false,elapsed=0,rolling=false,lastUI='';
+  let rig=null,preparing=false,elapsed=0,rolling=false,audiblePass=false,lastUI='';
   function prepareHorse(){
    if(rig||preparing||typeof window==="undefined"||!window.TombHorse)return;
    // A cached room can still have the synchronous horse factory.
@@ -65,6 +65,7 @@
   const replay=document.createElement('button'),ride=document.createElement('button');
   function mount(mode){
    if(!onRide||!rig?.horse.parent||rolling||!atSite()||!canAct()||!isCollected(record.id))return false;
+   if(rideLocked()){explainRide();return false;}
    return onRide(assembled,rig,()=>{
     group.add(assembled,rig.horse);
     movePass(0);
@@ -111,7 +112,8 @@
   function compact(){
    const foundIds=collected(),near=atSite(),next=nextPart(fitted,foundIds),complete=isCollected(record.id);
    const available=next&&isCollected(next.id),found=foundIds.join();
-   const key=[near,fitted.length,found,complete,!!anim,rolling,!!rig,ready,canAct()].join('/');
+   const locked=complete&&rideLocked();
+   const key=[near,fitted.length,found,complete,locked,!!anim,rolling,!!rig,ready,canAct()].join('/');
    if(lastUI===key)return;
    lastUI=key;
    $('fit').hidden=!near||complete||(!available&&!awaitingStudy());
@@ -127,6 +129,7 @@
    }
    replay.hidden=!near||!complete||rolling||!rig;
    ride.hidden=replay.hidden||!rig?.horse.parent;
+   ride.textContent=locked?'Why is the ride locked?':'Ride chariot';
   }
   function ui(){if(chrome){compact();return;}const found=collected(),next=nextPart(fitted,found),near=atSite();$('progress').textContent=found.length+' / '+parts.length+' parts collected · '+fitted.length+' / '+parts.length+' fitted';$('instruction').textContent=!ready?'Preparing the chariot…':awaitingStudy()?'Examine the finished chariot and collect it in your Pixel book.':!next?'Chariot complete! Walk around it to inspect your work.':anim?'Fitting '+anim.part.name+'…':!found.includes(next.id)?'Find the '+next.name.toLowerCase()+' in the antechamber.':!near?'Your '+next.name.toLowerCase()+' is waiting outside. Visit the workshop to fit it.':next.hint+' Click its waiting model or choose Fit '+next.name.toLowerCase()+'.';$('fit').textContent=awaitingStudy()?'Examine chariot':next?'Fit '+next.name.toLowerCase():'Chariot complete';$('fit').disabled=!ready||!!anim||!near||(!awaitingStudy()&&(!next||!found.includes(next.id)))||!canAct();$('find').hidden=!next||found.includes(next.id);$('visit').hidden=near;for(const p of parts){const b=buttons.get(p.id),done=fitted.includes(p.id),has=found.includes(p.id);b.textContent=(done?'✓ ':has?'Ready · ':'Find · ')+p.name;b.disabled=!ready||!!anim||!near||!canFit(p.id,found,fitted)||!canAct();b.setAttribute('aria-pressed',String(done));}}
   function visit(){if(chrome||!canAct())return;onVisit({x:site.x,z:site.z+4.7,feet:height(site.x,site.z+4.7)},{x:site.x,y:group.position.y+1,z:site.z},'chariot');}
@@ -138,7 +141,7 @@
    if(onRide&&isCollected(record.id)&&rig?.horse.parent&&!rolling){
     // A generous volume around the basket avoids raycasting every spoke.
     const center=assembled.getWorldPosition(new T.Vector3());center.z+=.4;
-    if(ray.ray.intersectsSphere(new T.Sphere(center,1.15)))return{label:record.name,verb:'Ride',action:mount};
+    if(ray.ray.intersectsSphere(new T.Sphere(center,1.15)))return{label:record.name,verb:rideLocked()?'Check ride':'Ride',action:mount};
    }
    if(awaitingStudy()&&(ray.intersectObject(assembled,true).length||ray.intersectObject(sign,true).length)){
     return {label:record.name,verb:'Inspect',action:study};
@@ -160,20 +163,32 @@
    }};
    return null;
   }
+  function pausePass(){
+   if(!audiblePass)return;
+   audiblePass=false;
+   globalThis.TombEffects?.gallop(0);
+  }
   function update(dt,{outside,paused=false}){group.visible=outside;
    const active=outside&&!paused&&canAct();
    panel.hidden=chrome?(!active||!atSite()):!outside;
    // The classic Mac workshop records the completed cart directly in onComplete.
    // The study version waits until the player saves the assembled cart.
    const finished=fitted.length===parts.length&&!awaitingStudy();
-   if(active&&atSite()&&finished){
+   // Finish a pass that is still visible in the distance. Approaching
+   // the workshop starts the next one only for a newly attached horse.
+   const nearby=active&&atSite()&&finished;
+   if(active&&finished&&rolling)movePass(dt);
+   else if(nearby){
     if(!rig)prepareHorse();
     else if(!rig.horse.parent)startPass();
-    else if(rolling)movePass(dt);
    }
+   if(nearby&&rolling&&elapsed>.4&&elapsed<3.7){
+    audiblePass=true;
+    globalThis.TombEffects?.gallop(2.1);
+   }else pausePass();
    if(!chrome)replay.hidden=!active||!atSite()||!finished||rolling||!rig;
    document.body?.classList.toggle('at-chariot-workshop',outside&&atSite());const found=collected(),key=found.join('|');if(key!==lastCollected){lastCollected=key;for(const p of parts)staging.get(p.id)&&(staging.get(p.id).visible=found.includes(p.id)&&!fitted.includes(p.id));if(found.length&&!announced){announced=true;message('Chariot parts wait at the workshop outside. Collect all three and fit them together.');}}for(const p of parts){const tag=labels.get(p.id);if(tag)tag.visible=isCollected(p.id)&&!fitted.includes(p.id)&&anim?.part.id!==p.id;const outline=outlines.get(p.id);if(outline)outline.visible=!anim&&canFit(p.id,found,fitted);}
-   if(anim&&!paused){anim.time+=dt;const t=Math.min(1,anim.time/1.25),e=t*t*(3-2*t);anim.mesh.position.lerpVectors(anim.from,anim.target,e);anim.mesh.position.y+=Math.sin(t*Math.PI)*.7;anim.mesh.quaternion.slerpQuaternions(anim.rotation,new T.Quaternion(),e);if(t===1){const p=anim.part;assembled.attach(anim.mesh);fitted.push(p.id);outlines.get(p.id).visible=false;anim=null;if(fitted.length===parts.length){
+   if(anim&&!paused){anim.time+=dt;const t=Math.min(1,anim.time/1.25),e=t*t*(3-2*t);anim.mesh.position.lerpVectors(anim.from,anim.target,e);anim.mesh.position.y+=Math.sin(t*Math.PI)*.7;anim.mesh.quaternion.slerpQuaternions(anim.rotation,new T.Quaternion(),e);if(t===1){const p=anim.part;assembled.attach(anim.mesh);fitted.push(p.id);globalThis.TombEffects?.cue(p===parts[0]?'wood':'snap');outlines.get(p.id).visible=false;anim=null;if(fitted.length===parts.length){
      // Let the last frame of the wheel animation render before moving the canvas.
      if(onStudy){
       $('parts').before($('fit'));
@@ -187,7 +202,7 @@
     else message(p.name+' fitted. '+(nextPart(fitted,found)?.hint||''));}}
    if(!paused)ui();
   }
-  return{attach,update,target,visit,fit,mount,get rideReady(){return !!rig?.horse.parent&&!rolling&&isCollected(record.id);},get fitted(){return fitted.slice();},get group(){return group;}};
+  return{attach,update,target,visit,fit,mount,pausePass,get passing(){return rolling;},get rideReady(){return !!rig?.horse.parent&&!rolling&&isCollected(record.id);},get fitted(){return fitted.slice();},get group(){return group;}};
  }
  return{parts,record,scale,definitions,nextPart,canFit,create};
 });

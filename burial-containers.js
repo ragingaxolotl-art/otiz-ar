@@ -1,7 +1,7 @@
 /* Existing textured burial equipment, adapted only for the separate outdoor study preview.
  * Source credits, copied-file hashes and teaching modifications: container-assets.json. */
 (function(root){'use strict';
- async function create({THREE:T,scene,baseUrl='models/',modelUrls={},includeContents=true,onStatus=()=>{}}){
+ async function create({THREE:T,scene,baseUrl='models/',modelUrls={},includeContents=true,loadShrine=(decoder,src)=>decoder.loadAsync(src),onStatus=()=>{}}){
   const loader=new T.GLTFLoader(),items=[],animations=[];
   const url=name=>modelUrls[name]||baseUrl.replace(/\/?$/,'/')+name;
   const goldInside=new T.MeshStandardMaterial({color:0x8e672c,metalness:.45,roughness:.72,side:T.DoubleSide});
@@ -119,7 +119,7 @@
    return{group,hinges:[hingeLeaf(group,left,-1),hingeLeaf(group,right,1)]};
   }
   async function shrine(def){
-   const[number,name,dimensions]=def;onStatus('Loading '+name.toLowerCase()+'…');const gltf=await loader.loadAsync(url('shrine-'+number+'.glb')),cavity=cavityFor(number),flat=prepareShrine(flatten(gltf.scene,dimensions),number,dimensions,cavity);let group,hinges;
+   const[number,name,dimensions]=def;onStatus('Loading '+name.toLowerCase()+'…');const gltf=await loadShrine(loader,url('shrine-'+number+'.glb')),cavity=cavityFor(number),flat=prepareShrine(flatten(gltf.scene,dimensions),number,dimensions,cavity);let group,hinges;
    if(number==='207'){
     group=flat;const left=group.getObjectByName('shrine-door-left'),right=group.getObjectByName('shrine-door-right');if(!left||!right)throw Error('Outer shrine source doors are missing');
     hinges=[hingeLeaf(group,left,-1),hingeLeaf(group,right,1)];shrineLiner(group,cavity);

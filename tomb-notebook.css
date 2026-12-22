@@ -104,3 +104,29 @@ body.coffin-playback > :not(#viewport,#graphics-recovery,#collection-overlay,#to
 body.coffin-playback #tomb-collection:not([hidden]) { display:contents !important }
 body.coffin-playback #tomb-collection > :not(#collection-skip) { display:none !important }
 body.coffin-playback #collection-skip { position:fixed; z-index:52; bottom:12px; left:50%; transform:translateX(-50%); background:#e8bd55; color:#211905 }
+
+/* Allow the shrine choices to shrink with their actual track. The close
+   button shares this row only when the notes are below the model. */
+.notebook-view {grid-template-columns:minmax(0,1fr);min-width:0}
+#field-notebook:is(.studying-layer,.studying-shrines) #notebook-close {
+ display:grid;place-items:center;width:42px;height:42px;min-height:42px;padding:0;line-height:1;
+}
+@media (max-width:660px) and (orientation:portrait), (max-width:560px) {
+ #shrine-row {padding-right:52px}
+ #shrine-row button {flex:1 1 0;max-width:104px;overflow-wrap:anywhere}
+ #layer-study .notebook-stage {margin-top:0}
+}
+@media (max-height:465px), (max-width:660px) and (orientation:portrait) and (max-height:825px) {
+ /* The model and the primary action should both be visible on first open.
+    Photos and editable notes remain reachable in the same scroll area. */
+ .notebook-notes header {order:-2}
+ .notebook-notes :is(#open-layer,#collect-shrines) {order:-1;flex:none}
+}
+@media (max-height:420px) {
+ .notebook-notes {padding:10px 12px}
+ :is(#layer-study,#shrine-study) small {margin-bottom:6px}
+}
+#notebook-open[data-complete]{
+ background:#124b41;color:#fff0bd;border-color:#f5cf6f;
+ box-shadow:inset 0 0 0 2px #124b41,inset 0 0 0 3px #d6b057,0 2px 5px #1810094d
+}

@@ -1,10 +1,10 @@
 (function(root){'use strict';
- root.TombExterior={async create({T,scene,interior,renderer,prepare=async()=>{},player,teleport,message,rebuild,deferModels=false,onPlaced=()=>{}}){
+ root.TombExterior={async create({T,scene,interior,renderer,prepare=async()=>{},player,teleport,message,rebuild,deferModels=false,loadShrine,onPlaced=()=>{}}){
   const C=root.ExteriorCore,F=root.TombTransport,group=new T.Group();group.name='Carter-era excavation approach';group.position.set(F.anchor.x,F.anchor.y,F.anchor.z);group.rotation.y=Math.PI;
   // The student build requests the fitted, opening shrines only in the clearing.
   let models,shrines;
   function loadShrines(){
-   return shrines??=root.ExteriorContainers.create({THREE:T,scene:new T.Group(),baseUrl:'assets/egypt/exterior/models/',includeContents:false})
+   return shrines??=root.ExteriorContainers.create({THREE:T,scene:new T.Group(),baseUrl:'assets/egypt/exterior/models/',includeContents:false,loadShrine})
     .then(result=>models=result).catch(error=>{shrines=null;throw error;});
   }
   if(!deferModels)await loadShrines();

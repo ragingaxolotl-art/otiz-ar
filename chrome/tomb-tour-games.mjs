@@ -51,38 +51,54 @@ export async function tourGames({g,doc,step,wait,delay,shot,pick,click,record,si
   }
   function tap(code){key(code,true);key(code,false);}
 
+  async function station(right){
+    if(right)g.approachStation(35.2,-39.6);
+    else g.approachStation(-25,-50);
+    await delay(240);
+    await wait(()=>!$('talk-guide').hidden&&!$('talk-guide').disabled,'Could not reach the '+(right?'course':'range')+'.',35000);
+  }
   await step(27,async()=>{
     check(games,'The outdoor activities could not load.');
-    await pick(sticks);
-    await shot('Throwing sticks in the Annexe','Are both sticks visible before collecting them?');
-    click('study-collect');
-    await wait(()=>g.collection.collected.includes(sticks)&&!g.collection.busy&&!g.held,
-      'The throwing sticks did not enter the collection.');
+    check(g.collection.stage>=8,'Open the inner coffin to meet the mummies.');
+    // Use the normal study pages, including the guardian pair, and verify
+    // each record. Do not assign inventory or bypass the hosts' requirements.
+    const needed=[sticks,'guardian-statue-ai','guardian-khat-ai','shield-ai',
+      'anubis-replica',...win.ValleyGuides.figures.map(([id])=>id)];
+    for(const id of needed){
+      if(g.collection.collected.includes(id))continue;
+      await pick(id);
+      if(id===sticks)await shot('Throwing sticks in the Antechamber','Are both sticks visible before collecting them?');
+      click('study-collect');
+      await wait(()=>g.collection.collected.includes(id)&&!g.collection.busy&&!g.held,
+        'Could not record '+id+'.');
+    }
     g.visit('outside');
     await wait(()=>g.room==='outside'&&!g.movingRoom,'Could not return to the Valley.',90000);
-    await wait(()=>!$('outside-pot-game').disabled&&!$('course-outside-pot-game').disabled,
-      'Practice or the timed course did not unlock.',60000);
-    await shot('Both ranges unlocked','Can you find the practice and course shortcuts?');
-    return 'Sticks collected · both ranges available';
+    for(const right of [true,false]){
+      const missing=win.ValleyGuides.missing(right?'right':'left',id=>g.collection.collected.includes(id),g.collection.stage>=8,false);
+      check(!missing.length,missing.join(' · '));
+      await station(right);
+    }
+    await shot('At the throwing range','Is the guide or game sign visible and ready?');
+    return 'Sticks, shield, guardians, shrine and seven figures collected';
   });
 
+  const crowdSize=8;
   async function openGame(activity,right,choice){
     check(games&&g.room==='outside'&&g.collection.collected.includes(sticks),'Collect the sticks and return outside first.');
-    if(choice){
-      check(g.collection.stage>=8,'Open the inner coffin to meet the mummies.');
+    await station(right);
+    click('talk-guide');
+    const options=()=>doc.querySelectorAll('#valley-talk[open] .talk-actions button');
+    await wait(()=>options().length>=(right?2:3),'The station did not offer its games.',16000);
+    options()[right?(choice==='pots'?0:1):choice==='mummy'?2:choice==='figures'?0:1].click();
+    if(!right&&choice==='mummy'){
       const menu=$('mummy-offer');
-      click(right?'course-outside-pot-game':'visit-mummy');
-      // Returning from a hosted race may open the offer immediately.
-      await wait(()=>menu.open||games.target()?.verb==='Talk','The mummy did not arrive at the range.',30000);
-      if(!menu.open)g.pickup();
-      await wait(()=>menu.open,'The mummy did not offer a game.',4000);
-      if(!right){
-        menu.querySelector('[name="motion"]').value='walk';
-        menu.querySelector('[name="size"]').value='6';
-      }
-      menu.querySelector('button[value="'+choice+'"]').click();
-    }else click('outside-pot-game');
-    await wait(()=>games.active,'The selected game did not start.',8000);
+      await wait(()=>menu.open,'Crowd settings did not appear.',5000);
+      menu.querySelector('[name="motion"]').value='walk';
+      menu.querySelector('[name="size"]').value=String(crowdSize);
+      menu.querySelector('button[value="play"]').click();
+    }
+    await wait(()=>games.active,'The selected game did not start.',45000);
     check(games.activity===activity,'The wrong game started · '+games.activity);
     const start=round().played;
     await wait(()=>round().played>start,'The round never drew a playable frame.',5000);
@@ -101,7 +117,7 @@ export async function tourGames({g,doc,step,wait,delay,shot,pick,click,record,si
       await delay(120);
       const fresh=round();
       check(!fresh.hits&&!fresh.shots&&!fresh.inFlight&&!fresh.complete&&!fresh.timedFinish&&fresh.ready&&
-        fresh.targets.length===(choice==='mummy'?(right?1:12):6)&&$(button('score')).textContent.startsWith('0 / '),
+        fresh.targets.length===(choice==='mummy'?(right?1:2*crowdSize+7):6)&&/^0\s*\//.test($(button('score')).textContent),
         'Replay did not reset the targets and score.');
       log('Replay');
       click(button('exit'));
@@ -109,6 +125,7 @@ export async function tourGames({g,doc,step,wait,delay,shot,pick,click,record,si
       return result+' · replay and exit checked';
     });
     if(games?.active)games.exit();
+    if($('valley-talk')?.open)doc.querySelector('#valley-talk .talk-leave')?.click();
     if($('mummy-offer')?.open)$('mummy-offer').close('cancel');
   }
 
@@ -153,7 +170,8 @@ export async function tourGames({g,doc,step,wait,delay,shot,pick,click,record,si
   function score(count){
     const r=round();
     check(r.hits===count&&r.count===count&&r.shots>0&&r.complete,'The game did not register a completed round.');
-    check($(button('score')).textContent.startsWith(count+' / '+count+' '),'The score on screen disagrees with the result.');
+    const displayed=$(button('score')).textContent;
+    check(count===crowdSize+7?displayed.startsWith(crowdSize+'/'+crowdSize+' mummies · 7/7 shabtis'):displayed.startsWith(count+' / '+count+' '),'The score on screen disagrees with the result.');
     return r.hits+'/'+count+' in '+r.shots+' throws';
   }
 
@@ -168,23 +186,26 @@ export async function tourGames({g,doc,step,wait,delay,shot,pick,click,record,si
   });
   await play(29,'Mummy crowd',false,'mummy',async()=>{
     const start=round();
-    check(start.count===6,'The chosen crowd size was ignored.');
-    await shot('Six wandering mummies','Can you see the different distances and walking directions?');
-    await wait(()=>round().targets.some(t=>t.index%2===1&&Math.hypot(t.x-start.targets[t.index].x,t.z-start.targets[t.index].z)>.1),
+    const bodies=crowdSize*2,total=crowdSize+7;
+    check(start.count===total&&start.targets.length===bodies+7,'The chosen crowd size was ignored.');
+    await shot('Eight wandering mummies','Can you see the different distances and walking directions?');
+    await wait(()=>round().targets.some(t=>t.index<bodies&&t.index%2===1&&Math.hypot(t.x-start.targets[t.index].x,t.z-start.targets[t.index].z)>.1),
       'The wandering targets did not move.',6000);
-    for(let attempt=0;attempt<30&&round().ready;attempt++){
+    for(let attempt=0;attempt<75&&round().hits<total;attempt++){
+      await wait(()=>round().ready,'Could not throw after a mummy returned the stick.',12000);
       const r=round();
-      // Each live mummy presents a head and a torso. Follow the torso,
-      // which moves with the feet and is less affected by head animation.
-      const target=r.targets.filter(t=>t.index%2===1).sort((a,b)=>b.z-a.z)[0];
+      // Every mummy has head and torso bounds, followed by one box per
+      // wall figure. Track the live target and wait out a catch or dodge.
+      const live=r.targets.filter(t=>t.index<bodies&&t.index%2===1).sort((a,b)=>b.z-a.z);
+      const target=live.find(t=>!t.blocking)||r.targets.find(t=>t.index>=bodies)||live[0];
       check(target,'The game still expects a hit but there is no live target.');
-      await throwStick(target.index,{height:.28});
-      if(r.hits===0&&round().hits>0)await shot('First mummy down','Does the hit mummy fall while the others keep moving?');
+      await throwStick(target.index,{height:target.index>=bodies?[.08,0,.14][attempt%3]:[.23,.31,.06][attempt%3]});
+      if(r.hits===0&&round().hits>0)await shot('First hit','Did a mummy fall or a shabti drop from its ledge?');
     }
-    check(round().hits===6,'The wandering crowd was not cleared in 30 throws.');
-    await wait(()=>round().complete,'The crowd never finished rising and clapping.',20000);
-    const result=score(6);
-    await shot('Applause · '+result,'Are all six mummies standing and clapping?');
+    check(round().hits===total,'The crowd and wall figures were not cleared in 75 throws.');
+    await wait(()=>round().complete,'The crowd never finished rising and clapping.',24000);
+    const result=score(total);
+    await shot('Applause · '+result,'Are the eight mummies standing and clapping?');
     return result+' · applause reached';
   });
 

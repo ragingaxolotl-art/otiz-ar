@@ -120,15 +120,23 @@ export async function tourEntry({g,doc,step,wait,delay,shot,pick,click}){
     });
   });
   await step(8,async()=>{
+    const previews=[];
     for(const [id,title] of [['chariot-basket','Chariot basket'],['chariot-left-wheel','Left wheel'],['chariot-right-wheel','Right wheel']]){
       try{
-        await pick(id);
+        const part=await pick(id);
+        // The loader installs releaseOriginal only after swapping in every full mesh.
+        const preview=!part.releaseOriginal;
+        if(preview)previews.push(title);
         // The wheel meshes face the axle. Turn the spokes toward the camera.
         if(id!=='chariot-basket')g.lookBy(id==='chariot-left-wheel'?165:-180,12);
-        await shot(title,id==='chariot-basket'?'Check the seat and axle before assembly.':'Can you see the spokes and hub? Compare the wheel labels.');
+        const prompt=id==='chariot-basket'?'Check the seat and axle before assembly.':'Can you see the spokes and hub? Compare the wheel labels.';
+        await shot(title,preview?'Only the walking model loaded. '+prompt:prompt,preview);
         await collect(id);
       }finally{g.putBack();}
     }
+    // Keep the workshop playable even if a close-up download failed.
+    if(previews.length)throw Error('Full chariot detail unavailable for '+previews.join(', ')+'.');
+    return 'Basket and both wheels opened in full detail';
   });
   await step(9,async()=>{
     await doorway(true);

@@ -120,5 +120,14 @@
  add('headrest-blue','1565 0200a 1587 1672/room');
  add('headrest-azure','1092a 1535 1728 1587');
  add('headrest-folding','1239 1703 1704 1587');
+ // If the school's filter blocks the archive, use credited local context
+ // photographs. Never label a room view as the individual artifact.
+ root.TombPhotoContext=id=>{
+  if(/^(model-boat|shawabti|shabti|canopic|cow-head|scarab|pectoral|anubis)/.test(id))
+   return {...photo('treasury'),label:'Room view'};
+  if(/^(chariot|funerary-bed|throne|mannequin|lotus-head|painted-chest|guardian)/.test(id))
+   return {...photo('couches'),label:'Room view'};
+  return {...photo('excavation'),label:'Excavation context'};
+ };
  root.TombPhotoCatalog=catalog;
 })(window);

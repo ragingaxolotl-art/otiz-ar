@@ -9,7 +9,7 @@
  const packs=new Map();
  async function load(info){
   if(!packs.has(info.pack)){
-   const url='assets/egypt/games/ranger-motions/set-'+info.pack+'.json?v=studio-1';
+   const url='assets/egypt/games/ranger-motions/set-'+info.pack+'.json?v=hands-2';
    packs.set(info.pack,fetch(url).then(res=>{
     if(!res.ok)throw Error('Could not load '+info.label);
     return res.json();
@@ -37,6 +37,11 @@
      basis.premultiply(q().setFromUnitVectors(v().set(0,0,1).applyQuaternion(basis),across));
     }
     aligned.premultiply(basis.invert());
+   }
+   if(catalog.fingers.includes(name)){
+    // Use the palm's basis for the entire chain, not the scene axes.
+    const hand=side+'Hand';
+    aligned.premultiply(bones[hand].getWorldQuaternion(q()).invert()).premultiply(rest[hand]);
    }
    rest[name]=aligned;joints[name]=q();bases[name]=v();
   }

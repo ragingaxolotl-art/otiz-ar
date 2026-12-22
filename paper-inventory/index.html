@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>My finds · Paper inventory preview</title>
-<link rel="stylesheet" href="inventory.css?v=outdoor-games-20261128-1">
-<link rel="stylesheet" href="../chrome/tomb-photos.css?v=photos-1">
+<link rel="stylesheet" href="inventory.css?v=ring-1-index4">
+<link rel="stylesheet" href="../chrome/tomb-photos.css?v=photos-2">
 <script src="../artifact-model-loader.js?v=antechamber-20261129-3"></script></head>
 <body class="book-layout">
 <button id="open-inventory" class="inventory-launcher" hidden>Open book · B</button>
@@ -15,21 +15,21 @@
  <div class="title-block"><span class="eyebrow">YOUR EXPLORER'S COLLECTION</span><h1>Every discovery, kept.</h1><p>Open your collection. Turn a page. Take a closer look.</p></div>
  <section class="inventory" aria-label="Collected items">
   <div class="book-top"><span class="collection-label">MY FINDS</span><span id="total"></span></div>
-  <details id="catalog-index"><summary id="catalog-summary">All objects · index</summary><div class="index-tools"><input id="catalog-search" type="search" placeholder="Find a chest, jar, lotus head…" aria-label="Search all objects"><select id="catalog-filter" aria-label="Filter object type"><option value="">All types</option><option>Boxes &amp; chests</option><option>Jars &amp; vessels</option><option>Jewellery</option><option>Weapons</option><option>Figures</option><option>Furniture</option></select></div><div id="catalog-results"></div><nav id="catalog-pagination" aria-label="Index pages"><button id="catalog-previous">Previous index page</button><span id="catalog-page-status"></span><button id="catalog-next">Next index page</button></nav></details>
+  <details id="catalog-index"><summary id="catalog-summary">All objects · index</summary><div class="index-tools"><input id="catalog-search" type="search" placeholder="Search by label or number" aria-label="Search all objects"><select id="catalog-filter" aria-label="Filter object type"><option value="">All types</option><option>Boxes &amp; chests</option><option>Jars &amp; vessels</option><option>Jewellery</option><option>Weapons</option><option>Figures</option><option>Furniture</option><option>Transport</option><option>Coffins &amp; sarcophagus</option><option>Other</option></select></div><div id="catalog-results"></div><nav id="catalog-pagination" aria-label="Index pages"><button id="catalog-previous">Previous index page</button><span id="catalog-page-status" aria-live="polite"></span><button id="catalog-next">Next index page</button></nav></details>
   <nav id="room-pages" aria-label="Collection room pages"></nav><div class="book-shell">
    <div class="cover"></div>
    <div id="spread" class="spread" aria-label="Inventory pages">
     <section class="paper left-page"><div class="page-inner"><div class="page-heading"><h2 id="left-title">Your explorer</h2><span id="left-range">CHARACTER</span></div>
-     <div id="character-page"><div id="character-stage" role="img" aria-label="Rotatable Adventurer character"><p id="character-status" role="status">Opening character…</p></div><div class="character-controls"><button id="character-left" aria-label="Rotate character left">Turn left</button><button id="character-view">Jewellery view</button><button id="character-right" aria-label="Rotate character right">Turn right</button></div><p class="character-credit">Adventurer · user-provided Meshy/Mixamo character</p></div>
+     <div id="character-page"><div id="character-stage" role="group" aria-label="Rotatable Adventurer character"><p id="character-status" role="status">Opening character…</p></div><div class="character-controls"><button id="character-left" aria-label="Rotate character left">Turn left</button><button id="character-view">Jewellery view</button><button id="character-hand">Hand view</button><button id="character-right" aria-label="Rotate character right">Turn right</button></div><p class="character-credit">Adventurer · user-provided Meshy/Mixamo character</p></div>
      <div id="left-items" class="items" hidden></div><footer class="page-foot"><span id="left-footnote">Your explorer, from every side.</span><b id="left-number">01</b></footer></div></section>
     <section class="paper right-page"><div class="page-inner"><div class="page-heading"><h2 id="right-title">Wearable finds</h2><span id="right-kicker">NOTHING EQUIPPED</span></div>
-     <div id="equipment-page"><p class="equipment-intro">Click a found piece to wear it on your book character.</p><div id="equipment-slots" class="equipment-slots" aria-label="Head, neck and wrist equipment"></div><p class="equipment-note">Your book portrait keeps this outfit.</p></div>
+     <div id="equipment-page"><p class="equipment-intro">Click a found piece to wear it on your book character.</p><div id="equipment-slots" class="equipment-slots" aria-label="Head, neck, wrist and finger equipment"></div><p class="equipment-note">Your book portrait keeps this outfit.</p></div>
      <div id="right-items" class="items" hidden></div><footer class="page-foot"><span id="right-footnote">Turn the page to browse your finds.</span><b id="right-number">02</b></footer></div></section>
    </div>
    <div class="binding" aria-hidden="true"></div><div id="turn-sheet" class="turn-sheet" aria-hidden="true"></div>
    <span class="bookmark" aria-hidden="true"></span>
   </div>
-  <nav class="page-controls" aria-label="Turn inventory pages"><button id="previous">Previous pages</button><span id="page-status" aria-live="polite"></span><button id="next">Next pages</button></nav>
+  <nav class="page-controls" aria-label="Turn inventory pages"><button id="previous">Previous pages</button><span id="page-status" tabindex="-1" aria-live="polite"></span><button id="next">Next pages</button></nav>
  </section>
  <p class="bottom-note">A place for everything you discover.<span class="diamond">◆</span>Paper UI by HumblePixel</p>
 </main>
@@ -42,8 +42,8 @@
 </dialog>
 <script src="assets.js?v=antechamber-20261129-3"></script>
 <script src="../vendor/aframe.min.js"></script>
-<script src="../chrome/tomb-photo-catalog.js?v=photos-1"></script>
-<script src="../chrome/tomb-photos.js?v=photos-1"></script>
-<script src="../chrome/tomb-inspector.js?v=photos-1"></script>
-<script src="inventory.js?v=photos-1"></script>
+<script src="../chrome/tomb-photo-catalog.js?v=photos-2"></script>
+<script src="../chrome/tomb-photos.js?v=photos-5"></script>
+<script src="../chrome/tomb-inspector.js?v=photos-2-notes1-fit1"></script>
+<script src="inventory.js?v=ring-1-views7"></script>
 </body></html>
