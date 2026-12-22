@@ -49,7 +49,7 @@
    }
    return shadow;
   }
-  function revealShrines(){
+  function revealShrines(restoring=false){
    const {x,z,length}=clearing,ground=groundHeight(x,z);
    // The range extends into the old clearing. Leave 65 cm between
    // its right edge and the back of the 5.265 m outer shrine.
@@ -69,7 +69,7 @@
    const shells=shrines.map((o,i)=>{
     const hinges=['left','right'].map(side=>o.getObjectByName('shrine-door-'+side+'-hinge'));
     if(hinges.some(h=>!h))throw Error('Shrine '+(i+1)+' is missing its hinged doors');
-    hinges.forEach(remember);
+    if(!restoring)hinges.forEach(remember);
     const bounds=box(o),home=o.getWorldPosition(v()),rowZ=near-3.4-i*(length-7)/3;
     const end=v(rowX,groundHeight(rowX,rowZ)+home.y-bounds.min.y,rowZ);
     // The shell has a floor. Slide it off the stack through the doorway
@@ -78,6 +78,16 @@
     const clear=inner.max.z-bounds.min.z+bounds.getSize(v()).x*.55+.4;
     return {o,home,hinges,end,clear,yaw:o.rotation.y};
    });
+   if(restoring){
+    for(const {o,hinges,end} of shells){
+     hinges[0].rotation.y=-Math.PI*.53;
+     hinges[1].rotation.y=Math.PI*.53;
+     o.rotation.y=Math.PI/2;
+     place(o,end);
+    }
+    for(const {o,home} of cargo)place(o,home.add(caseDelta));
+    return;
+   }
    const actor=v(x+1.6,0,z-5.25);
    actor.y=groundHeight(actor.x,actor.z);
    const yaw=Math.atan2(x-actor.x,z-actor.z);
@@ -176,16 +186,18 @@
    add(.8,t=>{orbit((1.5+t*.8)/2.3);const point=dropStart.clone();point.z+=size.y*.6*ease(t);point.y-=.65*ease(t);place(lid,point);const b=box(lid);if(b.min.y<floor+.025)place(lid,lid.getWorldPosition(v()).add(v(0,floor+.025-b.min.y,0)));hands(0,push,rise);},()=>{dropStart=lid.getWorldPosition(v());},()=>{const b=box(lid),needed=body.max.z+.12-b.min.z;if(needed>0)place(lid,lid.getWorldPosition(v()).add(v(0,0,needed)));result.lidHorizontalTravel=lid.getWorldPosition(v()).distanceTo(home);result.lidCleared=box(lid).min.z>body.max.z+.1;result.lidRise=rise;if(!result.lidCleared)throw Error('Stone lid has not cleared the case');});
    liftCoffins(body,initial);
   }
-  function liftCoffins(stoneBox,actor){
+  function liftCoffins(stoneBox,actor,restoring=false){
    const coffin=burialLayers.coffinObject,home=coffin.getWorldPosition(v());
    const bounds=box(coffin),size=bounds.getSize(v()),center=bounds.getCenter(v());
-   const startTarget=focus.target.clone(),landing=center.clone();
+   const landing=center.clone();
    // Leave the explorer's side of the case clear. Only move the intact
    // assembly sideways once its base has cleared the rim and the explorer.
    landing.x=actor.x+size.x/2+1.65;
    landing.z=stoneBox.min.z-.55-size.z/2;
    const sand=groundHeight(landing.x,landing.z);
    landing.y=sand+size.y/2+.01;
+   if(restoring)return place(coffin,home.add(landing).sub(center));
+   const startTarget=focus.target.clone();
    const high=Math.max(stoneBox.max.y+.48,actor.y+2.14)+size.y/2;
    const shadow=groundShadows();
    const shade=shadow(size);
@@ -219,7 +231,23 @@
   function skip(all=true){if(!active)return;if(all)result.skipped=true;try{do{const step=steps[stepIndex];beginStep(step);clock+=Math.max(0,step.duration-elapsed);step.update(1);step.end();stepIndex++;elapsed=0;}while(all&&stepIndex<steps.length);if(stepIndex===steps.length)finish();else{beginStep(steps[stepIndex]);steps[stepIndex].update(0);cameraView();}}catch(error){finish(error);}}
   function update(dt){if(!active||paused)return;try{let remaining=Math.max(0,Math.min(dt,.1))*speed;while(remaining>0&&stepIndex<steps.length){const step=steps[stepIndex];beginStep(step);const advance=Math.min(remaining,step.duration-elapsed);elapsed+=advance;clock+=advance;remaining-=advance;step.update(Math.min(1,elapsed/step.duration));if(elapsed>=step.duration-1e-8){step.end();stepIndex++;elapsed=0;}}cameraView(dt);if(stepIndex===steps.length)finish();}catch(error){finish(error);}}
   async function open(index){if(completed.has(index))return completed.get(index);if(pending)return pending;if(index<0||index>4)throw Error('Unknown burial layer');pending=new Promise((resolve,reject)=>{resolveOpen=resolve;rejectOpen=reject;});loading=true;snapshots.length=0;result={index};lastCamera=null;const promise=pending;try{onStatus('Preparing the Adventurer opening animation…');const data=await actorProvider();pose=pose||Character.create({THREE:T,actorData:data});lastCamera={p:camera.position.clone(),q:camera.quaternion.clone()};snapshots.length=0;steps=[];stepIndex=elapsed=clock=0;paused=false;[...burialLayers.shrineObjects,...burialLayers.stoneObjects,burialLayers.coffinObject].filter(Boolean).forEach(remember);burialLayers.setWorldOpening?.(true);burialLayers.setOpeningActive?.(true);pause();active=true;loading=false;if(clearing&&index===0)revealShrines();else if(index<4)shrine(index);else stone();reviewControls();cameraView();}catch(error){finish(error);}return promise;}
-  return{open,update,skip,skipStep:()=>skip(false),get active(){return active;},get busy(){return active||loading;},get lastResult(){return result;},setPaused(value){paused=!!value;},setSpeed(value){if([.25,.5,1,1.5].includes(value))speed=value;},get paused(){return paused;},get usedClips(){return pose?.usedClips||[];},get phase(){return active?stepIndex:loading?'loading':'idle';}};
+  // Reuse the cutscene's landing positions without playing it or changing
+  // the camera. The collection puts the empty cases and lids on display.
+  function restore(stage){
+   if(stage<4)return;
+   burialLayers.setWorldOpening(true);
+   revealShrines(true);
+   completed.set(0,4);
+   if(stage<5)return;
+   const body=new T.Box3(),actor=v();
+   for(const part of burialLayers.stoneObjects){
+    if(part.userData.stoneLid)box(part).getCenter(actor);
+    else body.union(box(part));
+   }
+   liftCoffins(body,actor,true);
+   completed.set(4,5);
+  }
+  return{open,restore,update,skip,skipStep:()=>skip(false),get active(){return active;},get busy(){return active||loading;},get lastResult(){return result;},setPaused(value){paused=!!value;},setSpeed(value){if([.25,.5,1,1.5].includes(value))speed=value;},get paused(){return paused;},get usedClips(){return pose?.usedClips||[];},get phase(){return active?stepIndex:loading?'loading':'idle';}};
  }
  return{create};
 });

@@ -10,7 +10,7 @@
  const timingSpecs=[['cameraFadeOut','Fade out of first person',.35,.05,2,.05],['cameraFadeIn','Fade into third person',.4,.05,2,.05],['cardDelay','Delay before card appears',0,0,3,.05],['slamDuration','Pixel slam duration',.35,.05,2,.05],['collectDelay','Collect appears after slam',.25,0,3,.05],['cardHold','Extra time on collection card',2,0,5,.1],['animationDelay','Pause after clicking Collect',0,0,2,.05],['speed','Push animation speed',1,.25,2,.05],['releaseHold','Pause before lid tips',.12,0,2,.02],['stepBackDuration','Hands release / step back',.55,.1,2,.05],['tipDuration','Tip over the rim',.65,.15,2,.05],['dropDuration','Fall to the floor',.9,.2,3,.05],['fadeStart','Disappear starts into fall',.2,0,1,.05],['fadeDuration','Disappear fade duration',.35,.05,2,.05],['bottomFadeDuration','Bottom / box disappears',.35,.05,2,.05]];
  function readTiming(storage){let saved={};try{saved=JSON.parse((storage||globalThis.localStorage).getItem('adventurer-lid-timing-v1'))||{};}catch{}return Object.fromEntries(timingSpecs.map(([key,,value,min,max])=>[key,Number.isFinite(saved[key])?Math.max(min,Math.min(max,saved[key])):value]));}
  function visible(object){for(let o=object;o;o=o.parent)if(!o.visible)return false;return true;}
- function create({THREE:T,scene,camera,picking,loader,burialLayers,notebook,studyWornFinds=false,colliders=null,burialLayersSkipped=()=>false,loadExplorer=()=>loader.loadAsync('assets/egypt/chrome-v1/adventurer.glb'),pause=()=>{},resume=()=>{},aimAt=()=>{},approach=()=>{},openEnclosure=()=>{},openLayers=null,onCoffinOpened=()=>0,contentsFor=()=>[],changed=()=>{},sound=()=>{},message=()=>{},nameForCard=name=>name,labelFor=e=>nameForCard(e.name),openingGate=null,groundHeight=()=>0}){
+ function create({THREE:T,scene,camera,picking,loader,burialLayers,notebook,studyWornFinds=false,colliders=null,burialLayersSkipped=()=>false,loadExplorer=()=>loader.loadAsync('assets/egypt/chrome-v1/adventurer.glb'),pause=()=>{},resume=()=>{},aimAt=()=>{},approach=()=>{},openEnclosure=()=>{},openLayers=null,onCoffinOpened=()=>0,contentsFor=()=>[],changed=()=>{},checkpoint=()=>{},sound=()=>{},message=()=>{},nameForCard=name=>name,labelFor=e=>nameForCard(e.name),openingGate=null,groundHeight=()=>0}){
   const $=id=>document.getElementById('collection-'+id),timing=readTiming(),collected=new Set(),snapshots=new Map();
   const host=document.createElement('section');host.id='tomb-collection';host.hidden=true;host.setAttribute('aria-label','Burial collection');
   host.innerHTML='<p id="collection-progress"></p><p id="collection-status" role="status">Loading burial collection…</p><button id="collection-action" type="button">Open outermost shrine</button><button id="collection-skip" type="button" hidden>Skip cutscene</button><div id="collection-aim-tools" hidden><button id="collection-aim-mask" type="button">Look at mask</button><button id="collection-aim-staff" type="button">Look at crook and flail</button></div><button id="collection-analyze" type="button" hidden>Analyze in book</button><details><summary>Sequence timing</summary><p>Saved timing from the test. Changes save automatically.</p><div id="collection-timings"></div></details>';
@@ -19,7 +19,7 @@
   for(const [key,label,,min,max,step]of timingSpecs){const row=document.createElement('label'),out=document.createElement('output'),input=document.createElement('input');input.type='range';input.min=min;input.max=max;input.step=step;input.value=timing[key];input.id='collection-timing-'+key;row.htmlFor=input.id;row.append(label+' ',out);const display=()=>out.textContent=key==='fadeStart'?Math.round(timing[key]*100)+'%':timing[key].toFixed(2)+(key==='speed'?'×':'s');display();input.oninput=()=>{timing[key]=Number(input.value);display();try{localStorage.setItem('adventurer-lid-timing-v1',JSON.stringify(timing));}catch{}};$('timings').append(row,input);}
   let exhibits=[],assembly=null,items=[],index=0,state='idle',time=0,ready=false,near=false,enabled=false,current=null,lastCollected=null,lastCollectedName='',push=null,actorData=null,actorLoading=null,bodyFade=null,revealDuration=0;
   const ray=new T.Raycaster(),aimPoint=new T.Vector2(),aimBox=new T.Box3(),cameraHome=new T.Vector3();let third=false,aimed=null;
-  const api={attach,attachCoffins,warmOuterLid,update,interact,studyFind,open:()=>{if(!ready)return;host.hidden=false;refresh();},get busy(){return state!=='idle'&&state!=='done';},get thirdPerson(){return third;},get aimedItem(){return aimed;},get ready(){return ready;},get stage(){return index;},
+  const api={attach,attachCoffins,restore,warmOuterLid,update,interact,studyFind,open:()=>{if(!ready)return;host.hidden=false;refresh();},get busy(){return state!=='idle'&&state!=='done';},get thirdPerson(){return third;},get aimedItem(){return aimed;},get ready(){return ready;},get stage(){return index;},
    get nextLayer(){return ready&&enabled&&near&&!api.busy?entry():null;},
    collectArtifact(entry,node,onDone=()=>{},options={}){
     if(api.busy||collected.has(entry.id))return false;
@@ -32,7 +32,54 @@
    },preloadActor:cacheActor,prepareActor:loadActor,get collected(){return [...collected];},get state(){return state;}};
   function status(text){$('status').textContent=text;}
   function snapshot(id,node,exclude=[]){const copy=node.clone(true);copy.visible=true;copy.position.set(0,0,0);copy.quaternion.copy(node.quaternion);copy.scale.copy(node.getWorldScale(new T.Vector3()));for(const name of exclude)copy.getObjectByName(name)?.removeFromParent();snapshots.set(id,copy);return copy;}
-  function add(entry){if(collected.has(entry.id))return;collected.add(entry.id);const source=snapshots.get(entry.id);notebook.add({...entry,...(entry.kind==='artifact'?{}:{room:'burial'}),analysisRotation:entry.analysisRotation||(entry.restRotation?new T.Euler().setFromQuaternion(new T.Quaternion().setFromEuler(new T.Euler(...entry.restRotation)).invert()).toArray().slice(0,3):[0,0,0]),source:()=>source});lastCollected=entry.id;lastCollectedName=entry.name;$('analyze').hidden=false;}
+  function bookEntry(entry){
+   const source=snapshots.get(entry.id);
+   return {...entry,...(entry.kind==='artifact'?{}:{room:'burial'}),analysisRotation:entry.analysisRotation||(entry.restRotation?new T.Euler().setFromQuaternion(new T.Quaternion().setFromEuler(new T.Euler(...entry.restRotation)).invert()).toArray().slice(0,3):[0,0,0]),source:()=>source};
+  }
+  function add(entry){
+   if(collected.has(entry.id))return;
+   collected.add(entry.id);
+   notebook.add(bookEntry(entry));
+   lastCollected=entry.id;lastCollectedName=entry.name;$('analyze').hidden=false;
+  }
+  // Capture the closed objects before moving their lids. Credit all IDs
+  // together so the inner reveal only puts uncollected finds back outside.
+  function restore({found,stage},artifacts){
+   const containers=[...burialLayers.layers.slice(0,5),...coffins];
+   const entries=found.map(id=>{
+    const source=artifacts.get(id);
+    if(source){
+     snapshot(id,source.model);
+     return bookEntry({...source.def,kind:'artifact'});
+    }
+    const item=items.find(e=>e.id===id);
+    const layer=containers.find(e=>e.id===id);
+    if(!snapshots.has(id)||(!item&&!layer))throw Error('Missing saved find '+id);
+    if(item)return bookEntry({...item,kind:'item'});
+    const observation=containers.indexOf(layer)<4?{observationId:'burial-shrines'}:{};
+    return bookEntry({...layer,...observation,kind:'container'});
+   });
+   for(const id of found)collected.add(id);
+   if(stage>=4){
+    index=4;
+    shrineNotes=!collected.has(containers[3].id);
+    burialLayers.reveal('stone-sarcophagus');
+    while(index<stage){
+     const layer=containers[index];
+     if(index===4)burialLayers.openContainer();
+     else{
+      assembly.model.getObjectByName(layer.content).visible=true;
+      onCoffinOpened(layer.id,{skip:true});
+     }
+     placeOpened(layer,index-4,true);
+     index++;
+    }
+    for(const item of items)if(collected.has(item.id))item.node.visible=false;
+    if(items.every(item=>collected.has(item.id)))assembly.model.getObjectByName('fully-wrapped-mummy').visible=false;
+   }
+   notebook.restore(entries);
+   changed();refresh();
+  }
   function attach(all){
    exhibits=all;assembly=all.find(e=>e.def.id==='nested-coffins-ai');
    if(assembly?.deferred){
@@ -134,15 +181,16 @@
    const body=new T.Group(),lidHolder=new T.Group();
    display.add(body,lidHolder);
    const stone=slot===0;
-   const lid=stone?burialLayers.stoneObjects.find(o=>o.userData.stoneLid):push.lid;
+   const lid=stone?burialLayers.stoneObjects.find(o=>o.userData.stoneLid):push?.lid||assembly.model.getObjectByName(layer.lid);
+   const rotation=closedLid||lid.getWorldQuaternion(new T.Quaternion());
    if(stone){
     for(const piece of burialLayers.stoneObjects)if(piece!==lid)body.attach(piece);
    }else{
-    body.attach(push.bottom);
-    push.fadeLid(1);
+    body.attach(assembly.model.getObjectByName(layer.body));
+    lidFades.get(lid)(1);
    }
    lidHolder.attach(lid);
-   lid.quaternion.copy(closedLid);
+   lid.quaternion.copy(rotation);
    lid.visible=true;
    const bounds=o=>{o.updateWorldMatrix(true,true);return new T.Box3().setFromObject(o);};
    const bodyBox=bounds(body),lidBox=bounds(lidHolder);
@@ -216,7 +264,7 @@
     if(!shrineNotes)return;
     shrineNotes=false;
     for(const layer of layers)add({...layer,kind:'container',observationId:'burial-shrines'});
-    refresh();
+    changed();refresh();
     message('Four shrines added to your book. The stone sarcophagus is ready to open.');
    });
   }
@@ -245,6 +293,7 @@
     assembly.model.getObjectByName(layer.body).visible=false;
    }
    index++;
+   checkpoint();
    message(labelFor(layer)+' added to your book.');
   }
   function refresh(){
@@ -384,6 +433,7 @@
   function beginRemoval(entry){
    current=entry;
    add(entry);
+   checkpoint();
    time=0;
    state='remove';
    current.fade=makeFade(entry.node);

@@ -90,6 +90,15 @@
   function zoom(delta){if(!main)return false;mainHolder.scale.setScalar(Math.max(.4,Math.min(2.2,mainHolder.scale.x*Math.exp(-delta*.001))));return true;}
   function dispose(){disposed=true;root.removeFromParent();requests.clear();entries.clear();}
   return{root,init,open,select,close,hit,floatingHit,update,
+   async savedItems(ids){
+    if(!items.some(item=>ids.has(item.id)))return [];
+    await loadContents();
+    return items.filter(item=>ids.has(item.id)).map(def=>{
+     const entry=entries.get(def.id);
+     if(!entry)throw Error('Missing cabinet item '+def.id);
+     return {def,model:normalize(entry.source,.58)};
+    });
+   },
    // A failed opening also closes the lid and returns the tray to its
    // original position. Let those transitions finish before pausing.
    get resting(){

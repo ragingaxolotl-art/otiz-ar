@@ -1,4 +1,4 @@
-/* The guided Tomb alone loads this script. Progress comes from this visit's
+/* The guided Tomb alone loads this script. Progress comes from collected
    finds, including the lid sequence. The Pixel book is a view of that state. */
 (function(root,build){
  const api=build();
@@ -41,9 +41,10 @@
    }
    return events;
   }
-  return {collect,wear,remove,get equipped(){return {...worn};}};
+  return {collect,wear,remove,get equipped(){return {...worn};},
+   get outfit(){return Object.fromEntries([...discovered].map(slot=>[slot,worn[slot]||null]));}};
  }
- function create({dialog,notebook,canShow,loadPortrait,loadEquipment,lowGraphics,message}){
+ function create({dialog,notebook,canShow,loadPortrait,loadEquipment,lowGraphics,message,onChange=()=>{}}){
   const style=document.createElement('style');
   style.textContent=`
    #field-notebook.royal-scene{width:100vw;height:100dvh;border:0;border-radius:0;background:#092b32}
@@ -127,8 +128,17 @@
     const found=new Set(ids);
     locked=missing(id=>found.has(id)).length>0;
     queue.push(...clothes.collect(ids));
-   },next,finish,loadPortrait,loadEquipment,lowGraphics,fitted,dress,get locked(){return locked;},
-   wear:clothes.wear,remove,get equipped(){return current?.equipped||clothes.equipped;},
+   },restore(ids,equipped){
+    // Register discoveries without repeating the jewelry ceremonies.
+    clothes.collect(ids);
+    if(equipped)for(const [slot,id] of Object.entries(clothes.equipped)){
+     if(equipped[slot]===null)clothes.remove(id);
+     else if(pieces[equipped[slot]]===slot)clothes.wear(equipped[slot]);
+    }
+   },get outfit(){return clothes.outfit;},next,finish,loadPortrait,loadEquipment,lowGraphics,fitted,dress,get locked(){return locked;},
+   wear(id){if(!clothes.wear(id))return false;onChange();return true;},
+   remove(id){if(!remove(id))return false;onChange();return true;},
+   get equipped(){return current?.equipped||clothes.equipped;},
    get current(){return current;},get waiting(){return queue.length>0;}};
  }
  return {pieces,slots,missing,wardrobe,create};

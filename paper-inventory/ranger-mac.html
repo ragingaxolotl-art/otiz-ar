@@ -113,7 +113,7 @@ function cancelTurn(){
  turning=false;
  $('turn-sheet').className='turn-sheet';syncPageButtons();
 }
-const save = () => { try { localStorage.setItem(STORAGE, JSON.stringify(state)); } catch (_) {} };
+const save = () => { try { if(GAME_MODE&&window.parent.TombBookBridge?.canSave?.()===false)return; localStorage.setItem(STORAGE, JSON.stringify(state)); } catch (_) {} };
 
 // Every collectible must have its own audited PixelLab PNG; no silent draft fallback.
 function icon(id) {
@@ -318,6 +318,11 @@ async function openInspector(item) {
   initializeViewer();cancelAnimationFrame(raf);disposeModel();resizeViewer();draw();
   // Yield a frame so the opening state paints before decoding the embedded GLB.
   await new Promise(resolve=>requestAnimationFrame(resolve));
+  if(item.gameSource){
+   const current=()=>token===loadToken&&$('inspector').open;
+   await window.parent.TombBookBridge.prepareSource?.(item.id,current);
+   if(!current())return;
+  }
   const gltf=item.gameSource?{scene:cloneCollectedModel(item.id)}:await loadStudyModel(item.model);
   if(token!==loadToken||!$('inspector').open){gltf.scene.traverse(o=>{if(o.isMesh)o.geometry.dispose();});return;}
   modelRoot=new T.Group();let object=gltf.scene;object.updateMatrixWorld(true);

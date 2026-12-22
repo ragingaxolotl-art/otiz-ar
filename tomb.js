@@ -1016,6 +1016,7 @@
   if(held.loadingDetail||a.moving)return;
   if(a.stage<3){
    a.setStage(a.stage+1);
+   saveProgress();
    globalThis.TombEffects?.cue(a.stage===3?'slide':'latch');
    describeCanopic();
    resetStudy();
@@ -1104,7 +1105,10 @@
   }
   if(!box.cabinet.revealed)return;
   run.opening=false;
-  collection.collectArtifact(box.def,box.cabinet.sourceBox(),studyControls,{instant:true});
+  // A saved box can still have uncollected contents.
+  if(!collection.collectArtifact(box.def,box.cabinet.sourceBox(),studyControls,{instant:true}))studyControls();
+  // Hiding Open box can leave keyboard shortcuts outside the dialog.
+  if(document.activeElement?.tagName==='BODY')canvas.focus({preventScroll:true});
  }
  function advanceCabinet(){
   if(held.loadingDetail||studyAction.disabled||cabinetRun?.opening)return;
@@ -1338,7 +1342,7 @@
   const openingOnly=def.interaction==='burial-layer'&&def.id!=='burial-shrine-207-ai';
   exhibits.push({def,room,discoveryLocked,openingOnly,deferred:def.id==='nested-coffins-ai',inactive:true,group:new T.Group(),ready:false,ground,base});
  }
- exteriorLink=await window.TombExterior.create({T,scene,interior,renderer,deferModels:true,loadShrine:roomModel,prepare:graphics.prepare,player:()=>({x:player.x,z:player.z,feet:foot}),message:toast,rebuild:()=>{if(collisionWorld)buildCollision();},onPlaced:()=>{tombAudio.warm('opening');tombAudio.cue('wood');toast('');showRoom('outside');inspectionLighting.release();collection.open();},teleport:(position,goal)=>{clearInput();if(position){foot=position.feet;player.set(position.x,foot+eyeHeight(),position.z);jumpState={feet:foot,height:0,velocity:0,grounded:true,origin:foot};}if(goal){yaw=Math.atan2(-(goal.x-player.x),-(goal.z-player.z));pitch=Math.atan2(goal.y-foot-eyeHeight(),Math.hypot(goal.x-player.x,goal.z-player.z));}updateCamera();}});
+ exteriorLink=await window.TombExterior.create({T,scene,interior,renderer,deferModels:true,loadShrine:roomModel,prepare:graphics.prepare,player:()=>({x:player.x,z:player.z,feet:foot}),message:toast,rebuild:()=>{if(collisionWorld)buildCollision();},onPlaced:()=>{if(!started)return;tombAudio.warm('opening');tombAudio.cue('wood');toast('');showRoom('outside');inspectionLighting.release();collection.open();},teleport:(position,goal)=>{clearInput();if(position){foot=position.feet;player.set(position.x,foot+eyeHeight(),position.z);jumpState={feet:foot,height:0,velocity:0,grounded:true,origin:foot};}if(goal){yaw=Math.atan2(-(goal.x-player.x),-(goal.z-player.z));pitch=Math.atan2(goal.y-foot-eyeHeight(),Math.hypot(goal.x-player.x,goal.z-player.z));}updateCamera();}});
  let chariotSource=null;
  function rideLocked(){
   return rideMissing||(guided&&(!regalia||regalia.locked));
@@ -1368,7 +1372,7 @@
  function attachChariot(){
   if(!chariotSource||chariotWorkshop)return;
   try{
-   chariotWorkshop=window.ChariotAssembly.create({T,chrome:true,scene:exteriorLink.outdoors,camera,height:(x,z)=>exteriorLink.height(x,z),isCollected:id=>collection.collected.includes(id),onRide:rideChariot,rideLocked,explainRide,onStudy:(entry,source)=>{
+   chariotWorkshop=window.ChariotAssembly.create({T,chrome:true,scene:exteriorLink.outdoors,camera,height:(x,z)=>exteriorLink.height(x,z),isCollected:id=>collection.collected.includes(id),onRide:rideChariot,rideLocked,explainRide,onFit:saveProgress,onStudy:(entry,source)=>{
     // The workshop stays assembled, even if the student closes without collecting.
     const group=new T.Group(),model=normalize(source,1);
     group.add(model);
@@ -1552,10 +1556,10 @@
   return jobs.get(key);
  }
  loadRoom=name=>once(name,()=>prepareRoom(name));
- async function prepareShrines(){
+ async function prepareShrines(restoring){
   // Start the cached animation request while the shrines download, only
   // after the move is requested. The final step awaits it and handles retry.
-  collection.preloadActor().catch(()=>{});
+  if(!restoring)collection.preloadActor().catch(()=>{});
   const shrines=burialLayers.layers.slice(0,4).map(layer=>exhibits.find(e=>e.def.id===layer.id));
   const [stone]=await Promise.all([
    // The observation page and the saved book both reuse this stone model.
@@ -1584,11 +1588,12 @@
   });
   return {shrines,models,stone};
  }
- loadCoffins=async active=>{
+ loadCoffins=async active=>prepareCoffins(active,false);
+ async function prepareCoffins(active,restoring){
   const assembly=exhibits.find(e=>e.deferred);
   if(!assembly)throw Error('Missing packed burial assembly');
   progress('Loading the shrines and stone sarcophagus…',1,6);
-  const shells=await once('shrines',prepareShrines);
+  const shells=await once('shrines',()=>prepareShrines(restoring));
   if(!active())return;
   progress('Preparing the burial artifacts…',2,6);
   // Keep the decoder bounded while overlapping independent find downloads.
@@ -1601,7 +1606,7 @@
   await once(assembly.def.id,()=>loadExhibit(assembly));
   if(!active())return;
   progress('Preparing the opening animation…',4,6);
-  const actor=await once('opening-animation',async()=>{
+  const actor=!restoring&&await once('opening-animation',async()=>{
    const data=await collection.preloadActor();
    await graphics.prepare(data.model);
    return data;
@@ -1614,6 +1619,7 @@
   return async()=>{
    if(!exteriorLink.collect())throw Error('Cannot move the burial assembly');
    installCoffins(shells);
+   if(restoring)return;
    // Let the browser present progress between collision setup, the first
    // outdoor draw and the first transparent lid draw. Input stays suspended.
    await paint();
@@ -1627,7 +1633,7 @@
    }catch(error){console.warn('Opening graphics will finish on first use',error);}
    finally{burialLayers.setOpeningActive(false);}
   };
- };
+ }
  function installCoffins({shrines,models,stone}){
   const preview=shrines[0].model;
   preview.traverse(o=>{const i=colliders.indexOf(o);if(i>=0)colliders.splice(i,1);});
@@ -1651,6 +1657,96 @@
   exteriorLink.attachStone(burialLayers,stoneStage);
   collection.attachCoffins(modelLOD.source);
   burialFinds=window.BurialFinds.create({T,scene:exteriorLink.outdoors,exhibits,groundHeight:(x,z)=>exteriorLink.height(x,z),isCollected:id=>collection.collected.includes(id),message:toast});
+ }
+ // Reuse the normal room loaders and their retry caches. Wait for every
+ // required source before changing the collection or moving any exhibits.
+ resumeProgress=async saved=>{
+  const found=new Set(saved.found),needed=new Set(Rooms.connected(saved.room));
+  needed.delete('outside');
+  for(const e of exhibits)if(found.has(e.def.id)&&e.room!=='outside')needed.add(e.room);
+  if(saved.placed)needed.add('burial');
+  if(window.HeadrestCabinet.items.some(e=>found.has(e.id)))needed.add('annexe');
+  if(window.PaintedChestContents.items.some(e=>found.has(e.id)))needed.add('antechamber');
+  if(saved.canopic)needed.add('treasury');
+  const cancel=$('room-cancel');
+  cancel.textContent='Back to start';
+  const restored=await travelScreen('Continuing your exploration…','Preparing your Pixel book…',
+   'Could not load your saved game',async active=>{
+    for(const room of needed){
+     travelTarget=room;
+     await loadRoom(room);
+     if(!active())return;
+     travelMeter.done++;
+    }
+    travelTarget=null;
+    const sources=new Map();
+    for(const e of exhibits){
+     if(!e.cabinet)continue;
+     for(const item of await e.cabinet.savedItems(found))sources.set(item.def.id,item);
+     if(!active())return;
+    }
+    const place=saved.placed&&await prepareCoffins(active,true);
+    if(!active())return;
+    progress('Restoring your finds…');
+    return async()=>{
+     if(place)await place();
+     for(const e of exhibits){
+      const {def,cabinet,canopic}=e;
+      if(!e.ready||def.interaction==='burial-layer')continue;
+      if(cabinet){
+       for(const item of cabinet.items)if(found.has(item.id))cabinet.collect(item.id);
+       if(found.has(def.id)){
+        sources.set(def.id,{def,model:cabinet.sourceBox()});
+        e.group.visible=!cabinet.empty;
+       }
+      }else if(canopic){
+       if(!saved.canopic)continue;
+       canopic.setStage(saved.canopic,true);
+       while(canopic.nextKey){
+        const part=canopic.collectTarget();
+        if(!found.has(part.id))break;
+        sources.set(part.id,{def:{...def,id:part.id,name:part.name},model:part.source});
+        canopic.collect(part.key);
+       }
+       canopic.close();
+       e.group.visible=!canopic.complete;
+       notebook.prepareCanopic(canopic);
+      }else if(found.has(def.id)){
+       sources.set(def.id,e);
+       e.group.visible=false;
+      }
+     }
+     if(found.has('chariot-ai')){
+      const model=chariotWorkshop?.finishedModel()||chariotSource.clone(true);
+      sources.set('chariot-ai',{def:window.ChariotAssembly.record,model});
+     }
+     savedOutfit=saved.equipped;
+     regalia?.restore(saved.found,savedOutfit);
+     burialOpening.restore(saved.stage);
+     collection.restore(saved,sources);
+     chariotWorkshop?.restore(saved.fitted);
+     for(const room of needed)visited.add(room);
+     showRoom(saved.room);
+     if(!resumePosition(saved))arriveRoom(saved.room);
+     toast('Welcome back! Your Pixel book has '+notebook.count+' of '+notebook.total+' finds.');
+    };
+   },saved.room,needed.size+1);
+  cancel.textContent='Stay here';
+  if(!restored)$('start-landscape').focus();
+  return restored;
+ };
+ function resumePosition({position,room}){
+  if(!position)return false;
+  const [x,z,feet,heading,tilt]=position;
+  if(Math.abs(x)>500||Math.abs(z)>500||Math.abs(feet)>50||Math.abs(tilt)>Math.PI/2)return false;
+  if(room==='outside'){
+   if(!exteriorLink.valid(x,z)||!exteriorLink.inView(x,z,feet))return false;
+  }else if(!Rooms.connected(room).includes(Rooms.roomAt(x,z)))return false;
+  const floor=resolveFloor(x,z,feet);
+  if(!Number.isFinite(floor)||Math.abs(floor-feet)>.45||
+     !collisionWorld.clear(x,z,floor,standingHeight,bodyRadius))return false;
+  resetPosition(x,z,floor,heading,tilt);
+  return true;
  }
  if(!await ensureOutside())throw Error('Could not load the excavation approach');
  visited.add('outside');
@@ -1690,7 +1786,7 @@
   return;
  }
  const requested=new URLSearchParams(location.search).get('exhibit');
- if(requested&&exhibits.some(e=>e.def.id===requested)){await setMode('landscape');visitExhibit(requested);}
+ if(requested&&exhibits.some(e=>e.def.id===requested)){if(await setMode('landscape'))visitExhibit(requested);}
  }catch(error){console.error(error);fail('The valley could not load. Check your connection and try again.')}}
  function ensureOutside(){
   if(!outsideLoad){
@@ -1718,7 +1814,18 @@
  function resetPosition(x,z,floor,heading,tilt){desktop?.reset();putBack();detail.clear();keys.clear();Object.keys(touch).forEach(k=>touch[k]=0);crouched=false;bodyHeight=standingHeight;lowDoorHint=duckingAtDoor=false;foot=floor;player.set(x,foot+eyeHeight(),z);yaw=heading;pitch=tilt;sensorBase=null;headYawOffset=0;jumpState={feet:foot,height:0,velocity:0,grounded:true,origin:foot};resetSprint();canvas.focus({preventScroll:true});updateCamera();}
  function recenter(){sensorBase=null;headYawOffset=0;pitch=0;if(sensorEnabled)toast('Look straight ahead. Head tracking will recenter.')}
  function onOrientation(e){if(e.alpha===null||e.beta===null||e.gamma===null)return;sensorData={alpha:e.alpha,beta:e.beta,gamma:e.gamma};sensorSeen=true}
- async function setMode(next){viewerFit.close();clearInput();releaseMouse();if(next==='cardboard'){if(window.DeviceOrientationEvent){try{if(typeof DeviceOrientationEvent.requestPermission==='function'){const result=await DeviceOrientationEvent.requestPermission();sensorEnabled=result==='granted'}else sensorEnabled=true;if(sensorEnabled)window.addEventListener('deviceorientation',onOrientation);}catch{sensorEnabled=false}}mode=next;document.body.classList.add('cardboard');$('vr-controls').hidden=false;recenter();if(!sensorEnabled)toast('Head tracking is unavailable. The right stick still controls your view.');else setTimeout(()=>{if(mode==='cardboard'&&!sensorSeen)toast('No phone motion received. Use the right stick or exit Cardboard and retry motion access.');},4000);}else{mode='landscape';document.body.classList.remove('cardboard');$('vr-controls').hidden=true;sensorEnabled=false}started=true;screenTools.start();$('welcome').hidden=true;$('hud').hidden=false;$('touch-controls').hidden=false;resize();try{await navigator.wakeLock?.request('screen')}catch{}canvas.focus({preventScroll:true})}
+ async function setMode(next){
+  if(!started&&refreshSave){
+   if(travel)return false;
+   const saved=refreshSave();
+   if(saved&&!await resumeProgress(saved))return false;
+  }
+  viewerFit.close();clearInput();releaseMouse();if(next==='cardboard'){if(window.DeviceOrientationEvent){try{if(typeof DeviceOrientationEvent.requestPermission==='function'){const result=await DeviceOrientationEvent.requestPermission();sensorEnabled=result==='granted'}else sensorEnabled=true;if(sensorEnabled)window.addEventListener('deviceorientation',onOrientation);}catch{sensorEnabled=false}}mode=next;document.body.classList.add('cardboard');$('vr-controls').hidden=false;recenter();if(!sensorEnabled)toast('Head tracking is unavailable. The right stick still controls your view.');else setTimeout(()=>{if(mode==='cardboard'&&!sensorSeen)toast('No phone motion received. Use the right stick or exit Cardboard and retry motion access.');},4000);}else{mode='landscape';document.body.classList.remove('cardboard');$('vr-controls').hidden=true;sensorEnabled=false}started=true;screenTools.start();$('welcome').hidden=true;$('hud').hidden=false;$('touch-controls').hidden=false;resize();
+  saveProgress();
+  try{await navigator.wakeLock?.request('screen')}catch{}
+  canvas.focus({preventScroll:true});
+  return true;
+ }
  function updateCamera(){if(burialOpening?.active)return;if(outdoorGames?.active){exteriorLink?.view(true);scene.background=exteriorBackground;outdoorGames.updateCamera(camera);return;}const outside=exteriorLink?.inView(player.x,player.z,foot)||false;exteriorLink?.view(outside);scene.background=outside?exteriorBackground:interiorBackground;camera.position.copy(player);camera.position.y+=firstSettings.cameraHeight-1.6+runMotion.y;camera.position.x+=Math.cos(yaw)*runMotion.x;camera.position.z-=Math.sin(yaw)*runMotion.x;camera.position.x+=Math.sin(yaw)*firstSettings.cameraZ;camera.position.z+=Math.cos(yaw)*firstSettings.cameraZ;if(mode==='cardboard'&&sensorEnabled&&sensorData){const rad=Math.PI/180,angle=(screen.orientation?.angle??window.orientation??0)*rad;sensorEuler.set(sensorData.beta*rad,sensorData.alpha*rad,-sensorData.gamma*rad,'YXZ');orientation.setFromEuler(sensorEuler).multiply(sensorAdjust);screenQ.setFromAxisAngle(new T.Vector3(0,0,1),-angle);orientation.multiply(screenQ);const rawYaw=new T.Euler().setFromQuaternion(orientation,'YXZ').y;if(sensorBase===null)sensorBase=rawYaw;camera.quaternion.setFromAxisAngle(new T.Vector3(0,1,0),yaw-sensorBase+headYawOffset).multiply(orientation).multiply(manualPitchQ.setFromAxisAngle(pitchAxis,pitch));}else{camera.rotation.set(pitch,yaw,runMotion.roll,'YXZ');const fov=landscapeFov+runMotion.fov;if(Math.abs(camera.fov-fov)>.001){camera.fov=fov;camera.updateProjectionMatrix();}}camera.updateMatrixWorld(true)}
  let width=innerWidth,height=innerHeight,recoveryScale=false;
  const bufferSize=new T.Vector2();
@@ -2105,23 +2212,68 @@
   if(event.target.closest('.find-photos button')&&document.querySelector('.find-photo-viewer[open]'))tombAudio.cue('shutter');
  });
  $('senet-game-dialog').addEventListener('close',()=>tombAudio.stop());
- const notebook=window.TombNotebook.create({THREE:T,renderer,labelFor,coffinStudy:true,loadCoffinMaps:!window.TombMac,loadFindDetail:walk.inspect,stoneStudy:{rotation:[.2,-1.24,0],restore:resize},catalog:[window.ChariotAssembly.record,...defs.filter(e=>e.id!=='nested-coffins-ai'),{id:'stone-sarcophagus',name:'Stone sarcophagus',room:'burial',credit:'akurtulus; Field Lab stone alignment and interior',url:'https://skfb.ly/ouRUN',license:'CC BY 4.0'},...window.TombNotebook.coffins,{id:'mask',name:'Gold funerary mask',room:'burial'},{id:'crook-staff-ai',name:'Crook and flail',room:'burial'},...window.HeadrestCabinet.items.map(e=>({...e,room:'annexe'})),...window.PaintedChestContents.items],onOpen:({study=false}={})=>{
+ // Reopen saved models at study quality without loading every detailed
+ // mesh and texture when the student presses Continue.
+ async function loadSavedDetail(def,model,current,capture){
+  if(def.id.startsWith('canopic'))return capture(model);
+  const item={def,group:model,model};
+  try{
+   await walk.inspect?.(item,current);
+   if(!current())return;
+   if(!walk.hasDetail?.(def.id))await detail.focus(item);
+   if(current())capture(model.clone(true));
+  }finally{
+   item.releaseOriginal?.();
+   if(current())detail.clear();
+  }
+ }
+ const notebook=window.TombNotebook.create({THREE:T,renderer,labelFor,coffinStudy:true,loadCoffinMaps:!window.TombMac,loadFindDetail:walk.inspect,loadSavedDetail,canOpen:()=>started&&!travel,canSave:()=>!progressStore||progressStore.current(),stoneStudy:{rotation:[.2,-1.24,0],restore:resize},catalog:[window.ChariotAssembly.record,...defs.filter(e=>e.id!=='nested-coffins-ai'),{id:'stone-sarcophagus',name:'Stone sarcophagus',room:'burial',credit:'akurtulus; Field Lab stone alignment and interior',url:'https://skfb.ly/ouRUN',license:'CC BY 4.0'},...window.TombNotebook.coffins,{id:'mask',name:'Gold funerary mask',room:'burial'},{id:'crook-staff-ai',name:'Crook and flail',room:'burial'},...window.HeadrestCabinet.items.map(e=>({...e,room:'annexe'})),...window.PaintedChestContents.items],onOpen:({study=false}={})=>{
   outdoorGames?.exit();releaseMouse();clearInput();suspended=true;
   if(!$('field-notebook').classList.contains('royal-scene'))tombAudio.cue('page');
   const frame=$('pixel-book-frame');
   if(guided&&window.TombMac&&!study&&!frame.hasAttribute('src')){
-   frame.src='paper-inventory/ranger-mac.html?tomb=1&v=royal-3-views13';
+   frame.src='paper-inventory/ranger-mac.html?tomb=1&v=royal-3-views13-save1';
   }
   if(!window.TombMac&&!study&&!frame.hasAttribute('src')){
    frame.src=document.documentElement.dataset.guides==='off'
-    ?'paper-inventory/finds.html?tomb=1&v=ring-1-views13'
-    :'paper-inventory/ranger.html?tomb=1&v=royal-3-views17';
+    ?'paper-inventory/finds.html?tomb=1&v=ring-1-views13-save1'
+    :'paper-inventory/ranger.html?tomb=1&v=royal-3-views17-save1';
   }
  },onClose:()=>{suspended=false;lastPad={};canvas.focus({preventScroll:true});}});
+ // Benchmarks and guided test tours must never overwrite a student's save.
+ const progressStore=testRun||playtest?null:window.TombProgress.create({
+  ids:notebook.ids,layers:window.BurialLayers.layers,coffins:window.TombCollection.coffins,
+  parts:window.ChariotAssembly.parts,rooms:Rooms.labels,warning:toast
+ });
+ const refreshSave=progressStore&&window.TombProgress.mount(progressStore,notebook.total,Rooms.labels);
+ let resumeProgress,savedOutfit=null;
+ function saveProgress(){
+  if(!progressStore||!started||travel)return;
+  // Save the walking pose, never the separate camera for an inspection,
+  // ride, game or opening animation. A low doorway uses the room entrance.
+  const position=jumpState.grounded&&!crouched?
+   [player.x,player.z,foot,yaw,pitch].map(n=>Number(n.toFixed(4))):null;
+  progressStore.write({found:collection.collected,room:areas.active,position,
+   placed:exteriorLink.canOpen(),stage:collection.stage,fitted:chariotWorkshop?.fitted||[],
+   canopic:exhibits.find(e=>e.canopic)?.canopic.openedStage||0,
+   equipped:regalia?.outfit||savedOutfit});
+ }
+ if(progressStore){
+  window.addEventListener('pagehide',saveProgress);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)saveProgress();});
+  window.addEventListener('storage',event=>{
+   if(event.key!==null&&event.key!==window.TombProgress.key)return;
+   if(!started&&!travel)refreshSave();
+   else progressStore.current();
+  });
+  // Periodic checkpoints cover a power loss while walking. Identical
+  // snapshots don't write to storage, even if the tab stays open all day.
+  setInterval(()=>{if(!document.hidden&&!suspended&&!collection.busy)saveProgress();},5000);
+ }
  // A discovery can arrive through normal inspection or an opened coffin.
  // Wait for the previous dialog and any collection animation to finish.
  const regalia=guided?window.RangerRegalia?.create({
-  dialog:$('field-notebook'),notebook,lowGraphics:limitTextures,message:toast,loadEquipment:walk.loadEquipment,
+  dialog:$('field-notebook'),notebook,onChange:saveProgress,lowGraphics:limitTextures,message:toast,loadEquipment:walk.loadEquipment,
   canShow:()=>!travel&&!suspended&&!held&&!collection.busy&&!document.querySelector('dialog[open]'),
   loadPortrait(){
    const url='paper-inventory/models/explorer.glb';
@@ -2140,7 +2292,7 @@
    const model=await loadOpeningModel();
    regalia?.dress(model.scene);
    return model;
-  },burialLayers,notebook,studyWornFinds:true,nameForCard:playLabel,labelFor,onCoffinOpened:(id,options)=>burialFinds?.reveal(id,options)||0,contentsFor:id=>burialFinds?.contentsFor(id)||[],openLayers:index=>burialOpening.open(index),colliders,burialLayersSkipped:()=>!!burialOpening.lastResult?.skipped,groundHeight:(x=exteriorLink?.center.x,z=exteriorLink?.center.z)=>exteriorLink?.canOpen()?exteriorLink.height(x,z):0,openingGate:{canOpen:()=>exteriorLink?.canOpen()||false,canTransport:()=>exteriorLink?.openingGate.canTransport()||false,transport:moveBurialOutside},
+  },burialLayers,notebook,checkpoint:saveProgress,studyWornFinds:true,nameForCard:playLabel,labelFor,onCoffinOpened:(id,options)=>burialFinds?.reveal(id,options)||0,contentsFor:id=>burialFinds?.contentsFor(id)||[],openLayers:index=>burialOpening.open(index),colliders,burialLayersSkipped:()=>!!burialOpening.lastResult?.skipped,groundHeight:(x=exteriorLink?.center.x,z=exteriorLink?.center.z)=>exteriorLink?.canOpen()?exteriorLink.height(x,z):0,openingGate:{canOpen:()=>exteriorLink?.canOpen()||false,canTransport:()=>exteriorLink?.openingGate.canTransport()||false,transport:moveBurialOutside},
   pause:options=>{if(!options?.preserveInspection)putBack();releaseMouse();clearInput();},resume:()=>{clearInput();canvas.focus({preventScroll:true});},
   aimAt:goal=>{yaw=Math.atan2(-(goal.x-player.x),-(goal.z-player.z));updateCamera();pitch=Math.atan2(goal.y-camera.position.y,Math.hypot(goal.x-camera.position.x,goal.z-camera.position.z));sensorBase=null;updateCamera();},
   openEnclosure:()=>aimBurialLayer(),approach:(goal,content)=>{
@@ -2149,6 +2301,7 @@
    for(const [dx,dz] of views){const x=goal.x+dx,z=goal.z+dz,f=resolveFloor(x,z,exteriorLink?.canOpen()?exteriorLink.height(x,z):0);if(Number.isFinite(f)&&collisionWorld.clear(x,z,f,bodyHeight,bodyRadius)){foot=f;player.set(x,f+eyeHeight(),z);jumpState={height:0,velocity:0,grounded:true};updateCamera();break;}}},
   changed:()=>{
    regalia?.sync(collection.collected);
+   saveProgress();
    if(regalia&&desktop){
     const body=scene.getObjectByName('Explorer player body');
     if(body?.getObjectByName('mixamorigLeftHand'))regalia.dress(body,true);

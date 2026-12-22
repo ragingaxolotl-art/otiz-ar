@@ -100,9 +100,9 @@
    return key;
   }
   return{root,parts,init,collectTarget,studyTarget,hit,get moving(){return moving;},get nextKey(){return nextKey();},
-   get layer(){return defs[3-stage];},
+   get layer(){return defs[3-stage];},get openedStage(){return maxStage;},
    get remaining(){return defs.filter(d=>!collected.has(d.key));},
-   collect(key){const target=defs.find(d=>d.key===key);if(!target||nextKey()!==key)return false;collected.add(key);for(const k of target.parts)parts[k].visible=false;onChange();return true;},get empty(){return collected.has('heads')&&collected.has('chest')&&collected.has('wood');},get complete(){return collected.has('canopy');},open(){opened=true;if(study&&collected.size)setStage(3,true);ui();},close(){opened=false;moving=false;setStage(0,true);ui();},update(time){if(!moving)return;const t=Math.min(1,(time-animationStart)/650),ease=t*t*(3-2*t);for(const[k,p]of Object.entries(parts))p.position.lerpVectors(starts[k],targets[k],ease);if(t===1){moving=false;ui();onChange();}},get stage(){return stage;},get selectedName(){return names[stage];},get ready(){return ready;},setStage};
+   collect(key){const target=defs.find(d=>d.key===key);if(!target||nextKey()!==key)return false;collected.add(key);for(const k of target.parts)parts[k].visible=false;onChange();return true;},get empty(){return collected.has('heads')&&collected.has('chest')&&collected.has('wood');},get complete(){return collected.has('canopy');},open(){opened=true;if(study&&maxStage)setStage(maxStage,true);ui();},close(){opened=false;moving=false;setStage(0,true);ui();},update(time){if(!moving)return;const t=Math.min(1,(time-animationStart)/650),ease=t*t*(3-2*t);for(const[k,p]of Object.entries(parts))p.position.lerpVectors(starts[k],targets[k],ease);if(t===1){moving=false;ui();onChange();}},get stage(){return stage;},get selectedName(){return names[stage];},get ready(){return ready;},setStage};
  }
  root.CanopicAssembly={create,names};
 })(window);

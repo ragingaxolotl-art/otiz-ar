@@ -3,7 +3,7 @@
  const coffins=[['outer-coffin-ai','Outermost coffin'],['middle-coffin-ai','Middle coffin'],['inner-coffin-ai','Innermost gold coffin']].map(([id,name])=>({id,name,room:'burial'}));
  const canopic=[['canopic-heads','Four head-shaped canopic stoppers'],['canopic-chest','Calcite canopic chest and lid'],['canopic-wood','Gilded wooden canopic shrine']].map(([id,name])=>({id,name,room:'treasury'}));
  function roomOf(e){if(e.room)return e.room;if(e.placement?.room)return e.placement.room;const n=(e.note||'').toLowerCase();return ['burial','treasury','annexe','antechamber'].find(room=>n.startsWith(room))||'entrance';}
- root.TombNotebook={coffins,canopic,create({THREE:T,renderer,loadFindDetail=null,stoneStudy=null,coffinStudy=false,loadCoffinMaps=true,labelFor=entry=>entry.name,catalog=[],onOpen=()=>{},onClose=()=>{}}){
+ root.TombNotebook={coffins,canopic,create({THREE:T,renderer,loadFindDetail=null,loadSavedDetail=null,canOpen=()=>true,canSave=()=>true,stoneStudy=null,coffinStudy=false,loadCoffinMaps=true,labelFor=entry=>entry.name,catalog=[],onOpen=()=>{},onClose=()=>{}}){
  const $=id=>document.getElementById(id),dialog=$('field-notebook'),button=$('notebook-open'),frame=$('pixel-book-frame');
  const entries=new Map();let ready=false,pending=null,restoreSize=null;
  const stoneView=id=>id==='stone-sarcophagus'?stoneStudy:null;
@@ -57,7 +57,23 @@
   for(const r of bookResources(model))if(retired.has(r))r.dispose();
  }
  root.TombBookBridge={
-  bindNotes,
+  bindNotes,canSave,
+  // Restored finds start with their walking meshes. Upgrade only the one
+  // the student actually reopens, using the normal inspection loader.
+  async prepareSource(id,current){
+   const entry=entries.get(id);
+   if(!entry?.restored)return;
+   if(entry.kind==='container')prepareCoffin(entry.source(),id);
+   if(entry.kind!=='artifact'||!loadSavedDetail)return;
+   try{
+    await loadSavedDetail(entry,entry.source().clone(true),current,model=>{
+     // Watch for disposal before the inspection loader releases its copy.
+     entry.source=()=>model;
+     entry.restored=false;
+     watchSnapshot(entry);
+    });
+   }catch(error){console.warn('Showing the saved preview for '+id,error);}
+  },
   getSource(id){const e=entries.get(id);return e?.collected?e.source?.():null;},
   whenDetailed(id){
    const model=this.getSource(id);
@@ -413,6 +429,7 @@
   temporary(pending);
   notes.oninput=()=>{
    try{
+    if(!canSave())throw Error('Save changed in another tab');
     if(notes.value)root.localStorage.setItem(key,notes.value);
     else root.localStorage.removeItem(key);
     unsavedNotes.delete(key);
@@ -470,7 +487,7 @@
   if(!dialog.open){onOpen({study:true});dialog.showModal();}
   select(layers[0],row.firstElementChild);
  }
- function open(id){if(page||document.body?.classList.contains('shrine-reveal')||document.body?.classList.contains('coffin-playback'))return;pending=entries.has(id)?id:null;if(!dialog.open){onOpen();dialog.showModal();}if(!frame.getAttribute('src'))frame.src='paper-inventory/?tomb=1&v=photos-2';sync();send({kind:'tomb-book-open',id:pending});if(ready)pending=null;
+ function open(id){if(!canOpen()||page||document.body?.classList.contains('shrine-reveal')||document.body?.classList.contains('coffin-playback'))return;pending=entries.has(id)?id:null;if(!dialog.open){onOpen();dialog.showModal();}if(!frame.getAttribute('src'))frame.src='paper-inventory/?tomb=1&v=photos-2';sync();send({kind:'tomb-book-open',id:pending});if(ready)pending=null;
   // Keep focus on the dialog's close button until the book has handled
   // its open message. A hidden frame swallows a quick Escape or B.
  }
@@ -490,6 +507,15 @@
  document.addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;if(e.code==='KeyB'&&!document.querySelector('dialog[open]:not(#field-notebook)')){e.preventDefault();if(dialog.open)close();else open();}});
  let celebrated=false;
  sync();return{studyShrines,studyLayer,studyFind,prepareCoffin,prepareCanopic,get canopicArtwork(){return canopicArtwork;},
+  get ids(){return [...entries.keys()];},
+  restore(found){
+   for(const entry of found){
+    const prior=entries.get(entry.id);
+    entries.set(entry.id,{...prior,...entry,room:prior.room,collected:true,restored:true});
+   }
+   celebrated=count()===entries.size;
+   sync();
+  },
   add(entry){const prior=entries.get(entry.id),fresh=!prior?.collected;entries.set(entry.id,{...prior,...entry,room:prior?.room||roomOf(entry),collected:true});if(!page)sync();
    if(fresh){
     watchSnapshot(entry);

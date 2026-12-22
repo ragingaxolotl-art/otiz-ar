@@ -16,7 +16,7 @@
  function nextPart(fitted,found=[]){
   return parts.find(p=>canFit(p.id,found,fitted))||parts.find(p=>!fitted.includes(p.id))||null;
  }
- function create({chrome=false,T,scene,camera,height,isCollected,onVisit,onFind,onComplete=()=>{},onStudy=null,onRide=null,rideLocked=()=>false,explainRide=()=>{},message=()=>{},canAct=()=>true}){
+ function create({chrome=false,T,scene,camera,height,isCollected,onVisit,onFind,onComplete=()=>{},onFit=()=>{},onStudy=null,onRide=null,rideLocked=()=>false,explainRide=()=>{},message=()=>{},canAct=()=>true}){
   // Inside the front right rope, beside the throwing course and clear of Senet.
   const site={x:17.8,z:-57.4},group=new T.Group(),assembled=new T.Group(),staged=new T.Group(),ghosts=new T.Group();group.name='Outdoor chariot workshop';group.position.set(site.x,height(site.x,site.z)+.06,site.z);scene.add(group);group.add(assembled,staged,ghosts);assembled.position.y=ghosts.position.y=.532074*scale+.04;
   const fitted=[],models=new Map(),staging=new Map(),outlines=new Map(),labels=new Map(),ray=new T.Raycaster();let ready=false,anim=null,announced=false,lastCollected='';
@@ -137,6 +137,20 @@
   $('fit').onclick=()=>{const p=nextPart(fitted,collected());if(p)fit(p.id);else study();};
   function fit(id){if(!ready||anim||!canAct())return false;if(!atSite()){message('Visit the outdoor chariot workshop to fit your parts.');return false;}if(!canFit(id,collected(),fitted)){const p=nextPart(fitted,collected());message(p?'Fit the '+p.name.toLowerCase()+' first.':'Your chariot is already complete.');return false;}prepareHorse();const part=parts.find(p=>p.id===id),mesh=staging.get(id);group.attach(mesh);anim={part,mesh,time:0,from:mesh.position.clone(),rotation:mesh.quaternion.clone(),target:models.get(id).position.clone().multiplyScalar(scale).add(assembled.position)};ui();return true;}
   function attach(source){for(const p of parts){const node=source.getObjectByName(p.node);if(!node)throw Error('Missing chariot part '+p.node);models.set(p.id,node);const mesh=node.clone(true);mesh.position.set(p.stage[0],0,p.stage[1]);mesh.rotation.z=p.turn;mesh.scale.setScalar(scale);mesh.updateMatrixWorld(true);const bounds=new T.Box3().setFromObject(mesh);mesh.position.y=.06-bounds.min.y;mesh.visible=false;staged.add(mesh);staging.set(p.id,mesh);const tag=label(p.name,1.55);tag.position.set(p.stage[0],.2,p.stage[1]+.65);tag.visible=false;group.add(tag);labels.set(p.id,tag);const outline=node.clone(true);outline.position.multiplyScalar(scale);outline.scale.setScalar(scale);outline.traverse(o=>{if(o.isMesh){o.material=new T.MeshBasicMaterial({color:0xffe5a2,wireframe:true,transparent:true,opacity:.055,depthWrite:false});o.castShadow=false;}});outline.visible=false;ghosts.add(outline);outlines.set(p.id,outline);}ready=true;ui();}
+  function restore(ids){
+   const found=collected();
+   announced=found.length>0;
+   for(const id of ids){
+    if(!canFit(id,found,fitted))continue;
+    const mesh=staging.get(id);
+    assembled.add(mesh);
+    mesh.position.copy(models.get(id).position).multiplyScalar(scale);
+    mesh.quaternion.identity();
+    mesh.visible=true;
+    fitted.push(id);
+   }
+   ui();
+  }
   function target(point=null){if(!ready||!group.visible||anim||!atSite()||!canAct())return null;ray.setFromCamera(point||new T.Vector2(),camera);ray.far=6;
    if(onRide&&isCollected(record.id)&&rig?.horse.parent&&!rolling){
     // A generous volume around the basket avoids raycasting every spoke.
@@ -188,7 +202,7 @@
    }else pausePass();
    if(!chrome)replay.hidden=!active||!atSite()||!finished||rolling||!rig;
    document.body?.classList.toggle('at-chariot-workshop',outside&&atSite());const found=collected(),key=found.join('|');if(key!==lastCollected){lastCollected=key;for(const p of parts)staging.get(p.id)&&(staging.get(p.id).visible=found.includes(p.id)&&!fitted.includes(p.id));if(found.length&&!announced){announced=true;message('Chariot parts wait at the workshop outside. Collect all three and fit them together.');}}for(const p of parts){const tag=labels.get(p.id);if(tag)tag.visible=isCollected(p.id)&&!fitted.includes(p.id)&&anim?.part.id!==p.id;const outline=outlines.get(p.id);if(outline)outline.visible=!anim&&canFit(p.id,found,fitted);}
-   if(anim&&!paused){anim.time+=dt;const t=Math.min(1,anim.time/1.25),e=t*t*(3-2*t);anim.mesh.position.lerpVectors(anim.from,anim.target,e);anim.mesh.position.y+=Math.sin(t*Math.PI)*.7;anim.mesh.quaternion.slerpQuaternions(anim.rotation,new T.Quaternion(),e);if(t===1){const p=anim.part;assembled.attach(anim.mesh);fitted.push(p.id);globalThis.TombEffects?.cue(p===parts[0]?'wood':'snap');outlines.get(p.id).visible=false;anim=null;if(fitted.length===parts.length){
+   if(anim&&!paused){anim.time+=dt;const t=Math.min(1,anim.time/1.25),e=t*t*(3-2*t);anim.mesh.position.lerpVectors(anim.from,anim.target,e);anim.mesh.position.y+=Math.sin(t*Math.PI)*.7;anim.mesh.quaternion.slerpQuaternions(anim.rotation,new T.Quaternion(),e);if(t===1){const p=anim.part;assembled.attach(anim.mesh);fitted.push(p.id);onFit();globalThis.TombEffects?.cue(p===parts[0]?'wood':'snap');outlines.get(p.id).visible=false;anim=null;if(fitted.length===parts.length){
      // Let the last frame of the wheel animation render before moving the canvas.
      if(onStudy){
       $('parts').before($('fit'));
@@ -202,7 +216,7 @@
     else message(p.name+' fitted. '+(nextPart(fitted,found)?.hint||''));}}
    if(!paused)ui();
   }
-  return{attach,update,target,visit,fit,mount,pausePass,get passing(){return rolling;},get rideReady(){return !!rig?.horse.parent&&!rolling&&isCollected(record.id);},get fitted(){return fitted.slice();},get group(){return group;}};
+  return{attach,restore,finishedModel,update,target,visit,fit,mount,pausePass,get passing(){return rolling;},get rideReady(){return !!rig?.horse.parent&&!rolling&&isCollected(record.id);},get fitted(){return fitted.slice();},get group(){return group;}};
  }
  return{parts,record,scale,definitions,nextPart,canFit,create};
 });
