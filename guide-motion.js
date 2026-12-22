@@ -1,17 +1,17 @@
 /* Layer small, timed gestures over the guide's own animation. All targets are
    relative to the character's shoulders so the same pose fits all four rigs. */
 (function(root,factory){
- const api=factory();
+ const node=typeof module==='object'&&module.exports;
+ const api=factory(node?require('./ranger-config.js'):root.RangerConfig,node?require('./ranger-clips.js'):root.RangerClips);
  if(typeof module==='object'&&module.exports)module.exports=api;
  else root.GuideMotion=api;
-})(globalThis,function(){
+})(globalThis,function(config,clips){
  'use strict';
  const smooth=t=>(t=Math.max(0,Math.min(t,1)),t*t*(3-2*t));
  const ease=(t,start,up,hold,down)=>smooth((t-start)/up)*smooth((start+up+hold+down-t)/down);
  const angle=x=>Math.atan2(Math.sin(x),Math.cos(x));
  // +Z is forward. Each host watches their own station when they spawn.
  const stations={entrance:Math.PI,left:-2.05,senet:1.4,chariot:-1.18,right:-2.68};
- const names={hip:'Talk_with_Left_Hand_on_Hip',open:'Talk_with_Right_Hand_Open',raise:'Talk_with_Left_Hand_Raised'};
  function wristwatch(T,bones){
   const strap=new T.Mesh(new T.CylinderGeometry(.05,.053,.056,16),new T.MeshStandardMaterial({color:0x482918}));
   strap.name='Leather watch strap';
@@ -34,32 +34,61 @@
   const body=model.scene,mixer=new T.AnimationMixer(body),bones={},actions={};
   body.traverse(n=>{if(n.isBone)bones[n.name.replace(/^mixamorig:?/,'')]=n;});
   for(const clip of model.animations)actions[clip.name]=mixer.clipAction(clip);
-  let current=null,time=0,idleAge=0,watchAt=4.8+random()*2.4,watch=0,point=0;
+  const build=clips.bind(T,bones);
+  const rest=Object.fromEntries(Object.entries(bones).map(([n,b])=>[n,b.quaternion.clone()]));
+  const fingerNames=Object.keys(bones).filter(n=>/Hand.+[123]$/.test(n));
+  let current=null,time=0,watch=0,point=0,wave=0,explain=0;
   let greeting=-1,glance=0,nod=0,turn=0,pivot=null;
-  body.rotation.y=stations[role]??0;
+  let phase='',sequence=null,step=null,age=0,loading=false,dead=false,serial=0,custom=false,failed='';
   let scanAt=.35+random()*.65,scanSide=random()<.5?-1:1;
   const offset=random()*6.28,rate=.9+random()*.22;
+  body.rotation.y=stations[role]??0;
   const strap=wristwatch(T,bones);
-  const adjusted=['Neck','Head','Spine2','LeftArm','LeftForeArm','LeftHand','RightArm','RightForeArm','RightHand',
-   'LeftUpLeg','LeftLeg','LeftFoot','RightUpLeg','RightLeg','RightFoot']
+  const neutral=['Hips','Spine','Spine1','Spine2','LeftShoulder','RightShoulder','LeftUpLeg','RightUpLeg','LeftLeg','RightLeg','LeftFoot','RightFoot','LeftToeBase','RightToeBase'];
+  const hipsRest=bones.Hips.position.clone(),hipPose=hipsRest.clone();
+  const adjusted=[...neutral,'Neck','Head','LeftArm','LeftForeArm','LeftHand','RightArm','RightForeArm','RightHand',
+   ...fingerNames]
    .map(name=>bones[name]).filter(Boolean).map(bone=>({bone,original:bone.quaternion.clone()}));
   const v=()=>new T.Vector3(), q=()=>new T.Quaternion();
   const up=v().set(0,1,0),across=v().set(1,0,0),front=v().set(0,0,1);
   const facing=q(),parent=q(),rotation=q(),base=q(),local=q();
   const a=v(),b=v(),direction=v(),pole=v(),center=v(),shoulder=v(),target=v(),elbow=v(),line=v();
-  function play(key){
-   const action=actions[names[key]||key]||actions.Idle,loop=action===actions.Idle;
-   if(action===current&&loop)return;
-   action.reset().setEffectiveWeight(1).setEffectiveTimeScale(loop?rate:1);
-   action.setLoop(loop?T.LoopRepeat:T.LoopOnce,loop?Infinity:1);action.clampWhenFinished=!loop;
-   if(current&&action!==current)action.crossFadeFrom(current,.32,false);
+  function play(action,snap=false){
+   if(action===current&&!snap)return;
+   action.reset().setEffectiveWeight(1).setEffectiveTimeScale(action===actions.Idle?rate:1).setLoop(T.LoopRepeat,Infinity);
+   if(current&&action!==current){
+    if(snap)mixer.stopAllAction();else action.crossFadeFrom(current,.27,false);
+   }
    current=action.play();
+  }
+  function select(next,snap=false){
+   const stamp=++serial;
+   step=next;age=0;failed='';loading=false;
+   const info=config.byId.get(step.id);
+   if(!info.pack){play(actions.Idle,snap);return;}
+   if(actions[info.id]){play(actions[info.id],snap);return;}
+   loading=true;
+   clips.load(info).then(data=>{
+    if(dead||serial!==stamp)return;
+    actions[info.id]=mixer.clipAction(build(info,data));
+    play(actions[info.id],snap);age=0;loading=false;
+   }).catch(error=>{
+    if(dead||serial!==stamp)return;
+    failed=error.message;loading=false;play(actions.Idle);
+    console.warn('Ranger motion unavailable',error);
+   });
+  }
+  function run(slot,override=null){
+   custom=!!override;phase=slot;
+   sequence=override||config.sequence(role,slot);
+   if(override){natural=config.byId.get(sequence.steps[0].id).pack?0:1;greeting=-1;time=watch=point=wave=explain=glance=nod=turn=0;scanAt=.55;}
+   select(config.next(sequence,-1,random),custom);
   }
   // Restore the exact animation pose before advancing the mixer. Repeated
   // scans never accumulate rotations, even on a bone with a constant track.
   function sample(dt){
    for(const {bone,original} of adjusted)bone.quaternion.copy(original);
-   mixer.update(dt);
+   bones.Hips.position.copy(hipPose);mixer.update(dt);hipPose.copy(bones.Hips.position);
    for(const {bone,original} of adjusted)original.copy(bone.quaternion);
   }
   function tilt(bone,x,y,z){
@@ -84,7 +113,7 @@
    line.normalize();target.copy(shoulder).addScaledVector(line,d);
    const mid=(upperLength**2-lowerLength**2+d*d)/(2*d);
    const bend=Math.sqrt(Math.max(0,upperLength**2-mid*mid));
-   if(side==='Left')pole.set(1.25,-.60,.66);
+   if(side==='Left')pole.set(1.25,-.60,-.45);
    else pole.set(-.78,-1,-.38);
    pole.applyQuaternion(facing);
    pole.addScaledVector(line,-pole.dot(line)).normalize();
@@ -141,61 +170,163 @@
    return Math.max(-.65,Math.min(.65,p.delta*(1-fraction)));
   }
   function idle(){
-   play('Idle');idleAge=0;watchAt=4.6+random()*3;scanAt=.55;
-   greeting=-1;
+   run('idle');scanAt=.55;greeting=-1;
   }
   function welcome(){
-   greeting=0;idleAge=0;watchAt=9+random()*2;play('Welcome');
+   run('welcome');greeting=sequence.steps.length;
   }
-  function gesture(key){
-   greeting=-1;play(key);
+  function gesture(key,slot=key==='Ready'?'celebrate':'talk'){
+   greeting=-1;
+   if(phase!==slot||custom)run(slot);
   }
-  function update(dt,camera,talking=false){
-   time+=dt;
-   if(greeting>=0)greeting+=dt;
-   if(!talking)idleAge+=dt;
-   if(!current.isRunning())play('Idle');
-   sample(dt);
-   const look=stepAround(dt);
-   const active=!talking&&greeting<0&&!pivot;
-   if(active&&idleAge>watchAt+3.5)watchAt=idleAge+11+random()*9;
-   if(active&&idleAge>scanAt+2.6){scanAt=idleAge+1+random()*2.2;scanSide*=-1;}
-   const scan=active?scanSide*ease(idleAge,scanAt,.65,.83,.93):0;
-   const checking=active?ease(idleAge,watchAt,.7,1.45,.75):0;
-   const pointing=greeting>=0?ease(greeting,1.37,.72,2.05,.88):0;
-   const follow=1-Math.exp(-dt*8);
-   watch+=(checking-watch)*follow;point+=(pointing-point)*follow;
-   if(greeting>5.2){greeting=-1;scanAt=idleAge+.24;}
-   const distance=Math.max(.25,Math.hypot(camera.position.x-body.position.x,camera.position.z-body.position.z));
-   const vertical=talking?Math.max(-.22,Math.min(.24,Math.atan2(body.position.y+1.63-camera.position.y,distance))):0;
-   const pulse=Math.sin(time*1.78+offset),sway=Math.sin(time*1.03+offset);
-   const weight=1-watch-point;
-   glance+=((look+.56*scan+.085*sway)*weight+.73*point-.05*watch-glance)*follow;
-   nod+=((vertical+.058*pulse+.09*Math.abs(scan))*weight+.32*point+.77*watch-nod)*follow;
-   turn+=((.10*scan+.028*sway+.35*look)*weight+.28*point-turn)*follow;
-   body.getWorldQuaternion(facing);
-   tilt(bones.Spine2,.024*pulse+.09*watch,turn,.025*sway);
-   tilt(bones.Neck,nod*.33,glance*.31,.027*pulse);
-   tilt(bones.Head,nod*.67,glance*.69,.055*sway-.09*watch);
-   if(point>.005||watch>.005){
-    center.copy(bones.LeftArm.getWorldPosition(a)).add(bones.RightArm.getWorldPosition(b)).multiplyScalar(.5);
-    if(point>watch){
-     // On the stair lip the guide's left arm points across and down the stairs.
-     arm('Left',point,.59,-.24,-.13,1,-.32,-.31);
-    }else{
-     // Raise the wrist first, glance down, then touch the dial and withdraw.
-     const tap=ease(idleAge,watchAt+.59,.45,.35,.55);
-     arm('Left',watch,.016,-.128,.326,-1,.12,.12);
-     arm('Right',watch*tap,-.048,-.014,.322,.82,-.55,.1);
-     const normal=direction.set(.15,1,.89).applyQuaternion(facing)
-      .applyQuaternion(bones.LeftForeArm.getWorldQuaternion(parent).invert());
-     strap.rotation.y+=angle(Math.atan2(normal.x,normal.z)-strap.rotation.y)*watch;
+  const sides=['Left','Right'],down=v();
+  // Keep a neutral wrist relative to its own forearm, even when a source
+  // uses different finger axes. Limit flexion without freezing the fingers.
+  const axes={},fist={},axis=v(),from=v(),towards=v(),roll=q();
+  for(const side of sides){
+   const name=side+'Hand',sign=side==='Left'?1:-1;
+   // Thumb and fingers do not point the same way on the four bind poses.
+   const spread=bones[name+'Index1'].position.clone().sub(bones[name+'Pinky1'].position);
+   const tip=bones[name+'Middle1'].position.clone().normalize();
+   spread.addScaledVector(tip,-tip.dot(spread)).normalize();
+   axes[side]=spread;
+   for(const finger of ['Index','Middle','Ring','Pinky']){
+    const basis=q();
+    for(let n=1;n<=3;n++){
+     const id=name+finger+n;
+     const localAxis=spread.clone().applyQuaternion(q().copy(basis).invert());
+     const amount=[0,.18,.38,.22][n]*(finger==='Index'?.66:finger==='Pinky'?1.15:1);
+     fist[id]=rest[id].clone().premultiply(q().setFromAxisAngle(localAxis,-sign*amount));
+     basis.multiply(rest[id]);
     }
    }
   }
-  play('Idle');current.time=random()*current.getClip().duration;
-  return {update,gesture,idle,welcome,face,body,get checking(){return watch>.7;},
-   release(){mixer.stopAllAction();mixer.uncacheRoot(body);}};
+  function hands(info){
+   for(const side of sides){
+    const name=side+'Hand',hand=bones[name],fore=bones[side+'ForeArm'];
+    const deviation=rest[name].angleTo(hand.quaternion);
+    const limit=info.pack?.45:.26;
+    if(deviation>limit)hand.quaternion.slerp(rest[name],1-limit/deviation);
+    if(natural>.003){
+     // Turn the forearm around its length, retaining a straight wrist. At
+     // rest the thumbs face forward, and the palms face the trouser seams.
+     const sign=side==='Left'?1:-1;
+     axis.copy(hand.position).normalize();
+     from.copy(axes[side]).applyQuaternion(hand.quaternion);
+     from.addScaledVector(axis,-axis.dot(from)).normalize();
+     towards.set(-sign*.15,0,1);
+     if(side==='Right'){
+      towards.lerp(a.set(1,.12,0),wave).lerp(a.set(-1,0,0),explain);
+     }else{
+      towards.lerp(a.set(0,0,-1),watch).lerp(a.set(.1,.95,.1),point);
+      towards.y+=Math.sin(watch*Math.PI);
+     }
+     towards.applyQuaternion(facing).applyQuaternion(fore.getWorldQuaternion(parent).invert());
+     towards.addScaledVector(axis,-axis.dot(towards)).normalize();
+     const twist=Math.atan2(axis.dot(a.crossVectors(from,towards)),from.dot(towards));
+     fore.quaternion.multiply(roll.setFromAxisAngle(axis,twist*natural));
+    }
+   }
+   for(const name of fingerNames){
+    const bone=bones[name];
+    if(info.hand){
+     const delta=bone.quaternion.angleTo(rest[name]);
+     if(delta>.8)bone.quaternion.slerp(rest[name],1-.8/delta);
+    }else{
+     const open=name.startsWith('Right')?wave+explain:point;
+     bone.quaternion.copy(rest[name]);
+     if(fist[name])bone.quaternion.slerp(fist[name],.33+natural*(.67-.61*open));
+    }
+   }
+  }
+  function relax(weight,sway){
+   if(weight<.001)return;
+   for(const side of sides){
+    const sign=side==='Left'?1:-1,upper=bones[side+'Arm'],fore=bones[side+'ForeArm'];
+    aim(upper,fore,down.set(sign*.34,-1,-.08+sway*.05).applyQuaternion(facing),weight);
+    aim(fore,bones[side+'Hand'],down.set(sign*.11,-1,.18+sway*.055).applyQuaternion(facing),weight);
+    bones[side+'Hand'].quaternion.slerp(rest[side+'Hand'],weight);
+   }
+  }
+  let natural=1;
+  function update(dt,camera,talking=false){
+   time+=dt;
+   if(!loading){
+    age+=dt;
+    if(age>=step.seconds){
+     if(greeting>0&&--greeting===0)idle();
+     else{
+      const over=age-step.seconds;
+      const next=config.next(sequence,step.index,random);
+      if(next.id===step.id&&next.seconds<config.byId.get(next.id).duration)current.time=0;
+      select(next);age=over;
+     }
+    }
+   }
+   sample(dt);
+   const info=config.byId.get(step.id);
+   const builtin=!info.pack||loading||failed;
+   const follow=1-Math.exp(-dt*9);
+   natural+=((builtin||info.hand?1:0)-natural)*follow;
+   bones.Hips.position.lerp(hipsRest,natural*.95);
+   for(const name of neutral)bones[name].quaternion.slerp(rest[name],natural*.94);
+   const look=stepAround(dt),active=phase==='idle'&&!pivot;
+   if(time>scanAt+2.6){scanAt=time+1+random()*2.2;scanSide*=-1;}
+   const scan=active?scanSide*ease(time,scanAt,.65,.83,.93):0;
+   const t=age%info.duration;
+   const pulse=Math.sin(time*1.78+offset),sway=Math.sin(time*1.03+offset);
+   const factor=id=>step.id===id?1:0;
+   watch+=(factor('watch')*ease(t,.18,.7,1.9,.86)-watch)*follow;
+   point+=(factor('point')*ease(t,.46,.74,2.4,.85)-point)*follow;
+   wave+=(factor('welcome')*ease(t,.16,.55,1.82,.75)-wave)*follow;
+   explain+=(factor('explain')*ease(t,.22,.83,1.35,1.06)-explain)*follow;
+   const distance=Math.max(.25,Math.hypot(camera.position.x-body.position.x,camera.position.z-body.position.z));
+   const vertical=talking?Math.max(-.12,Math.min(.18,Math.atan2(body.position.y+1.63-camera.position.y,distance))):0;
+   const weight=(1-watch-point)*natural;
+   glance+=((look+.47*scan+.066*sway+factor('scan')*.24*Math.sin(t))*weight+.61*point-.05*watch-glance)*follow;
+   nod+=((vertical+.033*pulse+.06*Math.abs(scan)+factor('nod')*.16*(1-Math.cos(4*t)))*weight+.26*point+.65*watch-nod)*follow;
+   turn+=((.10*scan+.018*sway+.34*look)*weight+.23*point-turn)*follow;
+   body.getWorldQuaternion(facing);
+   // Neutral neck and relaxed elbows are shared by the built-in gestures.
+   // Imported clips keep their original head motion.
+   bones.Neck.quaternion.slerp(rest.Neck,natural);
+   bones.Head.quaternion.slerp(rest.Head,natural);
+   tilt(bones.Spine2,.017*pulse*natural+.07*watch,turn,.021*sway*natural);
+   tilt(bones.Neck,nod*.33,glance*.31,.014*pulse*natural);
+   tilt(bones.Head,nod*.67+.045*natural,glance*.69,.035*sway*natural-.055*watch);
+   relax(natural,sway);
+   if(point+watch+wave+explain>.002){
+    center.copy(bones.LeftArm.getWorldPosition(a)).add(bones.RightArm.getWorldPosition(b)).multiplyScalar(.5);
+    if(point>.002)arm('Left',point,.59,-.24,-.13,1,-.32,-.31);
+    if(explain>.002)arm('Right',explain,-.31,-.18+.025*pulse,.365,-.22,.06,.9);
+    if(wave>.002)arm('Right',wave,-.405+.075*Math.sin(6*t),.125,.183,.18*Math.sin(6*t),.96,.12);
+    if(watch>.002){
+     arm('Left',watch,.045,-.15,.335,-1,.12,.12);
+
+
+    }
+   }
+   hands(info);
+   if(watch>.002){
+    const normal=direction.set(.15,1,.89).applyQuaternion(facing)
+     .applyQuaternion(bones.LeftForeArm.getWorldQuaternion(parent).invert());
+    strap.rotation.y+=angle(Math.atan2(normal.x,normal.z)-strap.rotation.y)*watch;
+   }
+  }
+  function seek(seconds,camera){
+   if(loading)return;
+   const target=Math.max(0,Math.min(seconds,step.seconds-.001));
+   const warmup=Math.min(.65,target);
+   age=time=target-warmup;scanAt=.55;
+   watch=point=wave=explain=glance=nod=turn=0;
+   current.time=age%current.getClip().duration;
+   for(let i=0;i<12;i++)update(warmup/12,camera,phase!=='idle');
+  }
+  play(actions.Idle);current.time=random()*current.getClip().duration;
+  run('idle');
+  return {update,gesture,idle,welcome,face,body,run,seek,get checking(){return watch>.7;},
+   get status(){return {...step,age,loading,failed,phase};},
+   release(){dead=true;mixer.stopAllAction();mixer.uncacheRoot(body);}};
  }
  return {create};
 });

@@ -26,7 +26,7 @@
    list.replaceChildren(...(line.list?line.list.split('\n'):[]).map(item=>{
     const li=document.createElement('li');li.textContent=item;return li;
    }));
-   elapsed=0;current.gesture?.(line.gesture);
+   elapsed=0;current.gesture?.(line.gesture,line.slot);
    const choices=index+1<current.lines.length?[{label:'Next',next:true}]:current.choices;
    actions.replaceChildren();
    choices.forEach((item,i)=>{

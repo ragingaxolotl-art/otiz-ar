@@ -5,6 +5,8 @@
  else root.ValleyGuides=api;
 })(globalThis,function(root){
  'use strict';
+ const rangerConfig=root.RangerConfig||(typeof require==='function'&&require('./ranger-config.js'));
+ const say=rangerConfig.choose;
  const figures=[
   ['shawabti-nedjem','Nedjem'],['shawabti-ramose','Ramose'],['shawabti-psamtik','Psamtik'],
   ['shawabti-horudja','Horudja'],['shawabti-nesi-qa-shu','Nesi-qa-Shu'],
@@ -16,38 +18,35 @@
  function missing(id,has,revealed,clues=true){
   if(id==='entrance'||id==='chariot')return [];
   if(id==='senet')return has('senet')?[]:[clues?
-   'Look for a winding road of thirty squares. Your fingers do the walking.':'Senet board · Annexe'];
+   say(id,'board'):'Senet board · Annexe'];
   const needs=[];
-  if(!revealed)needs.push(clues?'A sleeper lies beneath layer after layer. Keep opening until you reach the last one.':
+  if(!revealed)needs.push(clues?say(id,'sleeper'):
    'Mummy · open the innermost coffin outside');
-  if(!has('throwing-sticks-ai'))needs.push(clues?'Two little crescents can fly without wings. All it takes is a flick of your wrist.':
+  if(!has('throwing-sticks-ai'))needs.push(clues?say(id,'crescents'):
    'Throwing sticks · Antechamber');
   if(id==='left'){
    const left=figures.filter(([key])=>!has(key));
    if(left.length)needs.push(clues?
-    'Seven tiny helpers wait for the king to call them to work. You’ve found '+(7-left.length)+' of 7.':
+    say(id,'helpers',{found:7-left.length}):
     'Treasury figures · '+(7-left.length)+'/7 found. Still missing '+left.map(f=>f[1]).join(', ')+'.');
   }else if(id==='right'){
-   if(!has('anubis-replica'))needs.push(clues?'A dark guardian keeps watch with pointed ears. He never barks.':'Anubis shrine · Treasury');
-   if(!shieldId(has))needs.push(clues?'Two treasures can take a blow for you. Either one will do.':'Either ceremonial shield · Annexe');
+   if(!has('anubis-replica'))needs.push(clues?say(id,'guard'):'Anubis shrine · Treasury');
+   if(!shieldId(has))needs.push(clues?say(id,'block'):'Either ceremonial shield · Annexe');
   }
   return needs;
  }
  function lines(id,needs){
   if(id==='entrance')return [
-   {gesture:'Call_Gesture',text:'Welcome to Tutankhamun’s tomb! Walk down these stairs beside me and go through the dark doorway.'},
-   {gesture:'Agree',text:'Look carefully in each room. Save your finds in the Pixel book, then walk back up these stairs to try the games in the valley.'}
+   {gesture:'Call_Gesture',text:say(id,'hello')},
+   {gesture:'Agree',slot:'celebrate',text:say(id,'return')}
   ];
   if(needs.length){
-   const intro=id==='senet'?'How about a race we can both run sitting down?':
-    id==='left'?'How’s your aim? Before we can practice, I need your sharp eyes for a little treasure hunt.':
-    'Think you can beat the clock? First, help me get this course ready.';
-   const hint=needs.length===1?{text:needs[0]}:{text:'Here are my clues. What do you make of them?',list:needs.join('\n')};
+   const intro=say(id,'intro');
+   const hint=needs.length===1?{text:needs[0]}:{text:say(id,'hint'),list:needs.map(c=>c.replace(/\s*\n\s*/g,' ')).join('\n')};
    return [{gesture:'Missing',text:intro},{gesture:id==='left'?'Confused_Scratch':'Welcome',...hint}];
   }
-  return [{gesture:'Ready',text:id==='left'?'You found all seven! Want to knock over their giant copies, smash some pots or take on the crowd?':
-   id==='right'?'The runners are awake! Race the clock or try to stop them. Hold a throw too long and they’ll block it. Watch for an opening when they jump or crawl.':
-   'Ready to race? Bring five pieces home in as few throws as you can, or take turns with a friend. Who’s playing?'}];
+  if(id==='chariot')return [];
+  return [{gesture:'Ready',text:say(id,'ready')}];
  }
  // Copies keep the original mesh and textures. Never move the collected source.
  function practiceCopy(T,source,height){
@@ -123,7 +122,6 @@
   let speaking=null,near=null,busy=false,pool=null,welcomed=false,welcomeTime=0;
   const welcome=document.createElement('aside');
   welcome.id='guide-welcome';welcome.setAttribute('role','status');welcome.hidden=true;
-  welcome.innerHTML='<strong>Welcome to Tutankhamun’s tomb!</strong>Walk down the stairs beside me and through the dark doorway.';
   if(guides)document.body.append(welcome);
   const prompt=document.createElement('button');
   prompt.id='talk-guide';prompt.hidden=true;document.body.append(prompt);
@@ -174,12 +172,13 @@
    }
   }
   function choices(s,needs){
-   if(s===entrance)return [{label:'I’ll head down the stairs'}];
-   if(needs.length)return [{label:'I’ll keep exploring'}];
-   if(s===senet)return [1,2].map(n=>({label:n===1?'One player · Solo practice':'Two players · Take turns',action:()=>onSenet(n)}));
-   const games=s===left?[['figures','Seven shabtis'],['pots','Smash the pots'],['settings','Mummy crowd']]:
-    [['pots','Pot speed run'],['chase','Stop the mummy']];
-   return games.map(([game,label])=>({label,action:()=>play(s,game)}));
+   const label=key=>say(s.id,key);
+   if(s===entrance)return [{label:label('go')}];
+   if(s===chariot)return [];
+   if(needs.length)return [{label:label('keep')}];
+   if(s===senet)return [1,2].map(n=>({label:label(n===1?'solo':'pair'),action:()=>onSenet(n)}));
+   const games=s===left?['figures','pots','settings']:['pots','chase'];
+   return games.map(game=>({label:label(game),action:()=>play(s,game)}));
   }
   function talk(s){
    if(!s||!s.wanted||!available(s)||speaking||busy||!canTalk()||distance(s)>reach||document.querySelector('dialog[open]'))return;
@@ -201,7 +200,7 @@
    welcomeTime=0;welcome.hidden=true;speaking=s;
    const angle=Math.atan2(camera.position.x-s.home.x,camera.position.z-s.home.z);
    dialogue.open({name:actor?s.name:s.place,place:actor?s.place:'Outdoor games',body:actor?.body,angle,turnTime:actor?.face(angle),
-    lines:speech,choices:replies,gesture:key=>actor?.gesture(key),
+    lines:rangerConfig.pages(speech),choices:replies,gesture:(key,slot)=>actor?.gesture(key,slot),
     end(){speaking=null;actor?.idle();}});
   }
   function unload(s){
@@ -231,6 +230,7 @@
    s.pending=true;
    try{
     const url=s===chariot?'assets/egypt/games/course-ranger.glb?v=walk-1':'assets/egypt/games/valley-'+s.model+'.glb?v=guides-1';
+    await rangerConfig.ready;
     const model=await loader.loadAsync(url);T.Cache?.remove(url);
     if(!s.wanted){dispose(model);return;}
     const body=model.scene;
@@ -279,6 +279,8 @@
     if(s===entrance&&!s.actor)continue;
     if(!s.actor&&!s.marker)gameSign(s);
     if(s===entrance&&!welcomed&&!paused&&canTalk()&&d<9){
+     const title=document.createElement('strong');title.textContent=say('entrance','title');
+     welcome.replaceChildren(title,say('entrance','directions'));
      welcomed=true;welcomeTime=6.4;s.actor.welcome();
     }
     if(s.actor&&(!paused||speaking===s))s.actor.update(dt,camera,speaking===s);

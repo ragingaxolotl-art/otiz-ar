@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#143f3c">
+<title>Ranger Studio · Tut’s Tomb</title>
+<link rel="stylesheet" href="ranger-studio.css?v=studio-1">
+<script defer src="vendor/aframe.min.js?v=outdoor-games-20261128-1"></script>
+<script defer src="ranger-catalog.js?v=studio-1"></script>
+<script defer src="ranger-config.js?v=studio-1"></script>
+<script defer src="ranger-clips.js?v=studio-1"></script>
+<script defer src="guide-motion.js?v=studio-1"></script>
+<script defer src="ranger-studio.js?v=studio-1"></script>
+</head>
+<body>
+<header>
+ <div class="brand">
+  <svg aria-hidden="true" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><circle cx="24" cy="11" r="6" fill="currentColor"/><path d="M24 38C12 34 7 27 4 13Q17 16 24 29Q30 16 44 13C41 27 36 34 24 38ZM24 38V29M9 20L20 32M39 20L28 32M13 40H35M17 44H31"/></svg>
+  <div><small>Tut’s Tomb</small><h1>Ranger Studio</h1></div>
+ </div>
+ <div id="actions"><span id="state">Saved on this browser</span>
+  <button id="undo" class="icon" title="Undo" aria-label="Undo" disabled></button><button id="redo" class="icon" title="Redo" aria-label="Redo" disabled></button>
+  <details id="files"><summary title="Settings and backup" aria-label="Settings and backup"></summary>
+   <div class="dropdown"><button id="export">Export settings</button><button id="import">Import settings</button><button id="reset">Reset this ranger</button><button id="resetAll">Reset all rangers</button></div>
+  </details>
+  <input id="file" type="file" accept=".json,application/json" hidden>
+  <button id="share">Share</button><button id="apply">Apply to Tomb</button>
+ </div>
+</header>
+<main>
+ <nav id="guides" aria-label="Choose a ranger"></nav>
+ <div id="workspace">
+  <section class="monitor" aria-label="Live ranger preview">
+   <div id="scene">
+    <svg class="sand" aria-hidden="true" viewBox="0 0 580 670" preserveAspectRatio="xMidYMax slice">
+     <defs>
+      <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#a1ceca"/><stop offset=".57" stop-color="#ffedbb"/><stop offset="1" stop-color="#f7c583"/></linearGradient>
+      <linearGradient id="ground" x2=".2" y2="1"><stop stop-color="#f7d292"/><stop offset="1" stop-color="#cf945e"/></linearGradient>
+      <linearGradient id="pylon" x2=".98" y2=".25"><stop stop-color="#ca8650"/><stop offset="1" stop-color="#ecb677"/></linearGradient>
+      <g id="pillar">
+       <path d="M2 168V15H50V168" fill="#aa6940"/><path d="M2 168V15H39V168" fill="url(#pylon)"/>
+       <path d="M0 17L-6 0H58L52 17ZM0 152H52V163H0Z" fill="#c28448"/>
+       <path d="M-6 0H43L39 17H0ZM-7 -4H59V0H-7ZM1 152H40V163H1ZM-4 163H56V172H-4Z" fill="#ecc187"/>
+       <path d="M3 37H38M3 31H38M3 124H38M3 131H38M15 52L23 62 15 72 7 62ZM15 82V111M10 89H20M26 47V116" stroke="#b17442" stroke-width="2" fill="none" opacity=".64"/>
+      </g>
+     </defs>
+     <path fill="url(#sky)" d="M0 0H580V670H0Z"/>
+     <circle cx="434" cy="186" r="88" fill="#fff5c4" opacity=".9"/>
+     <g fill="#fff9d7" opacity=".54"><path d="M0 139H178L102 135 40 117H0ZM300 223H580V201L481 207 447 215Z"/></g>
+     <path d="M0 331L85 242 153 239 240 289 339 267 438 214 502 205 580 244V485H0" fill="#e6bc80"/>
+     <path d="M437 215L482 275 513 281 578 307V238L504 205ZM85 242L143 241 250 302H199L161 289 139 263Z" fill="#d9a467"/>
+     <path d="M0 332L105 310 227 361 417 311 490 275 580 293V539H0Z" fill="#c58655" opacity=".66"/>
+     <path d="M0 390Q140 330 287 385Q495 392 580 306V490H0Z" fill="#e5ac65"/>
+     <g opacity=".83"><use href="#pillar" transform="translate(382 311) scale(.58)"/><use href="#pillar" transform="translate(434 293) scale(.74)"/><path d="M379 294L485 262V289L379 309Z" fill="#c88350"/></g>
+     <use href="#pillar" transform="translate(91 272) scale(1.08)"/><use href="#pillar" transform="translate(2 203) scale(1.53)"/>
+     <use href="#pillar" transform="translate(506 225) scale(1.32)"/>
+     <path d="M0 469L131 423 297 406 580 435V670H0Z" fill="url(#ground)"/>
+     <path d="M0 469L150 432 89 469 0 477ZM580 459L459 446 524 462 580 502ZM0 644L167 613 14 657Z" fill="#ab673f" opacity=".22"/>
+     <path d="M335 439L411 460M280 427L83 504M44 500L82 491M478 546L566 555M379 610L530 596" stroke="#ffdb92" stroke-width="3" opacity=".55"/>
+    </svg>
+    <div id="stage"></div>
+    <div class="caption"><span id="roleName"></span><button id="front" class="icon" title="Reset camera" aria-label="Reset camera"></button></div>
+    <div id="bubble" hidden></div>
+    <div id="load" role="status">Loading ranger…</div>
+    <div id="camHelp">Drag to turn &nbsp; · &nbsp; Scroll to zoom</div>
+   </div>
+   <div class="player">
+    <button id="pause" aria-label="Pause" title="Pause"></button>
+    <div><div class="now"><b id="clipName">Relaxed stance</b><span id="time"></span></div>
+     <input aria-label="Scrub motion" id="scrub" type="range" min="0" max="1000" value="0">
+    </div>
+    <select id="rate" aria-label="Preview speed"><option value=".25">¼×</option><option value=".5">½×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>
+   </div>
+  </section>
+  <section class="editor">
+   <div class="tabs"><button id="poseTab" aria-pressed="true">Poses</button><button id="lineTab" aria-pressed="false">Dialogue</button></div>
+   <div id="poses">
+    <div id="slots" aria-label="When to play"></div>
+    <section class="playlist">
+     <div class="row"><h2 id="setTitle">Idle sequence</h2><select id="order" aria-label="Playback order"><option value="cycle">In order</option><option value="shuffle">Shuffle</option></select><button id="test" class="soft">Preview</button></div>
+     <div id="steps"></div>
+    </section>
+    <section id="library">
+     <div class="row"><h2>Motion library</h2><span id="total" class="pill"></span><span class="spacer"></span><button class="plain" id="defaultSet">Reset sequence</button><button class="icon" id="expand" aria-label="Expand library" aria-expanded="false" title="Expand library"></button></div>
+     <div class="filter"><label id="searchWrap"><input type="search" id="search" placeholder="Search movements" aria-label="Search movements"></label>
+      <select id="group" aria-label="Filter motions"><option value="">All motions</option><option>Idle</option><option>Talking</option><option>Celebrating</option><option>Moving</option><option>Action</option><option>Other</option></select></div>
+     <div id="catalog" aria-label="Motion library"></div>
+    </section>
+   </div>
+   <div id="dialogue" hidden>
+    <div class="row"><h2 id="scriptTitle">Dialogue</h2><span id="lineCount" class="pill"></span><span class="spacer"></span>
+     <select id="filter" aria-label="Filter dialogue"><option value="">All lines</option><option value="welcome">Welcome</option><option value="talk">Talking</option><option value="celebrate">Celebrating</option><option value="reply">Player replies</option><option value="edited">Edited lines</option></select>
+    </div>
+    <p class="note">Add variations to alternate what a ranger says. A blank line in a speech adds a page. Editing a player reply keeps its game action.</p>
+    <div id="script"></div>
+   </div>
+  </section>
+ </div>
+</main>
+<div id="toast" role="status" hidden></div>
+<dialog id="sharing">
+ <div class="row"><h2>Share this setup</h2><button class="icon" id="close" aria-label="Close"></button></div>
+ <p>Anyone with this game link can play your version. Later edits need a new link. The regular student link stays the same.</p>
+ <label for="link">Student game link</label><input id="link" readonly>
+ <div class="row"><button id="copyLink" class="primary">Copy link</button><a id="openGame" target="_blank" rel="noopener">Open game ↗</a><button class="plain" id="editLink">Copy editor link</button></div>
+</dialog>
+</body>
+</html>
