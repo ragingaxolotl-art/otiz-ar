@@ -62,7 +62,8 @@
    ...shared,
    guard:['Guardian clue','A dark guardian keeps watch with pointed ears. He never barks.'],
    block:['Protection clue','Two treasures can take a blow for you. Either one will do.'],
-   ready:['Course unlocked','The runners are awake! Race the clock or try to stop them. Hold a throw too long and they’ll block it. Watch for an opening when they jump or crawl.','celebrate'],
+   doorway:['Doorway pair clue','Two silent twins stand face to face across a doorway. You’ve found {found} of 2.'],
+   ready:['Course unlocked','Both sentries are in place! Race the clock or try to stop the runners. Hold a throw too long and they’ll block it. Watch for an opening when they jump or crawl.','celebrate'],
    keep,pots:['Reply · Speed run','Pot speed run','reply'],chase:['Reply · Chase','Stop the mummy','reply']
   }
  };
@@ -161,7 +162,7 @@
   const packed=!!root.CompressionStream,bytes=packed?await transform(input,true):input;
   const code=btoa(Array.from(bytes,x=>String.fromCharCode(x)).join('')).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
   if(code.length>48000)throw Error('This setup is too long for a link. Use Export instead.');
-  const url=new URL(target,root.location.href);url.searchParams.set('v','studio-1');
+  const url=new URL(target,root.location.href);url.searchParams.set('v','guardians-1');
   url.hash='rangers='+(packed?'z':'u')+code;
   return url.href;
  }

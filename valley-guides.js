@@ -13,6 +13,7 @@
   ['shabti-nemes-ai','Nemes headcloth'],['shabti-khepresh-ai','Blue crown']
  ];
  const shieldId=has=>['shield-ai','shield-2-ai'].find(has);
+ const guardians=[['guardian-statue-ai','Nemes'],['guardian-khat-ai','Khat']];
  // The same discoveries unlock both editions. Only the guide-free signs
  // name the finds, even if a ranger's model fails to load.
  function missing(id,has,revealed,clues=true){
@@ -32,6 +33,10 @@
   }else if(id==='right'){
    if(!has('anubis-replica'))needs.push(clues?say(id,'guard'):'Anubis shrine · Treasury');
    if(!shieldId(has))needs.push(clues?say(id,'block'):'Either ceremonial shield · Annexe');
+   const absent=guardians.filter(([key])=>!has(key));
+   if(absent.length)needs.push(clues?
+    say(id,'doorway',{found:guardians.length-absent.length}):
+    'Doorway guardians · Antechamber · '+(guardians.length-absent.length)+'/2 found. Still missing '+absent.map(([,name])=>name).join(' and ')+'.');
   }
   return needs;
  }
@@ -98,9 +103,34 @@
    miss(){},exit(){root.removeFromParent();}
   };
  }
+ // The notebook already owns the meshes. Share their geometry and textures
+ // and keep each find on the same side regardless of collection order.
+ function showGuardians(T,mounts,camera,has,getSource){
+  for(const [i,mount] of mounts.entries()){
+   mount.visible=mount.position.distanceToSquared(camera.position)<32*32;
+   if(!mount.visible||mount.children.length)continue;
+   const [id,name]=guardians[i];
+   const source=has(id)&&getSource(id);
+   if(!source)continue;
+   const statue=practiceCopy(T,source,2.2);
+   statue.name=name+' doorway guardian';
+   // The valley has open sky instead of the chamber's reflective lighting.
+   // Let the gold catch diffuse light without changing the book's materials.
+   statue.traverse(o=>{
+    if(!o.isMesh)return;
+    const finish=material=>{
+     const copy=material.clone();
+     if(copy.isMeshStandardMaterial)copy.metalness=Math.min(copy.metalness,.58);
+     return copy;
+    };
+    o.material=Array.isArray(o.material)?o.material.map(finish):finish(o.material);
+   });
+   mount.add(statue);
+  }
+ }
  function create(options,range,course,{crowd,challenge,dispose}){
   const {T,scene,courseScene,valley,camera,loader,height,isUnlocked:has,mummyRevealed,
-   message,dialogue,onMummyMenu,onSenet,getSource,canTalk,workshop,parts}=options;
+   message,dialogue,onMummyMenu,onSenet,getSource,canTalk,workshop,parts,guardianMounts=[]}=options;
   function site(id,model,name,place,x,z,y=height(x,z)){
    const home=new T.Vector3(x,y,z);
    return {id,model,name,place,home,
@@ -262,6 +292,7 @@
   }
   function update(dt,{outside,paused}){
    const playing=range.active||course.active;
+   if(outside&&!range.active)showGuardians(T,guardianMounts,camera,has,getSource);
    if(!playing&&!busy&&pool){pool.release();pool=null;}
    if(!outside)welcomeTime=0;
    near=null;

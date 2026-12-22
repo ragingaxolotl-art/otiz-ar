@@ -93,7 +93,7 @@
   for(const type of ['pointerup','pointercancel','lostpointercapture'])control.addEventListener(type,()=>{if(strafe===side)strafe=0;});
  }
  movement.strafe=()=>strafe;
- const guides=root.TombMummy?.create({...options,scene:left,courseScene:right,valley:scene},range,course);
+ const guides=root.TombMummy?.create({...options,scene:left,courseScene:right,valley:scene,guardianMounts:layout.guardianMounts},range,course);
  // Keep the distant runner visible behind the low passage and stairs.
  const signs=layout.group.children.filter(child=>child.isSprite);
  const screen=new T.Vector3();
