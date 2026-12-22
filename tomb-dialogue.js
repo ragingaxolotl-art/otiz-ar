@@ -72,12 +72,15 @@
    elapsed+=dt;
    const {body,height=1.9,wide=false,angle=0}=current;
    current.tick?.(dt,elapsed);
-   body.rotation.y=angle;view.rotation.set(0,angle,0);
+   view.rotation.set(0,angle,0);
    const w=window.innerWidth,h=window.innerHeight,portrait=w<650&&w<h;
-   const aspect=w/h,frameHeight=height*(portrait?(wide?2:1.65):Math.max(wide?1.24:.9,(wide?1.5:1.1)/aspect));
+   // Stay wide enough to see the steps, then ease back to conversation framing.
+   const t=current.turnTime?Math.max(0,Math.min(1,(current.turnTime+.28-elapsed)/.46)):0;
+   const stepping=t*t*(3-2*t);
+   const aspect=w/h,frameHeight=height*(portrait?(wide?2:1.65):Math.max(wide?1.24:.9+.31*stepping,(wide?1.5:1.1)/aspect));
    const distance=frameHeight/(2*Math.tan(view.fov*Math.PI/360));
    const pos=body.position;
-   view.position.set(pos.x+Math.sin(angle)*distance,pos.y+height*(wide?.55:portrait?.57:.66),pos.z+Math.cos(angle)*distance);
+   view.position.set(pos.x+Math.sin(angle)*distance,pos.y+height*(wide?.55:portrait?.57:.66-.13*stepping),pos.z+Math.cos(angle)*distance);
    view.setViewOffset(w,h,portrait?0:w*.23,portrait?h*.215:0,w,h);
   }
   return {open,update,get active(){return !!current;},get view(){return current?.body?view:null;}};

@@ -190,7 +190,7 @@
     const info=root.CourseRanger.conversation({parts,has,fitted:w?.fitted||[],ready:w?.rideReady,clues});
     speech=info.lines;
     replies=info.choices.map(({label,id})=>({label,action:()=>{
-     if(id==='drive'||id==='play'){
+     if(id==='drive'||id==='play'||id==='race'){
       if(!workshop()?.mount(id))message('Wait for the horse to return to the workshop.');
      }
     }}));
@@ -199,7 +199,8 @@
     speech=[{text:needs.length?'Record these finds in your Pixel book before playing.':s===chariot?speech.at(-1).text:'Choose a game to play here.',list:needs.join('\n')}];
    }
    welcomeTime=0;welcome.hidden=true;speaking=s;
-   dialogue.open({name:actor?s.name:s.place,place:actor?s.place:'Outdoor games',body:actor?.body,angle:s===entrance?Math.PI:0,
+   const angle=Math.atan2(camera.position.x-s.home.x,camera.position.z-s.home.z);
+   dialogue.open({name:actor?s.name:s.place,place:actor?s.place:'Outdoor games',body:actor?.body,angle,turnTime:actor?.face(angle),
     lines:speech,choices:replies,gesture:key=>actor?.gesture(key),
     end(){speaking=null;actor?.idle();}});
   }

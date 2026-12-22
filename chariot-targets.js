@@ -16,8 +16,8 @@
   return items;
  }
  // Find a low arc at a fixed launch speed relative to the moving basket.
- // Aim at the predicted position only on release. Sticks never home in flight.
- function launch(C,origin,ride,dir,goal,velocity){
+ // The launch direction depends only on the pointer, terrain and motion.
+ function launch(C,origin,ride,dir,goal){
   const vx=-ride.speed*Math.sin(ride.yaw),vz=-ride.speed*Math.cos(ride.yaw);
   const speed=23,shot=C.makeShot(origin,1);
   const v=shot.velocity;
@@ -32,7 +32,7 @@
   const dx=goal.x-origin.x,dy=goal.y-origin.y,dz=goal.z-origin.z;
   let t=Math.max(.06,Math.hypot(dx,dy,dz)/speed);
   for(let i=0;i<12;i++){
-   const x=dx+(velocity.x-vx)*t,y=dy+velocity.y*t+C.gravity*t*t/2,z=dz+(velocity.z-vz)*t;
+   const x=dx-vx*t,y=dy+C.gravity*t*t/2,z=dz-vz*t;
    const d=Math.hypot(x,y,z);
    if(d<.001||t>2.1)break;
    v.x=vx+speed*x/d;v.y=speed*y/d;v.z=vz+speed*z/d;
@@ -42,7 +42,7 @@
  }
  function create({T,world,view,height,route,length,loader,practiceLoader,audio,C,crowd}){
   const root=new T.Group();root.name='Chariot throwing challenge';world.add(root);
-  const ray=new T.Raycaster(),point=new T.Vector2(),center=new T.Vector3(),expanded=new T.Box3();
+  const ray=new T.Raycaster(),point=new T.Vector2(),center=new T.Vector3();
   const flat=new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),-Math.PI/2),up=new T.Vector3(0,1,0);
   const targets=[],boxes=[],flights=[],pieces=[];
   let pool,stick,shards,loading=false,ready=false,failed=false;
@@ -170,27 +170,13 @@
    }
    t.hit.bounds.setFromCenterAndSize(center,t.hit.size);
   }
-  function aim(x,y){
-   view.updateMatrixWorld(true);ray.setFromCamera(point.set(x,y),view);
-   let best=null,near=29;
-   for(const b of boxes){
-    if(b.broken)continue;
-    const distance=b.bounds.distanceToPoint(view.position);
-    if(distance>near)continue;
-    const pad=Math.min(.42,.075+distance*.014);
-    const hit=ray.ray.intersectBox(expanded.copy(b.bounds).expandByScalar(pad),center);
-    if(hit&&hit.distanceTo(view.position)<near){best=b;near=hit.distanceTo(view.position);}
-   }
-   return best;
-  }
-  const still=new T.Vector3();
   function groundAim(){
    // Find the patch of sand under the pointer at the instant of release.
    const below=d=>{
     ray.ray.at(d,center);
     return center.y<=height(center.x,center.z)+.025;
    };
-   for(let d=1;d<=29;d++){
+   for(let d=1;d<=12;d++){
     if(!below(d))continue;
     let lo=d-1,hi=d;
     for(let i=0;i<9;i++){
@@ -202,20 +188,19 @@
    return null;
   }
   function plan(x,y,s){
-   const b=aim(x,y),dir=ray.ray.direction;
-   const goal=b?b.bounds.getCenter(center):groundAim();
-   // Start at the basket, below the eye. Keep open-air throws exactly
-   // on the pointer's bearing even when looking across the chariot.
-   const origin=goal?new T.Vector3(0,-.43,-.68).applyQuaternion(view.quaternion).add(view.position)
-    :ray.ray.at(.55,new T.Vector3());
-   if(!goal)origin.y-=.43;
-   return launch(C,origin,s,dir,goal,b?.velocity||still);
+   view.updateMatrixWorld(true);
+   ray.setFromCamera(point.set(x,y),view);
+   // Sight the throw at 12 metres, or on nearer sand. No target positions
+   // or velocities enter the calculation. Players must lead moving targets.
+   const goal=groundAim()||ray.ray.at(12,center);
+   const origin=new T.Vector3(0,-.43,-.68).applyQuaternion(view.quaternion).add(view.position);
+   return launch(C,origin,s,ray.ray.direction,goal);
   }
   // Sample the same trajectory as fire(), without advancing the game.
   // Predict moving obstacles by testing in each one's moving frame.
   const a=new T.Vector3(),b=new T.Vector3(),sample=new T.Vector3();
   function preview(x,y,s,visit){
-   if(!ready||s.free||hits===total)return;
+   if(!ready||s.free||s.kind==='race'||s.finished||hits===total)return;
    const shot=plan(x,y,s);
    let prev=shot.origin,t=0;
    visit(prev);
@@ -237,7 +222,7 @@
    }
   }
   function fire(x,y,s){
-   if(!ready||cooldown>0||hits===total||s.free)return false;
+   if(!ready||cooldown>0||hits===total||s.free||s.kind==='race'||s.finished)return false;
    if(Math.abs(s.speed)<.5){tell('Start moving to throw');return false;}
    const shot=plan(x,y,s);
    shot.object=stick.clone(true);shot.object.scale.setScalar(.72);shot.object.position.copy(shot.origin);
@@ -266,8 +251,8 @@
    }else{shatter(t);tell('Pot smashed!');}
   }
   function update(dt,ride){
-   root.visible=!ride.free;
-   if(!ready||ride.free)return;
+   root.visible=!ride.free&&ride.kind!=='race';
+   if(!ready||!root.visible)return;
    time+=dt;cooldown=Math.max(0,cooldown-dt);
    for(const t of targets)place(t,dt);
    for(let i=flights.length-1;i>=0;i--){
@@ -295,10 +280,10 @@
   function status(){
    if(failed)return 'Targets unavailable · Restart to retry';
    if(!ready)return 'Loading throwing sticks and targets…';
-   if(hits===total)return 'All targets hit in '+throws+' throws! Restart to play again.';
-   return time<until?notice:'Aim at a pot, balloon or mummy · Click, tap or press E to throw';
+   if(hits===total)return 'All targets hit in '+throws+' throws!';
+   return time<until?notice:'Drag to look · Release, tap or press E to throw';
   }
-  return{reset,clear,update,fire,preview,status,get score(){return hits+' / '+total+' targets';},get ready(){return ready&&hits<total;},get hits(){return hits;}};
+  return{reset,clear,update,fire,preview,status,get loaded(){return ready;},get complete(){return hits===total;},get throws(){return throws;},get score(){return hits+' / '+total+' targets';},get ready(){return ready&&hits<total;},get hits(){return hits;}};
  }
  return{create,layout,launch,total};
 });

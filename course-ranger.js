@@ -26,7 +26,8 @@
    }else{
     const next=parts.find(p=>!fitted.includes(p.id));
     if(next){
-     lines.push({gesture:'open',text:clues?'You found all three pieces! Put them together at the workshop beside me.':
+     lines.push({gesture:'open',text:clues?'You found all three pieces! Start with the place to stand. Either twin can go on next.':
+      fitted.length===1?'Fit either wheel next. You can choose which side goes first.':
       'You found all three pieces! Walk over to the workshop beside me and fit the '+next.name.toLowerCase()+'.'});
     }else{
      lines.push({gesture:'open',text:(clues?'Our ride':'The chariot')+' is ready! Examine it and save it in your Pixel book. Then we can ride.'});
@@ -38,18 +39,16 @@
     'Watch the horse pull the chariot. We can hop aboard when it comes back.'});
    choices.push({label:'I’ll watch',id:'close'});
   }else{
-   lines.push({gesture:'raise',text:clues?'Now we’ve got a ride! See those targets up high? Some even float.':
-    'Now we’ve got a ride! See those pots on the pillars and the ones hanging from balloons?'});
+   lines.push({gesture:'raise',text:'Ready to ride? Race through the gold flags, try the pots or explore the valley on your own.'});
    if(!sticks){
     lines.push({gesture:'hip',text:clues?
-     'Want to hit the targets? Look for a pair of crescents that fly without wings. Until then, let’s go for a drive!':
-     'If only we had something to hit the targets with… I spotted some curved throwing sticks in the Antechamber. You can still take the horse for a drive.'});
+     'Want to hit the targets? Look for a pair of crescents that fly without wings. We can still race or go exploring!':
+     'Find the throwing sticks in the Antechamber to unlock the pot challenge. You can still race or explore.'});
    }else{
-    lines.push({gesture:'open',text:(clues?'You’re all set!':'You found the throwing sticks!')+
-     ' Keep moving, aim with the yellow circle and follow the dotted line. Can you hit all 18 targets?'});
+    lines.push({gesture:'open',text:'I can let the horse lead for three laps, or you can take the reins. Think you can hit all 18 targets? Try the pot challenge!'});
    }
-   choices.push({label:'Just drive',id:'drive'});
-   if(sticks)choices.push({label:'Drive & throw',id:'play'});
+   if(sticks)choices.push({label:'Pot challenge',id:'play'});
+   choices.push({label:'Flag race · Time trial',id:'race'},{label:'Free range · Just drive',id:'drive'});
   }
   return {lines,choices};
  }

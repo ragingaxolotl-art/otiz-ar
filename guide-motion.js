@@ -9,6 +9,8 @@
  const smooth=t=>(t=Math.max(0,Math.min(t,1)),t*t*(3-2*t));
  const ease=(t,start,up,hold,down)=>smooth((t-start)/up)*smooth((start+up+hold+down-t)/down);
  const angle=x=>Math.atan2(Math.sin(x),Math.cos(x));
+ // +Z is forward. Each host watches their own station when they spawn.
+ const stations={entrance:Math.PI,left:-2.05,senet:1.4,chariot:-1.18,right:-2.68};
  const names={hip:'Talk_with_Left_Hand_on_Hip',open:'Talk_with_Right_Hand_Open',raise:'Talk_with_Left_Hand_Raised'};
  function wristwatch(T,bones){
   const strap=new T.Mesh(new T.CylinderGeometry(.05,.053,.056,16),new T.MeshStandardMaterial({color:0x482918}));
@@ -33,11 +35,13 @@
   body.traverse(n=>{if(n.isBone)bones[n.name.replace(/^mixamorig:?/,'')]=n;});
   for(const clip of model.animations)actions[clip.name]=mixer.clipAction(clip);
   let current=null,time=0,idleAge=0,watchAt=4.8+random()*2.4,watch=0,point=0;
-  let greeting=-1,glance=0,nod=0,turn=0,initialized=false;
+  let greeting=-1,glance=0,nod=0,turn=0,pivot=null;
+  body.rotation.y=stations[role]??0;
   let scanAt=.35+random()*.65,scanSide=random()<.5?-1:1;
   const offset=random()*6.28,rate=.9+random()*.22;
   const strap=wristwatch(T,bones);
-  const adjusted=['Neck','Head','Spine2','LeftArm','LeftForeArm','LeftHand','RightArm','RightForeArm','RightHand']
+  const adjusted=['Neck','Head','Spine2','LeftArm','LeftForeArm','LeftHand','RightArm','RightForeArm','RightHand',
+   'LeftUpLeg','LeftLeg','LeftFoot','RightUpLeg','RightLeg','RightFoot']
    .map(name=>bones[name]).filter(Boolean).map(bone=>({bone,original:bone.quaternion.clone()}));
   const v=()=>new T.Vector3(), q=()=>new T.Quaternion();
   const up=v().set(0,1,0),across=v().set(1,0,0),front=v().set(0,0,1);
@@ -89,6 +93,53 @@
    aim(fore,hand,direction.subVectors(target,elbow),weight);
    aim(hand,bones[side+'HandMiddle1'],direction.set(fx,fy,fz).applyQuaternion(facing),weight);
   }
+  function face(yaw){
+   const from=body.rotation.y,delta=angle(yaw-from);
+   if(Math.abs(delta)<.06){pivot=null;return 0;}
+   const duration=.32+.86*Math.abs(delta)/Math.PI;
+   pivot={from,delta,duration,age:0,pairs:Math.abs(delta)>1.7?2:1};
+   return duration;
+  }
+  // Follow the alternating plant and lift of the walking turn. Solve the
+  // knees on each rig so the planted boot stays behind as the hips rotate.
+  const ankle=q(),footTurn=q(),hip=v();
+  function plant(side,relative,lift){
+   const thigh=bones[side+'UpLeg'],calf=bones[side+'Leg'],foot=bones[side+'Foot'];
+   footTurn.setFromAxisAngle(up,relative);
+   foot.getWorldQuaternion(ankle).premultiply(footTurn);
+   foot.getWorldPosition(target).sub(body.position).applyQuaternion(footTurn).add(body.position);
+   target.y+=lift;
+   thigh.getWorldPosition(hip);
+   const u=calf.position.length(),l=foot.position.length();
+   line.subVectors(target,hip);
+   const d=Math.min(u+l-.0001,Math.max(.05,line.length()));
+   line.normalize();
+   const mid=(u*u-l*l+d*d)/(2*d);
+   pole.set(side==='Left'?.12:-.12,0,1).applyQuaternion(facing);
+   pole.addScaledVector(line,-pole.dot(line)).normalize();
+   elbow.copy(hip).addScaledVector(line,mid).addScaledVector(pole,Math.sqrt(Math.max(0,u*u-mid*mid)));
+   const weight=smooth((Math.abs(relative)+lift*5)*5);
+   aim(thigh,calf,direction.subVectors(elbow,hip),weight);
+   aim(calf,foot,direction.subVectors(target,elbow),weight);
+   calf.getWorldQuaternion(parent).invert().multiply(ankle);
+   foot.quaternion.slerp(parent,weight);
+  }
+  function stepAround(dt){
+   if(!pivot)return 0;
+   const p=pivot,t=Math.min(1,(p.age+=dt)/p.duration);
+   const fraction=smooth(t);
+   body.rotation.y=p.from+p.delta*fraction;
+   body.getWorldQuaternion(facing);
+   const stride=Math.min(p.pairs-1,Math.floor(t*p.pairs));
+   for(const side of ['Left','Right']){
+    const first=(side==='Left')===(p.delta>0);
+    const swing=smooth((t*p.pairs-stride)*2-(first?0:1));
+    const fractionFoot=(stride+swing)/p.pairs;
+    plant(side,(fractionFoot-fraction)*p.delta,.085*Math.min(1,Math.abs(p.delta)*1.6)*Math.sin(Math.PI*swing));
+   }
+   if(t===1)pivot=null;
+   return Math.max(-.65,Math.min(.65,p.delta*(1-fraction)));
+  }
   function idle(){
    play('Idle');idleAge=0;watchAt=4.6+random()*3;scanAt=.55;
    greeting=-1;
@@ -105,11 +156,8 @@
    if(!talking)idleAge+=dt;
    if(!current.isRunning())play('Idle');
    sample(dt);
-   const dx=camera.position.x-body.position.x,dz=camera.position.z-body.position.z;
-   const distance=Math.max(.25,Math.hypot(dx,dz));
-   const towards=Math.atan2(dx,dz);
-   if(!initialized){body.rotation.y=towards;initialized=true;}
-   const active=!talking&&greeting<0;
+   const look=stepAround(dt);
+   const active=!talking&&greeting<0&&!pivot;
    if(active&&idleAge>watchAt+3.5)watchAt=idleAge+11+random()*9;
    if(active&&idleAge>scanAt+2.6){scanAt=idleAge+1+random()*2.2;scanSide*=-1;}
    const scan=active?scanSide*ease(idleAge,scanAt,.65,.83,.93):0;
@@ -118,19 +166,13 @@
    const follow=1-Math.exp(-dt*8);
    watch+=(checking-watch)*follow;point+=(pointing-point)*follow;
    if(greeting>5.2){greeting=-1;scanAt=idleAge+.24;}
-   if(!talking){
-    const delta=angle(towards-body.rotation.y);
-    // The eyes lead a turn. Avoid pivoting the entire body for small steps.
-    const desired=delta-Math.max(-.19,Math.min(.19,delta));
-    body.rotation.y+=Math.min(2.6*dt,Math.max(-2.6*dt,desired*follow));
-   }
-   const look=talking?0:Math.max(-.52,Math.min(.52,angle(towards-body.rotation.y)));
-   const vertical=talking?0:Math.max(-.22,Math.min(.24,Math.atan2(body.position.y+1.63-camera.position.y,distance)));
+   const distance=Math.max(.25,Math.hypot(camera.position.x-body.position.x,camera.position.z-body.position.z));
+   const vertical=talking?Math.max(-.22,Math.min(.24,Math.atan2(body.position.y+1.63-camera.position.y,distance))):0;
    const pulse=Math.sin(time*1.78+offset),sway=Math.sin(time*1.03+offset);
    const weight=1-watch-point;
    glance+=((look+.56*scan+.085*sway)*weight+.73*point-.05*watch-glance)*follow;
    nod+=((vertical+.058*pulse+.09*Math.abs(scan))*weight+.32*point+.77*watch-nod)*follow;
-   turn+=((.10*scan+.028*sway)*weight+.28*point-turn)*follow;
+   turn+=((.10*scan+.028*sway+.35*look)*weight+.28*point-turn)*follow;
    body.getWorldQuaternion(facing);
    tilt(bones.Spine2,.024*pulse+.09*watch,turn,.025*sway);
    tilt(bones.Neck,nod*.33,glance*.31,.027*pulse);
@@ -152,7 +194,7 @@
    }
   }
   play('Idle');current.time=random()*current.getClip().duration;
-  return {update,gesture,idle,welcome,body,get checking(){return watch>.7;},
+  return {update,gesture,idle,welcome,face,body,get checking(){return watch>.7;},
    release(){mixer.stopAllAction();mixer.uncacheRoot(body);}};
  }
  return {create};
