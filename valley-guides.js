@@ -223,7 +223,7 @@
   settings.id='mummy-offer';settings.setAttribute('aria-label','Mummy crowd settings');
   settings.innerHTML=`<form method="dialog"><p class="mummy-kicker">Left range</p>
     <h2>Mummy crowd</h2>
-    <p>Knock down every mummy and all seven shabtis on the walls. Watch for spin jumps. Throw when a shield turns away.</p>
+    <p>Knock down every mummy and all seven shabtis on the walls. ${guides?'Watch for ducks, dives and catches.':'Watch for spin jumps.'} Throw when a shield turns away.</p>
     <label>Movement <select name="motion"><option value="walk">Wander</option><option value="stay">Stay in place</option></select></label>
     <label>Mummies <select name="size"><option value="0">Random (8–10)</option>${[8,9,10].map(n=>'<option>'+n+'</option>').join('')}</select></label>
     <button value="play"><strong>Start throwing</strong></button><button value="cancel">Maybe later</button></form>`;
@@ -239,12 +239,21 @@
    }
    busy=true;
    const chase=site===right,session=chase?course:range;
+   let reactions;
    try{
     if(!session.ready){message('Getting the throwing sticks ready…');await options.prepareGames();}
     if(game==='crowd'||game==='chase'){
      message('Waking the mummies…');
      const file=chase?'tiny-mummy.glb?v=run-5':'orange-mummy.glb?v=3';
      const model=await loader.loadAsync('assets/egypt/games/'+file);
+     if(guides&&game==='crowd'){
+      try{
+       const module=await import('./mummy-reactions.mjs?v=1');
+       reactions=await module.prepare(T,loader,model);
+      }catch(error){
+       console.warn('Extra mummy animations unavailable. Using regular crowd.',error);
+      }
+     }
      if(!available(site)||!canTalk()||distance(site)>reach){dispose(model);return;}
      pool=crowd(T,model,chase);
      (chase?courseScene:scene).add(pool.host.body);
@@ -262,7 +271,7 @@
      if(!available(site)||!canTalk()||distance(site)>reach||requirements(site).length)return;
      const shieldTemplate=practiceCopy(T,shield,1.28);
      const stage=figureGame(T,scene,getSource);
-     target=challenge(T,pool,{number:Number(data.get('size')),stage,shieldTemplate,stationary:data.get('motion')==='stay'});
+     target=challenge(T,pool,{number:Number(data.get('size')),stage,shieldTemplate,reactions,stationary:data.get('motion')==='stay'});
     }
     await session.start({hosted:true,target});
    }catch(err){console.warn('Valley game failed to start',err);message('The game could not load. Try again here in a moment.');}

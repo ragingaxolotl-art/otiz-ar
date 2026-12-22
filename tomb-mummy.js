@@ -170,7 +170,7 @@
   return {restore,apply,hands:limbs.map(l=>l.hand).filter(Boolean)};
  }
 
- function challenge(T,pool,{number=0,stationary=false,stage,shieldTemplate,random=Math.random}){
+ function challenge(T,pool,{number=0,stationary=false,stage,shieldTemplate,reactions,random=Math.random}){
   // Local to the throwing line. Stagger the walkers between the side walls
   // and keep the rear ones on the player's side of the low ledges.
   const slots=[[-2.42,-5.8],[2.33,-6.7],[-6.58,-6.12],[6.6,-6.04],
@@ -198,6 +198,7 @@
   const gaits={Wander:.57,Retreat:-.58,Hurry:1.36,Veer:1.25,Backpedal:-1.16};
   const strides=Object.keys(gaits);
   let origin,hits,phase,wait,flip,firstGait,firstRest,falls,lastFall;
+  const moves=reactions?.({C:root.PotGameCore,members,random,stationary,inside,space,rest});
   function bounds(m){
    const body=m.player.body;
    body.updateMatrixWorld(true);
@@ -205,6 +206,7 @@
    m.boxes[0].bounds.setFromCenterAndSize(center,headSize);
    center.set(0,.53,0).add(body.position);
    m.boxes[1].bounds.setFromCenterAndSize(center,torsoSize);
+   moves?.bounds(m);
   }
   // A standing target is a point. From the moment it is hit, reserve the
   // whole segment from its feet to the final position of its head.
@@ -214,7 +216,9 @@
     const t=Math.max(0,Math.min(o.length,dx*o.sx+dz*o.sz));
     dx-=t*o.sx;dz-=t*o.sz;
    }
-   return dx*dx+dz*dz;
+   let gap=dx*dx+dz*dz;
+   if(o.action?.reserve)for(const p of o.action.reserve)gap=Math.min(gap,(x-p.x)**2+(z-p.z)**2);
+   return gap;
   }
   function space(x,z,m){
    let r=stage.clearance(x,z);
@@ -323,11 +327,14 @@
     if(y<-.18||side*side+Math.max(0,y-top)**2>radius*radius)continue;
     hit={point,t,shield:true};
    }
-   return hit;
+   return moves?moves.barrier(a,b,hit):hit;
   }
   const start={x:0,z:root.PotGameCore.throwingStance};
   function walk(m,dt,practice=start){
    const body=m.player.body;
+   if(moves?.step(m,dt,practice,origin)){
+    bounds(m);pool.shadow(m.i,body,0);return;
+   }
    m.time-=dt;
    if(m.time<=0){
     if(stationary||(m.speed&&random()<.53))rest(m);
@@ -376,7 +383,7 @@
    walk(m,0);
   }
   function clear(){
-   for(const m of members){m.pose.restore();m.shield?.removeFromParent();}
+   for(const m of members){moves?.clear(m);m.pose.restore();m.shield?.removeFromParent();}
    pool.hide();members.length=targets.length=0;
   }
   function reset(at){
@@ -387,6 +394,7 @@
    const count=number?Math.min(10,Math.max(8,Math.floor(number))):8+Math.floor(random()*3);
    while(members.length<count)add();
    targets.push(...stage.targets);
+   moves?.reset();
   }
   function fall(m){
    if(!falls.length)falls=['Fall','Stumble','Tumble'];
@@ -469,13 +477,13 @@
    if(target.figure)return stage.hit(target);
    const m=members.find(m=>m.boxes.includes(target));
    if(!m||m.state!=='live')return;
-   m.pose.restore();m.blocking=false;m.shield?.removeFromParent();
+   moves?.clear(m);m.pose.restore();m.blocking=false;m.shield?.removeFromParent();
    hits++;fall(m);
    for(const box of m.boxes){box.broken=true;box.blocking=false;}
    const left=members.length-hits;
    return left?(left===1?'One mummy still standing.':left+' mummies still standing.'):stage.ready?'Mummies down! Finish the shabtis.':'All targets down!';
   }
-  return {targets,reset,update,hit,miss(){},barrier,
+  return {targets,reset,update,hit,miss(){},barrier,thrown:moves?.thrown,
    exit(){clear();stage.exit();handle.geometry.dispose();handle.material.dispose();},
    get count(){return members.length+stage.count;},
    get score(){return hits+'/'+members.length+' mummies · '+stage.hits+'/'+stage.count+' shabtis';},
