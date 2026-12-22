@@ -11,44 +11,43 @@
   ['shabti-nemes-ai','Nemes headcloth'],['shabti-khepresh-ai','Blue crown']
  ];
  const shieldId=has=>['shield-ai','shield-2-ai'].find(has);
- function missing(id,has,revealed){
+ // The same discoveries unlock both editions. Only the guide-free signs
+ // name the finds, even if a ranger's model fails to load.
+ function missing(id,has,revealed,clues=true){
   if(id==='entrance'||id==='chariot')return [];
-  if(id==='senet')return has('senet')?[]:['Senet board · Annexe'];
+  if(id==='senet')return has('senet')?[]:[clues?
+   'Look for a winding road of thirty squares. Your fingers do the walking.':'Senet board · Annexe'];
   const needs=[];
-  if(!revealed)needs.push('Mummy · open the innermost coffin outside');
-  if(!has('throwing-sticks-ai'))needs.push('Throwing sticks · Antechamber');
+  if(!revealed)needs.push(clues?'A sleeper lies beneath layer after layer. Keep opening until you reach the last one.':
+   'Mummy · open the innermost coffin outside');
+  if(!has('throwing-sticks-ai'))needs.push(clues?'Two little crescents can fly without wings. All it takes is a flick of your wrist.':
+   'Throwing sticks · Antechamber');
   if(id==='left'){
    const left=figures.filter(([key])=>!has(key));
-   if(left.length)needs.push('Treasury figures · '+(7-left.length)+'/7 found. Still missing '+left.map(f=>f[1]).join(', ')+'.');
+   if(left.length)needs.push(clues?
+    'Seven tiny helpers wait for the king to call them to work. You’ve found '+(7-left.length)+' of 7.':
+    'Treasury figures · '+(7-left.length)+'/7 found. Still missing '+left.map(f=>f[1]).join(', ')+'.');
   }else if(id==='right'){
-   if(!has('anubis-replica'))needs.push('Anubis shrine · Treasury');
-   if(!shieldId(has))needs.push('Either ceremonial shield · Annexe');
+   if(!has('anubis-replica'))needs.push(clues?'A dark guardian keeps watch with pointed ears. He never barks.':'Anubis shrine · Treasury');
+   if(!shieldId(has))needs.push(clues?'Two treasures can take a blow for you. Either one will do.':'Either ceremonial shield · Annexe');
   }
   return needs;
  }
  function lines(id,needs){
-  const list=needs.join('\n');
   if(id==='entrance')return [
    {gesture:'Call_Gesture',text:'Welcome to Tutankhamun’s tomb! Walk down these stairs beside me and go through the dark doorway.'},
    {gesture:'Agree',text:'Look carefully in each room. Save your finds in the Pixel book, then walk back up these stairs to try the games in the valley.'}
   ];
   if(needs.length){
-   const wants=needs.map(need=>{
-    if(need.startsWith('Mummy'))return 'a mummy';
-    if(need.startsWith('Throwing'))return 'something to throw';
-    if(need.startsWith('Treasury'))return need.includes('0/7')?'some targets to hit':'the rest of our seven targets';
-    if(need.startsWith('Anubis'))return 'the power of Anubis';
-    return 'something to block with';
-   });
-   const wish=id==='senet'?'If only we had a game to play on this table! Look for the Senet board in the Annexe.':
-    'If only we had '+(wants.length===1?wants[0]:wants.slice(0,-1).join(', ')+' and '+wants.at(-1))+'!';
-   return [{gesture:'Missing',text:wish},{gesture:id==='left'?'Confused_Scratch':'Welcome',
-    text:id==='senet'?'Add the board to your Pixel book, then come back for a game.':
-     'Here’s what we still need. Record your finds in the Pixel book.',list}];
+   const intro=id==='senet'?'How about a race we can both run sitting down?':
+    id==='left'?'How’s your aim? Before we can practice, I need your sharp eyes for a little treasure hunt.':
+    'Think you can beat the clock? First, help me get this course ready.';
+   const hint=needs.length===1?{text:needs[0]}:{text:'Here are my clues. What do you make of them?',list:needs.join('\n')};
+   return [{gesture:'Missing',text:intro},{gesture:id==='left'?'Confused_Scratch':'Welcome',...hint}];
   }
-  return [{gesture:'Ready',text:id==='left'?'You found all seven shabtis! Try knocking over their giant practice copies, smash some pots or take on the mummies. What shall we play?':
-   id==='right'?'Anubis has awakened the runners! Race the clock or stop the mummies. Hold a throw too long and they’ll raise their shields. They have to lower them to jump or crawl.':
-   'You brought the Senet board! Bring five pieces home in as few throws as you can, or take turns with a friend. Who’s playing?'}];
+  return [{gesture:'Ready',text:id==='left'?'You found all seven! Want to knock over their giant copies, smash some pots or take on the crowd?':
+   id==='right'?'The runners are awake! Race the clock or try to stop them. Hold a throw too long and they’ll block it. Watch for an opening when they jump or crawl.':
+   'Ready to race? Bring five pieces home in as few throws as you can, or take turns with a friend. Who’s playing?'}];
  }
  // Copies keep the original mesh and textures. Never move the collected source.
  function practiceCopy(T,source,height){
@@ -108,16 +107,17 @@
    return {id,model,name,place,home,
     box:new T.Box3(new T.Vector3(x-.57,y-.1,z-.48),new T.Vector3(x+.57,y+1.98,z+.48))};
   }
+  const clues=options.guides!==false;
+  const guides=!!root.GuideMotion&&clues;
   const left=site('left','range','Range guide','Left · Throwing range',-25,-50,Math.max(height(-25,-50),height(-28,-52)+.073));
   const right=site('right','run','Running guide','Right · Obstacle course',35.2,-39.6);
-  const senet=site('senet','senet','Senet keeper','Senet table',10.5,-57.25);
+  const senet=site('senet','senet','Table keeper',clues?'Games table':'Senet table',10.5,-57.25);
   const entrance=site('entrance','range','Tomb guide','Tomb entrance',3.94,-19.4);
-  const chariot=site('chariot','course','Chariot ranger','Chariot workshop',19.65,-58.45,height(19.65,-58.45)+.07);
-  const guides=!!root.GuideMotion&&options.guides!==false;
+  const chariot=site('chariot','course','Course ranger',clues?'Riding course':'Chariot workshop',19.65,-58.45,height(19.65,-58.45)+.07);
   const sites=guides?[entrance,left,senet,chariot,right]:[left,senet,chariot,right];
   const ray=new T.Raycaster(),middle=new T.Vector2();
   const distance=s=>Math.hypot(camera.position.x-s.home.x,camera.position.z-s.home.z,camera.position.y-s.home.y-1.55);
-  const requirements=s=>missing(s.id,has,mummyRevealed());
+  const requirements=s=>missing(s.id,has,mummyRevealed(),clues);
   const available=s=>!!s.actor||!guides||s.failed;
   const reach=3.9;
   let speaking=null,near=null,busy=false,pool=null,welcomed=false,welcomeTime=0;
@@ -187,7 +187,7 @@
    let replies=choices(s,needs),speech=lines(s.id,needs);
    if(s===chariot){
     const w=workshop();
-    const info=root.CourseRanger.conversation({parts,has,fitted:w?.fitted||[],ready:w?.rideReady});
+    const info=root.CourseRanger.conversation({parts,has,fitted:w?.fitted||[],ready:w?.rideReady,clues});
     speech=info.lines;
     replies=info.choices.map(({label,id})=>({label,action:()=>{
      if(id==='drive'||id==='play'){
@@ -195,7 +195,7 @@
      }
     }}));
    }
-   if(!actor){
+   if(!clues){
     speech=[{text:needs.length?'Record these finds in your Pixel book before playing.':s===chariot?speech.at(-1).text:'Choose a game to play here.',list:needs.join('\n')}];
    }
    welcomeTime=0;welcome.hidden=true;speaking=s;
