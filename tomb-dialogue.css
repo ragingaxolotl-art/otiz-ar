@@ -48,6 +48,7 @@ body:has(#valley-talk[open]) > :not(#viewport,#valley-talk,script,style){visibil
 }
 @media(max-width:620px) and (orientation:portrait){
  #guide-welcome,#talk-guide{top:24dvh;left:50%;right:auto;transform:translateX(-50%);max-width:90vw;padding:9px 12px}
+ #guide-welcome{left:auto;right:10px;top:22.5dvh;transform:none;max-width:67vw;font-size:13px}
 }
 @media(max-height:490px){
  #guide-welcome,#talk-guide{font-size:12px;max-width:46vw;top:56px;padding:7px 10px}

@@ -111,7 +111,7 @@
   const left=site('left','range','Range guide','Left · Throwing range',-25,-50,Math.max(height(-25,-50),height(-28,-52)+.073));
   const right=site('right','run','Running guide','Right · Obstacle course',35.2,-39.6);
   const senet=site('senet','senet','Senet keeper','Senet table',10.5,-57.25);
-  const entrance=site('entrance','range','Tomb guide','Tomb entrance',4.06,-19.95);
+  const entrance=site('entrance','range','Tomb guide','Tomb entrance',3.94,-19.4);
   const chariot=site('chariot','course','Chariot ranger','Chariot workshop',19.65,-58.45,height(19.65,-58.45)+.07);
   const guides=!!root.GuideMotion&&options.guides!==false;
   const sites=guides?[entrance,left,senet,chariot,right]:[left,senet,chariot,right];
