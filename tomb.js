@@ -1044,11 +1044,14 @@
  areas.show('outside',false);
  // The valley needs the staircase and doorway, but no indoor meshes.
  let interiorLoad;
- async function prepareInterior(){
-  const g=await loader.loadAsync('assets/egypt/walkthrough/tomb-rooms.glb?v=packed-1',event=>{
+ function loadShell(){
+  return once('room-shell',()=>loader.loadAsync('assets/egypt/walkthrough/tomb-rooms.glb?v=packed-1',event=>{
    if(!travel)return;
    progress('Downloading the tomb…',event.loaded,event.total);
-  });
+  }));
+ }
+ async function prepareInterior(){
+  const g=await loadShell();
   if(travel){progress('Preparing the walls and floors…');await paint();}
   tomb=g.scene;tomb.scale.setScalar(.0254);tomb.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;const mats=Array.isArray(o.material)?o.material:[o.material];if(mats.every(m=>m.name.startsWith('Lisanne_'))){o.visible=false;return}for(const m of mats){m.envMapIntensity=.12;m.side=T.DoubleSide;if(m.name.startsWith('tut_tomb_')){m.polygonOffset=true;m.polygonOffsetFactor=-2;m.polygonOffsetUnits=-2}}colliders.push(o)}});tomb.updateMatrixWorld(true);window.EntryGeometry.openEntry(T,tomb);// Open only the entry route for the teaching staircase.
    areas.shell(tomb);
@@ -1150,12 +1153,41 @@
   });
   return study;
  }
+ function exhibitSource(def){
+  if(def.id==='burial-shrine-207-ai')return 'assets/egypt/exterior/models/shrine-207.glb';
+  if(def.id==='painted-chest')return 'assets/egypt/models/painted-chest-opening.glb';
+  return def.src||'assets/egypt/walkthrough/'+def.file+'.glb';
+ }
+ // Only fill the Mac source caches. Placement, collision, reflections and
+ // the first draw still belong to the loading screen at the doorway.
+ async function warmEntrance(){
+  const outside=()=>areas.active==='outside'&&!travel&&!visited.has('corridor')&&!document.hidden;
+  if(!outside()||navigator.connection?.saveData)return;
+  await loadShell();
+  const sources=new Set();
+  for(const room of Rooms.connected('corridor')){
+   for(const e of exhibits){
+    if(e.room===room&&!e.openingOnly&&!e.deferred)sources.add(exhibitSource(e.def));
+   }
+  }
+  // Hand off to the normal loader on entry. It shares pending requests
+  // and can retry a failed download without losing the completed ones.
+  const queue=sources.values();
+  async function warmNext(){
+   while(outside()){
+    const next=queue.next();
+    if(next.done)return;
+    await walk.loadAsync(next.value);
+   }
+  }
+  await Promise.all([warmNext(),warmNext()]);
+ }
  async function loadExhibit(e){
   if(e.ready)return;
   const packed=e.def.id==='burial-shrine-207-ai';
   if(packed){
    // Keep the transportable shell separate from the opening assembly.
-   const preview=await walk.loadAsync('assets/egypt/exterior/models/shrine-207.glb');
+   const preview=await walk.loadAsync(exhibitSource(e.def));
    // Only the reduced copy needs new normals.
    if(!window.TombMac)preview.scene.traverse(o=>{if(o.isMesh)o.geometry.computeVertexNormals();});
    e.model=normalize(preview.scene.clone(true),e.def.size);
@@ -1163,14 +1195,14 @@
    e.model.scale.set(...e.def.displayDimensions.map((n,i)=>n/size.getComponent(i)));
   }
   else if(e.def.id==='canopic'){e.canopic=window.CanopicAssembly.create({THREE:T,loader:walk,chrome:!window.TombMac,study:mode==='landscape',message:text=>{if(!studyDialog.open)toast(text);},onChange:()=>{if(held?.canopic)held.clipQuaternion=null;containerCollectionUI();}});await e.canopic.init();e.model=normalize(e.canopic.root,e.def.size);}
-  else if(e.def.id==='painted-chest'){e.cabinet=window.HeadrestCabinet.create({THREE:T,loader:walk,baseUrl:'',contents:window.PaintedChestContents.items,boxFile:'assets/egypt/models/painted-chest-opening.glb',boxId:'painted-chest',boxName:'Carter 21 · Painted chest',lidNode:'removable-lid',lidMotion:'lift',onChange:()=>{cabinetUI();containerCollectionUI();},onStatus:message=>{if(held===e&&cabinetRun?.opening&&message.includes('could not load'))retryCabinet();}});await e.cabinet.init();window.TombDisplay.fitPaintedLining(e.cabinet.root);e.model=normalize(e.cabinet.root,e.def.size);}
+  else if(e.def.id==='painted-chest'){e.cabinet=window.HeadrestCabinet.create({THREE:T,loader:walk,baseUrl:'',contents:window.PaintedChestContents.items,boxFile:exhibitSource(e.def),boxId:'painted-chest',boxName:'Carter 21 · Painted chest',lidNode:'removable-lid',lidMotion:'lift',onChange:()=>{cabinetUI();containerCollectionUI();},onStatus:message=>{if(held===e&&cabinetRun?.opening&&message.includes('could not load'))retryCabinet();}});await e.cabinet.init();window.TombDisplay.fitPaintedLining(e.cabinet.root);e.model=normalize(e.cabinet.root,e.def.size);}
   else if(e.def.id==='headrest-cabinet'){e.cabinet=window.HeadrestCabinet.create({THREE:T,loader:walk,onStatus:message=>{
    if(held!==e)return;
    if(cabinetRun?.opening&&message.includes('could not load'))retryCabinet();
    else toast(message);
   }});await e.cabinet.init();e.model=normalize(e.cabinet.root,e.def.size);}
   else{
-   const assetUrl=e.def.src||'assets/egypt/walkthrough/'+e.def.file+'.glb';
+   const assetUrl=exhibitSource(e.def);
    const nested=e.def.id==='nested-coffins-ai';
    const [gltf,crook,mask]=nested?await Promise.all([
     clearingCoffins.open(fullFiles?loader:studyCoffinLoader()),
@@ -1359,6 +1391,7 @@
  arrival.ready();
  $('welcome').hidden=false;resize();
  desktop?.ready();
+ if(desktop)paint().then(warmEntrance).catch(error=>console.warn('Tomb preload interrupted. Entry can retry.',error));
  if(testRun){
   await setMode('landscape');
   testRun.ready({
