@@ -12,7 +12,7 @@
  ];
  const shieldId=has=>['shield-ai','shield-2-ai'].find(has);
  function missing(id,has,revealed){
-  if(id==='entrance')return [];
+  if(id==='entrance'||id==='chariot')return [];
   if(id==='senet')return has('senet')?[]:['Senet board · Annexe'];
   const needs=[];
   if(!revealed)needs.push('Mummy · open the innermost coffin outside');
@@ -29,8 +29,8 @@
  function lines(id,needs){
   const list=needs.join('\n');
   if(id==='entrance')return [
-   {gesture:'Call_Gesture',text:'Over here! The steps lead into Tutankhamun’s tomb. Want to come inside?'},
-   {gesture:'Agree',text:'Look for the curved throwing sticks in the first chamber. Save your finds in the Pixel book and bring them back to the guides outside.'}
+   {gesture:'Call_Gesture',text:'Welcome to Tutankhamun’s tomb! Walk down these stairs beside me and go through the dark doorway.'},
+   {gesture:'Agree',text:'Look carefully in each room. Save your finds in the Pixel book, then walk back up these stairs to try the games in the valley.'}
   ];
   if(needs.length){
    const wants=needs.map(need=>{
@@ -101,34 +101,33 @@
   };
  }
  function create(options,range,course,{crowd,challenge,dispose}){
-  const {T,scene,courseScene,valley,camera,loader,height,isUnlocked:has,mummyRevealed,onVisit,
-   message,dialogue,onMummyMenu,onSenet,enterTomb,getSource,canTalk}=options;
+  const {T,scene,courseScene,valley,camera,loader,height,isUnlocked:has,mummyRevealed,
+   message,dialogue,onMummyMenu,onSenet,getSource,canTalk,workshop,parts}=options;
   function site(id,model,name,place,x,z,y=height(x,z)){
-   const home=new T.Vector3(x,y,z),side=id==='entrance'?-1:1;
-   return {id,model,name,place,home,meeting:{x,z:z+side*2.75},look:{x,z,y:y+1.19},retry:0,
+   const home=new T.Vector3(x,y,z);
+   return {id,model,name,place,home,
     box:new T.Box3(new T.Vector3(x-.57,y-.1,z-.48),new T.Vector3(x+.57,y+1.98,z+.48))};
   }
   const left=site('left','range','Range guide','Left · Throwing range',-25,-50,Math.max(height(-25,-50),height(-28,-52)+.073));
   const right=site('right','run','Running guide','Right · Obstacle course',35.2,-39.6);
   const senet=site('senet','senet','Senet keeper','Senet table',10.5,-57.25);
-  const entrance=site('entrance','range','Tomb guide','Tomb entrance',4.02,-17.65);
-  const sites=[entrance,left,senet,right],ray=new T.Raycaster(),middle=new T.Vector2();
-  const distance=s=>Math.hypot(camera.position.x-s.home.x,camera.position.z-s.home.z);
+  const entrance=site('entrance','range','Tomb guide','Tomb entrance',4.06,-19.95);
+  const chariot=site('chariot','course','Chariot ranger','Chariot workshop',19.65,-58.45,height(19.65,-58.45)+.07);
+  const guides=!!root.GuideMotion&&options.guides!==false;
+  const sites=guides?[entrance,left,senet,chariot,right]:[left,senet,chariot,right];
+  const ray=new T.Raycaster(),middle=new T.Vector2();
+  const distance=s=>Math.hypot(camera.position.x-s.home.x,camera.position.z-s.home.z,camera.position.y-s.home.y-1.55);
   const requirements=s=>missing(s.id,has,mummyRevealed());
-  let speaking=null,near=null,request=null,busy=false,pool=null;
+  const available=s=>!!s.actor||!guides||s.failed;
+  const reach=3.9;
+  let speaking=null,near=null,busy=false,pool=null,welcomed=false,welcomeTime=0;
+  const welcome=document.createElement('aside');
+  welcome.id='guide-welcome';welcome.setAttribute('role','status');welcome.hidden=true;
+  welcome.innerHTML='<strong>Welcome to Tutankhamun’s tomb!</strong>Walk down the stairs beside me and through the dark doorway.';
+  if(guides)document.body.append(welcome);
   const prompt=document.createElement('button');
   prompt.id='talk-guide';prompt.hidden=true;document.body.append(prompt);
   prompt.onclick=()=>{if(near)talk(near);};
-  const panel=document.getElementById('outside-transport');
-  const toggle=document.createElement('button');
-  toggle.id='guides-toggle';toggle.setAttribute('aria-controls','outside-activities course-outside-activities');
-  function expand(open){
-   toggle.setAttribute('aria-expanded',String(open));
-   toggle.textContent=open?'Close guides ×':'Game guides ▾';
-  }
-  expand(false);toggle.onclick=()=>expand(toggle.getAttribute('aria-expanded')!=='true');
-  panel.insertBefore(toggle,document.getElementById('outside-activities'));
-  panel.addEventListener('click',e=>{if(e.target.closest('.outside-activities button'))expand(false);});
   const settings=document.createElement('dialog');
   settings.id='mummy-offer';settings.setAttribute('aria-label','Mummy crowd settings');
   settings.innerHTML=`<form method="dialog"><p class="mummy-kicker">Left range</p>
@@ -155,11 +154,11 @@
      message('Waking the mummies…');
      const file=chase?'tiny-mummy.glb?v=run-5':'orange-mummy.glb?v=3';
      const model=await loader.loadAsync('assets/egypt/games/'+file);
-     if(!site.actor||!canTalk()||distance(site)>7){dispose(model);return;}
+     if(!available(site)||!canTalk()||distance(site)>reach){dispose(model);return;}
      pool=crowd(T,model,chase);
      (chase?courseScene:scene).add(pool.host.body);
     }
-    if(!site.actor||!canTalk()||distance(site)>7||requirements(site).length)return;
+    if(!available(site)||!canTalk()||distance(site)>reach||requirements(site).length)return;
     let target=null;
     if(game==='figures')target=figureGame(T,scene,getSource);
     if(game==='chase')target=root.MummyChase.create(T,pool,Math.random,practiceCopy(T,getSource(shieldId(has)),1.62));
@@ -168,59 +167,72 @@
      target=challenge(T,pool,{number:Number(data.get('size')),obstacles:data.get('cover')==='cover',stationary:data.get('motion')==='stay'});
     }
     await session.start({hosted:true,target});
-   }catch(err){console.warn('Valley game failed to start',err);message('The game could not load. Talk to the guide to retry.');}
+   }catch(err){console.warn('Valley game failed to start',err);message('The game could not load. Try again here in a moment.');}
    finally{
     busy=false;
     if(!session.active&&pool){pool.release();pool=null;}
    }
   }
   function choices(s,needs){
-   if(s===entrance||needs.length)return [{label:'Enter the tomb',action:enterTomb}];
+   if(s===entrance)return [{label:'I’ll head down the stairs'}];
+   if(needs.length)return [{label:'I’ll keep exploring'}];
    if(s===senet)return [1,2].map(n=>({label:n===1?'One player · Solo practice':'Two players · Take turns',action:()=>onSenet(n)}));
    const games=s===left?[['figures','Seven shabtis'],['pots','Smash the pots'],['settings','Mummy crowd']]:
     [['pots','Pot speed run'],['chase','Stop the mummy']];
    return games.map(([game,label])=>({label,action:()=>play(s,game)}));
   }
-  function motion(s,key,loop=false){
-   const actor=s.actor,action=actor.actions[key]||actor.actions.Welcome;
-   if(action===actor.current&&loop)return;
-   action.reset().setEffectiveWeight(1).setEffectiveTimeScale(1);
-   action.setLoop(loop?T.LoopRepeat:T.LoopOnce,loop?Infinity:1);
-   action.clampWhenFinished=!loop;
-   if(actor.current&&action!==actor.current)action.crossFadeFrom(actor.current,.26,false);
-   actor.current=action.play();
-  }
   function talk(s){
-   if(!s.actor||speaking||busy||!canTalk()||distance(s)>7||document.querySelector('dialog[open]'))return;
-   expand(false);
-   const needs=requirements(s);
-   speaking=s;request=null;
-   dialogue.open({name:s.name,place:s.place,body:s.actor.model.scene,angle:s===entrance?Math.PI:0,
-    lines:lines(s.id,needs),choices:choices(s,needs),gesture:key=>motion(s,key),
-    end(){speaking=null;motion(s,'Idle',true);}});
-  }
-  function visit(s){
-   if(!canTalk()||busy)return;
-   if(s.actor&&distance(s)<5){talk(s);return;}
-   onVisit(s.meeting,s.look,'guide');request=s;
-  }
-  for(const [id,s,text] of [['outside-pot-game',left,'Left · Throwing range'],['course-outside-pot-game',right,'Right · Run & throw'],['outside-senet-table',senet,'Senet table']]){
-   const b=document.getElementById(id);
-   b.textContent=text;b.disabled=false;b.onclick=()=>visit(s);
+   if(!s||!s.wanted||!available(s)||speaking||busy||!canTalk()||distance(s)>reach||document.querySelector('dialog[open]'))return;
+   const actor=s.actor,needs=requirements(s);
+   let replies=choices(s,needs),speech=lines(s.id,needs);
+   if(s===chariot){
+    const w=workshop();
+    const info=root.CourseRanger.conversation({parts,has,fitted:w?.fitted||[],ready:w?.rideReady});
+    speech=info.lines;
+    replies=info.choices.map(({label,id})=>({label,action:()=>{
+     if(id==='drive'||id==='play'){
+      if(!workshop()?.mount(id))message('Wait for the horse to return to the workshop.');
+     }
+    }}));
+   }
+   if(!actor){
+    speech=[{text:needs.length?'Record these finds in your Pixel book before playing.':s===chariot?speech.at(-1).text:'Choose a game to play here.',list:needs.join('\n')}];
+   }
+   welcomeTime=0;welcome.hidden=true;speaking=s;
+   dialogue.open({name:actor?s.name:s.place,place:actor?s.place:'Outdoor games',body:actor?.body,angle:s===entrance?Math.PI:0,
+    lines:speech,choices:replies,gesture:key=>actor?.gesture(key),
+    end(){speaking=null;actor?.idle();}});
   }
   function unload(s){
+   if(s.marker){
+    s.marker.removeFromParent();
+    s.marker.material.map.dispose();s.marker.material.dispose();
+    s.marker=null;
+   }
    if(!s.actor)return;
-   const {model,mixer}=s.actor;
-   mixer.stopAllAction();mixer.uncacheRoot(model.scene);
-   dispose(model);s.actor=null;
+   s.actor.release();dispose(s.modelData);s.modelData=s.actor=null;
+  }
+  function gameSign(s){
+   const canvas=document.createElement('canvas');
+   canvas.width=512;canvas.height=108;
+   const c=canvas.getContext('2d');
+   c.fillStyle='#153732';c.fillRect(0,0,512,108);
+   c.strokeStyle='#deb967';c.lineWidth=4;c.strokeRect(5,5,502,98);
+   c.textAlign='center';c.fillStyle='#ffecbf';c.font='bold 38px Georgia';
+   c.fillText(s.place.replace(/^(Left|Right) · /,''),256,53,470);
+   c.fillStyle='#ebc173';c.font='bold 21px system-ui';c.fillText('GAME OPTIONS',256,86);
+   const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;
+   const sign=new T.Sprite(new T.SpriteMaterial({map}));
+   sign.name='Game sign · '+s.id;sign.position.copy(s.home);sign.position.y+=1.36;
+   sign.scale.set(1.86,.394,1);valley.add(sign);s.marker=sign;
   }
   async function load(s){
    s.pending=true;
    try{
-    const url='assets/egypt/games/valley-'+s.model+'.glb?v=guides-1';
+    const url=s===chariot?'assets/egypt/games/course-ranger.glb?v=walk-1':'assets/egypt/games/valley-'+s.model+'.glb?v=guides-1';
     const model=await loader.loadAsync(url);T.Cache?.remove(url);
     if(!s.wanted){dispose(model);return;}
-    const body=model.scene,mixer=new T.AnimationMixer(body);
+    const body=model.scene;
     body.name='Valley guide · '+s.id;body.position.copy(s.home);
     body.traverse(o=>{
      if(!o.isSkinnedMesh)return;
@@ -238,50 +250,61 @@
     });
     const shadow=new T.Mesh(new T.CircleGeometry(.4,20),new T.MeshBasicMaterial({color:0x553419,opacity:.24,transparent:true,depthWrite:false}));
     shadow.rotation.x=-Math.PI/2;shadow.position.y=.012;shadow.scale.y=.67;body.add(shadow);
-    s.actor={model,mixer,actions:Object.fromEntries(model.animations.map(c=>[c.name,mixer.clipAction(c)]))};
-    valley.add(body);motion(s,s===entrance?'Call_Gesture':'Idle',s!==entrance);mixer.update(0);
+    s.modelData=model;
+    s.actor=root.GuideMotion.create(T,model,s.id);
+    valley.add(body);s.actor.update(0,camera);
    }catch(error){
-    s.retry=performance.now()+8000;request=null;
-    console.warn('Guide unavailable',error);message('The guide is still loading. Try again in a moment.');
+    if(s.modelData)dispose(s.modelData);
+    s.modelData=s.actor=null;s.failed=true;
+    console.warn('Using the local game menu without the guide',error);
    }finally{s.pending=false;}
   }
   function update(dt,{outside,paused}){
    const playing=range.active||course.active;
    if(!playing&&!busy&&pool){pool.release();pool=null;}
+   if(!outside)welcomeTime=0;
    near=null;
    for(const s of sites){
     const d=distance(s);
-    s.wanted=outside&&!playing&&d<(s.wanted?13:10);
+    s.wanted=outside&&!playing&&d<(s.wanted?12:9.8);
     if(!s.wanted){
-     if(request===s)request=null;
      if(s!==speaking)unload(s);
      continue;
     }
-    if(!s.actor){if(!s.pending&&performance.now()>=s.retry)load(s);continue;}
-    const {model,mixer,current}=s.actor;
-    model.scene.visible=true;
-    if(s!==speaking)model.scene.rotation.y=Math.atan2(camera.position.x-s.home.x,camera.position.z-s.home.z);
-    if(!paused||speaking===s){
-     if(!current.isRunning())motion(s,'Idle',true);
-     mixer.update(dt);
+    if(!available(s)){
+     if(!s.pending)load(s);
+     continue;
     }
-    if(d<5&&(!near||d<distance(near)))near=s;
-    if(request===s){request=null;talk(s);}
+    if(s===entrance&&!s.actor)continue;
+    if(!s.actor&&!s.marker)gameSign(s);
+    if(s===entrance&&!welcomed&&!paused&&canTalk()&&d<9){
+     welcomed=true;welcomeTime=6.4;s.actor.welcome();
+    }
+    if(s.actor&&(!paused||speaking===s))s.actor.update(dt,camera,speaking===s);
+    if(d<=reach&&(!near||d<distance(near)))near=s;
    }
-   prompt.hidden=!near||!canTalk()||busy||!!speaking;
+   const free=canTalk()&&!busy&&!speaking&&!paused;
+   if(free)welcomeTime=Math.max(0,welcomeTime-dt);
+   welcome.hidden=!(free&&welcomeTime>0&&entrance.actor&&entrance.wanted&&near!==entrance);
+   prompt.hidden=!near||!free;
    if(near&&!prompt.hidden){
-    const text=near===entrance?'Enter the tomb? · Talk to guide':'Talk to '+near.name.toLowerCase();
+    const text=near.actor?'Talk to '+near.name.toLowerCase():near.place+' · Options';
     if(prompt.textContent!==text)prompt.textContent=text;
    }
   }
   function target(point){
    if(!canTalk()||busy||speaking)return null;
    ray.setFromCamera(point||middle,camera);
-   for(const s of sites)if(s.actor&&distance(s)<6&&ray.ray.intersectsBox(s.box))
+   for(const s of sites)if(s.wanted&&s.actor&&distance(s)<=reach&&ray.ray.intersectsBox(s.box))
     return {verb:'Talk',label:'Talk to '+s.name.toLowerCase(),action:()=>talk(s)};
+   // Match the keyboard/controller aim area of a standing host. Pointer
+   // clicks can also reach either end of the wider game sign.
+   for(const s of sites)if(s.marker&&distance(s)<=reach&&
+    (ray.ray.intersectsBox(s.box)||ray.intersectObject(s.marker).length))
+    return {verb:'Choose',label:s.place,action:()=>talk(s)};
    return null;
   }
-  return {left,right,update,target,visitCourse:()=>visit(right),visitRange:()=>visit(left),visitSenet:()=>visit(senet)};
+  return {update,target};
  }
  return {create,figures,figureGame,practiceCopy,missing,lines};
 });

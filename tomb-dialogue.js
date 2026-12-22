@@ -50,6 +50,7 @@
   function open(speaker){
    if(current||document.querySelector('dialog[open]'))return;
    current=speaker;index=0;held=true;pause(true);
+   menu.classList.toggle('game-menu',!speaker.body);
    menu.querySelector('.talk-place').textContent=speaker.place;
    menu.querySelector('h2').textContent=speaker.name;
    menu.showModal();show();
@@ -67,6 +68,7 @@
    }
    held=pressed;
    if(!current)return;
+   if(!current.body)return;
    elapsed+=dt;
    const {body,height=1.9,wide=false,angle=0}=current;
    current.tick?.(dt,elapsed);
@@ -78,7 +80,7 @@
    view.position.set(pos.x+Math.sin(angle)*distance,pos.y+height*(wide?.55:portrait?.57:.66),pos.z+Math.cos(angle)*distance);
    view.setViewOffset(w,h,portrait?0:w*.23,portrait?h*.215:0,w,h);
   }
-  return {open,update,get active(){return !!current;},get view(){return current?view:null;}};
+  return {open,update,get active(){return !!current;},get view(){return current?.body?view:null;}};
  }
 
  return {create};

@@ -27,40 +27,29 @@ body:has(#valley-talk[open]) > :not(#viewport,#valley-talk,script,style){visibil
  #valley-talk p{margin:7px 0 12px}
  #valley-talk button{font-size:14px;padding:8px 12px;margin-top:6px}
 }
-:is(#talk-ranger,#talk-guide){position:fixed;left:50%;transform:translateX(-50%);top:70px;z-index:44;background:#143936;color:#ffe3a3;border:1px solid #f6ce73;box-shadow:0 3px 9px #25180955;font-weight:700;padding:10px 16px;border-radius:11px}
-:is(#talk-ranger,#talk-guide)[hidden],body:has(dialog[open]) :is(#talk-ranger,#talk-guide),body.cardboard :is(#talk-ranger,#talk-guide){display:none}
-@media(max-width:920px){:is(#talk-ranger,#talk-guide){top:116px}}
-
 #valley-talk ul{font-size:.9em;line-height:1.38;padding-left:1.2em;margin:-.35em 0 1em}
 #valley-talk li{margin:.4em 0}
 #valley-talk li::marker{color:#f3c66c}
-#talk-guide{width:max-content;max-width:85vw;cursor:pointer}
-#outside-transport #guides-toggle,.quiet-view #talk-guide{display:none}
-@media(max-width:980px),(max-height:600px){
- body:not(.at-chariot-workshop) #outside-transport:has(#outside-study[hidden]){
-  top:57px;right:12px;width:192px;max-height:calc(100dvh - 125px);
-  padding:6px 8px;border-radius:10px;z-index:46
- }
- body:not(.at-chariot-workshop) #outside-transport:has(#outside-study[hidden]) #guides-toggle{
-  display:block;color:#ffdf97;margin:0;font-weight:bold
- }
- body:not(.at-chariot-workshop) #outside-transport:has(#outside-study[hidden]):has(#guides-toggle[aria-expanded=false]){
-  background:none;border:none;width:144px;padding:0;box-shadow:none
- }
- body:not(.at-chariot-workshop) #outside-transport:has(#outside-study[hidden]) #guides-toggle[aria-expanded=false]~.outside-activities{display:none}
- #outside-transport #guides-toggle[aria-expanded=true]~.outside-activities button{padding:6px;margin:4px 0;min-height:36px}
- #talk-guide{font-size:14px;top:63px}
+#valley-talk.game-menu[open]{align-items:center;justify-content:center}
+#valley-talk.game-menu section{width:min(440px,94vw);max-height:92dvh;margin:0}
+#valley-talk.game-menu::backdrop{background:#11242280}
+#talk-guide,#guide-welcome{
+ position:fixed;left:50%;transform:translateX(-50%);top:70px;z-index:44;
+ width:max-content;max-width:86vw;padding:10px 16px;border-radius:12px;text-align:center;
+ background:#12312ef5;color:#ffe1a4;border:1px solid #f6ce73;box-shadow:0 3px 10px #25180955;
+ font:700 16px/1.4 system-ui;cursor:pointer
 }
-@media(max-width:650px){
- #talk-guide{top:clamp(135px,24dvh,203px);font-size:14px}
+#guide-welcome{color:#fff3d9;font-size:14px;font-weight:500;cursor:default;pointer-events:none;padding:12px 20px}
+#guide-welcome strong{display:block;font:bold 21px/1.35 Georgia,serif;color:#ffda85;margin-bottom:3px}
+:is(#talk-guide,#guide-welcome)[hidden],body:is(.cardboard,.quiet-view,:has(dialog[open])) :is(#talk-guide,#guide-welcome){display:none}
+@media(max-width:960px){
+ #guide-welcome,#talk-guide{top:65px;left:auto;right:14px;transform:none;max-width:55vw;font-size:14px}
+ #guide-welcome strong{font-size:18px}
 }
-@media(max-height:480px) and (orientation:landscape){
- #talk-guide{top:60px;font-size:13px;padding:8px 10px}
+@media(max-width:620px) and (orientation:portrait){
+ #guide-welcome,#talk-guide{top:24dvh;left:50%;right:auto;transform:translateX(-50%);max-width:90vw;padding:9px 12px}
 }
-@media(max-width:650px) and (orientation:portrait){
- #talk-guide{top:clamp(188px,26dvh,246px);right:12px;left:auto;transform:none;max-width:57vw}
- body:has(#talk-guide:not([hidden])) #movement-status{display:none}
-}
-@media(max-height:480px) and (orientation:landscape) and (min-width:740px){
- #talk-guide{top:12px}
+@media(max-height:490px){
+ #guide-welcome,#talk-guide{font-size:12px;max-width:46vw;top:56px;padding:7px 10px}
+ #guide-welcome strong{font-size:16px}
 }

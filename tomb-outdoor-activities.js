@@ -70,7 +70,8 @@
   allowed:()=>!root.ValleyGuides||!root.ValleyGuides.missing(side,options.isUnlocked,options.mummyRevealed()).length,
   loader:options.practiceLoader||options.loader,onRangeExit(position,goal,hosted){
   focusRange(null);
-  if(hosted)options.onRangeExit(mummy[side].meeting,mummy[side].look,'guide');
+  // The player's walking position stays put throughout an isolated game.
+  if(hosted)options.onRangeExit();
   else options.onRangeExit(position,goal);
  }});
  const range=root.TombOutdoorGames.create({...games('left'),scene:left,tableScene:scene}),course=root.TombOutdoorGames.create({...games('right'),scene:right,speedRun:!!root.MummyChase,site,prefix:'course-',includeTable:false,course:movement,height:()=>origin.y-.06,courseExitLabel:'Explore outside · Esc'}),status=document.createElement('aside');status.className='throw-course-status';status.hidden=true;status.setAttribute('aria-label','Course progress');status.innerHTML='<strong id="course-stage">Start · run and throw</strong><p id="course-instruction">Double-tap W / Shift runs · Space jumps · C crouches</p><small id="course-progress" role="status"></small>';document.body.append(status);
@@ -92,7 +93,7 @@
   for(const type of ['pointerup','pointercancel','lostpointercapture'])control.addEventListener(type,()=>{if(strafe===side)strafe=0;});
  }
  movement.strafe=()=>strafe;
- const mummy=root.TombMummy?.create({...options,scene:left,courseScene:right,valley:scene},range,course);
+ const guides=root.TombMummy?.create({...options,scene:left,courseScene:right,valley:scene},range,course);
  // Keep the distant runner visible behind the low passage and stairs.
  const signs=layout.group.children.filter(child=>child.isSprite);
  const screen=new T.Vector3();
@@ -148,7 +149,7 @@
    paused=state.paused;
    if(!course.active)range.update(dt,state);
    if(!range.active)course.update(dt,state);
-   mummy?.update(dt,state);
+   guides?.update(dt,state);
    const leftLive=range.active&&!(range.challenge?range.challenge.complete:range.potsDone);
    const rightLive=course.active&&!(course.challenge?course.challenge.complete:course.timedFinish);
    focusRange(leftLive?left:rightLive?right:null);
@@ -178,16 +179,11 @@
    if(course.active)locateRunner(camera);
    return active;
   },
+  leaveValley(){guides?.update(0,{outside:false,paused:true});},
   target(point){
    if(this.active)return null;
-   const host=mummy?.target(point);
-   if(host)return host;
-   const item=range.target(point);
-   if(item&&mummy)item.action=item.label==='Senet table'?mummy.visitSenet:mummy.visitRange;
-   if(item)return item;
-   const entrance=course.target(point);
-   if(entrance&&mummy?.right)entrance.action=mummy.visitCourse;
-   return entrance;
+   if(guides)return guides.target(point);
+   return range.target(point)||course.target(point);
   },
   interact(point){const item=this.target(point);if(!item)return false;item.action();return true;},
   exit(){if(range.active)range.exit();if(course.active)course.exit();},cancelCharge(){range.cancelCharge();course.cancelCharge();}

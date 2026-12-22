@@ -31,7 +31,7 @@
   }};
  }
 
- function mount({T,scene,camera,renderer,graphics,firstSettings,defs,labelFor,visitExhibit,visitRoom,
+ function mount({T,scene,camera,renderer,graphics,firstSettings,visitRoom,
                  toggleCrouch,setMode,viewerFit,settings}){
   const body=new T.Group();
   scene.add(body);
@@ -46,13 +46,6 @@
   $('swap-eyes').onchange=e=>viewerFit.set({...settings(),swap:e.target.checked});
   $('crouch').onclick=toggleCrouch;
   $('mac-controls').onclick=()=>$('help-button').click();
-  const exhibits=$('exhibit-select');
-  // Use the same classroom labels here and on the inspection page.
-  for(const def of defs)exhibits.add(new Option(labelFor(def),def.id));
-  $('teacher-code').addEventListener('input',()=>{
-   defs.forEach((def,i)=>{exhibits.options[i+1].text=labelFor(def);});
-  });
-  exhibits.onchange=()=>{$('travel-menu').open=false;if(exhibits.value)visitExhibit(exhibits.value);exhibits.value='';};
   for(const button of document.querySelectorAll('[data-room]')){
    button.onclick=()=>{$('travel-menu').open=false;visitRoom(button.dataset.room);};
   }
@@ -60,12 +53,6 @@
   return {
    ready(){avatar.load();},
    reset(){avatar.reset();},
-   cycle(direction){
-    const index=exhibits.selectedIndex;
-    const next=index===0?(direction>0?1:defs.length):1+(index-1+direction+defs.length)%defs.length;
-    exhibits.selectedIndex=next;
-    visitExhibit(exhibits.value);
-   },
    runCourse(games,audio,dt){
     const world=games.playScene||scene;
     if(body.parent!==world)world.add(body);
