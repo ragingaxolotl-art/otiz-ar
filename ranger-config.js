@@ -32,7 +32,7 @@
    intro:['Before the range opens','How’s your aim? Before we can practice, I need your sharp eyes for a little treasure hunt.'],
    ...shared,
    helpers:['Seven helpers clue','Seven tiny helpers wait for the king to call them to work. You’ve found {found} of 7.'],
-   ready:['Range unlocked','You found all seven! Want to knock over their giant copies, smash some pots or take on the crowd?','celebrate'],
+   ready:['Range unlocked','You found all seven! Want to knock them off the walls, smash some pots or take on the crowd?','celebrate'],
    keep,figures:['Reply · Figures','Seven shabtis','reply'],pots:['Reply · Pots','Smash the pots','reply'],settings:['Reply · Crowd','Mummy crowd','reply']
   },
   senet:{
@@ -162,7 +162,7 @@
   const packed=!!root.CompressionStream,bytes=packed?await transform(input,true):input;
   const code=btoa(Array.from(bytes,x=>String.fromCharCode(x)).join('')).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
   if(code.length>48000)throw Error('This setup is too long for a link. Use Export instead.');
-  const url=new URL(target,root.location.href);url.searchParams.set('v','guardians-1');
+  const url=new URL(target,root.location.href);url.searchParams.set('v','range-2');
   url.hash='rangers='+(packed?'z':'u')+code;
   return url.href;
  }

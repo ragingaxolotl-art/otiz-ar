@@ -80,7 +80,7 @@
   // A single transparent draw call grounds the whole crowd. No shadow pass.
   let shade;
   const pose=new T.Object3D();
-  function shadow(i,body,down){
+  function shadow(i,body,down,lift=0){
    if(!shade){
     const pixels=new Uint8Array(32*32*4);
     for(let y=0;y<32;y++)for(let x=0;x<32;x++){
@@ -94,9 +94,9 @@
     shade.frustumCulled=false;shade.count=0;
    }
    if(!shade.parent)source.parent.add(shade);
-   pose.position.copy(body.position);pose.position.y+=.004;
+   pose.position.copy(body.position);pose.position.y+=.004-lift;
    pose.rotation.set(-Math.PI/2,body.rotation.y,0,'YXZ');
-   pose.translateY(-.55*down);pose.scale.set(1.7,1.15+2*Math.abs(down),1);pose.updateMatrix();
+   pose.translateY(-.55*down);pose.scale.set(1.7,1.15+2*Math.abs(down),1);pose.scale.multiplyScalar(1-.24*Math.max(0,lift));pose.updateMatrix();
    shade.setMatrixAt(i,pose.matrix);shade.count=Math.max(shade.count,i+1);shade.instanceMatrix.needsUpdate=true;
   }
   function hide(){
@@ -121,90 +121,83 @@
   return {get,host,hide,shadow,release,runners};
  }
 
- // One instanced mesh for the optional cover. The same footprints drive
- // stick collisions, starting positions and the walkers' steering.
- function buildCover(T,parent){
-  const group=new T.Group(),pieces=[],blocks=[];
-  group.name='Range crates and stone walls';
-  function part(x,y,z,w,h,d,color,angle=0){
-   const pose=new T.Object3D();
-   pose.position.set(x,y,z);pose.rotation.z=angle;pose.scale.set(w,h,d);pose.updateMatrix();
-   pieces.push({matrix:pose.matrix,color:new T.Color(color)});
+ // Pose offsets are applied after the animation mixer and restored before
+ // its next tick, including for bones with no keys in the current clip.
+ function rangePose(T,body,shield){
+  const limbs=['Left','Right'].map((side,i)=>{
+   const joint=name=>body.getObjectByName(side+name);
+   return {sign:i?-1:1,arm:joint('Arm'),fore:joint('ForeArm'),hand:joint('Hand'),
+    thigh:joint('UpLeg'),knee:joint('Leg'),foot:joint('Foot')};
+  });
+  const saved=[];
+  const spine=shield?['Hips','Spine','Spine1','Spine2','Neck','Head'].map(name=>body.getObjectByName(name)).filter(Boolean):[];
+  const upright=new T.Quaternion();
+  for(const bone of spine)saved.push([bone,new T.Quaternion()]);
+  for(const l of limbs)for(const bone of [l.arm,l.fore,l.thigh,l.knee,l.foot]){
+   if(bone)saved.push([bone,new T.Quaternion()]);
   }
-  function add(x,z,w,h,d,crate){
-   const box=new T.Box3(new T.Vector3(x-w/2,0,z-d/2),new T.Vector3(x+w/2,h,z+d/2));
-   blocks.push({x,z,w,d,box,world:new T.Box3()});
-   if(crate){
-    part(x,h/2,z,w-.04,h,d-.04,0x8a5029);
-    for(const sign of [-1,1]){
-     part(x+sign*(w/2-.056),h/2,z,.112,h,d,0xc58b4b);
-     part(x,h/2+sign*(h/2-.055),z,w,.11,d,0xc58b4b);
+  const parent=new T.Quaternion(),turn=new T.Quaternion(),dir=new T.Vector3(),axis=new T.Vector3();
+  function point(bone,child,x,y,z,amount){
+   if(!bone||!child)return;
+   bone.parent.getWorldQuaternion(parent).invert();
+   dir.set(x,y,z).normalize().applyQuaternion(body.quaternion).applyQuaternion(parent);
+   axis.copy(child.position).normalize().applyQuaternion(bone.quaternion);
+   turn.setFromUnitVectors(axis,dir).multiply(bone.quaternion);
+   bone.quaternion.slerp(turn,amount);
+  }
+  let applied=false;
+  function restore(){
+   if(applied)for(const [bone,q] of saved)bone.quaternion.copy(q);
+   applied=false;
+  }
+  function apply(tuck){
+   if(!shield&&!tuck)return;
+   for(const [bone,q] of saved)q.copy(bone.quaternion);
+   applied=true;
+   // The unarmed clips reel far forward. Brace the torso so the face
+   // stays behind the shield while retaining the walk and some sway.
+   for(const bone of spine)bone.quaternion.slerp(upright,.7);
+   for(const {sign,arm,fore,hand,thigh,knee,foot} of limbs){
+    if(tuck){
+     thigh?.rotateX(-.79*tuck);knee?.rotateX(1.37*tuck);foot?.rotateX(.26*tuck);
     }
-    const a=w-.2,b=h-.2;
-    for(const sign of [-1,1])part(x,h/2,z+d/2,.94*Math.hypot(a,b),.085,.04,0xb77b3c,sign*Math.atan2(b,a));
-   }else{
-    for(let row=0;row<3;row++){
-     const n=row===1?2:3;
-     for(let j=0;j<n;j++)part(x+w*((j+.5)/n-.5),h*(row+.5)/3,z,w/n-.018,h/3-.015,d,
-      [0xb89c77,0xa6825f,0xc2a785][(j+row)%3]);
-    }
-    part(x,h-.055,z,w,.11,d+.04,0xe2c391);
+    if(shield){
+     point(arm,fore,.26*sign,-.58,.77,1);
+     point(fore,hand,-.48*sign,.1,.87,1);
+    }else point(arm,fore,sign,.12,.3,tuck);
    }
   }
-  add(.25,-6.8,2.1,1.04,.6,false);
-  add(-3.1,-9.85,1.16,1.15,1.14,true);
-  add(1.86,-12.7,1.15,1.15,1.12,true);
-  add(-.92,-16.1,2.6,1.12,.65,false);
-  add(.68,-20.5,1.18,1.16,1.14,true);
-  const mesh=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshStandardMaterial({roughness:1}),pieces.length);
-  pieces.forEach(({matrix,color},i)=>{mesh.setMatrixAt(i,matrix);mesh.setColorAt(i,color);});
-  group.add(mesh);parent.add(group);
-  return {
-   place(origin){
-    group.position.copy(origin);
-    for(const b of blocks)b.world.copy(b.box).translate(origin);
-   },
-   clearance(x,z){
-    let r=Infinity;
-    for(const b of blocks){
-     const dx=Math.max(0,Math.abs(x-b.x)-b.w/2),dz=Math.max(0,Math.abs(z-b.z)-b.d/2);
-     r=Math.min(r,dx*dx+dz*dz);
-    }
-    return r;
-   },
-   barrier(a,b){
-    let t=Infinity;
-    for(const block of blocks){
-     const u=root.PotGameCore.segmentBox(a,b,block.world,.08);
-     if(u!==null)t=Math.min(t,u);
-    }
-    return t===Infinity?null:{t,point:{x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,z:a.z+(b.z-a.z)*t}};
-   },
-   release(){group.removeFromParent();mesh.dispose();mesh.geometry.dispose();mesh.material.dispose();}
-  };
+  return {restore,apply,hands:limbs.map(l=>l.hand).filter(Boolean)};
  }
 
- function challenge(T,pool,{number=0,stationary=false,obstacles=false,random=Math.random}={}){
-  let cover;
-  // Coordinates are relative to the throwing line, with negative Z downrange.
-  // The first four span the whole pad even on lower-powered devices.
-  // Offset sightlines so short throws don't hide all the longer targets.
-  const slots=[[-1.97,-4.45],[3.35,-9.8],[-3.48,-16.25],[.72,-23.8],
-   [3.65,-5.54],[-.56,-12.3],[3.32,-19.35],[-2.39,-7.16],[-1.73,-21.6],[1.69,-14.34]];
+ function challenge(T,pool,{number=0,stationary=false,stage,shieldTemplate,random=Math.random}){
+  // Local to the throwing line. Stagger the walkers between the side walls
+  // and keep the rear ones on the player's side of the low ledges.
+  const slots=[[-2.42,-5.8],[2.33,-6.7],[-6.58,-6.12],[6.6,-6.04],
+   [-4.14,-9.56],[4.2,-9.71],[.66,-10.62],[-2.45,-12.64],[2.58,-12.96],[.16,-15.45]];
+  const shieldSize=new T.Box3().setFromObject(shieldTemplate).getSize(new T.Vector3());
+  // Share one curved brass grip behind the practice copies. Only the front
+  // plate above counts toward the depth of a possible block.
+  const handle=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(
+   [[-.28,0],[-.24,-.16],[0,-.18],[.24,-.16],[.28,0]].map(([x,z])=>new T.Vector3(x,.63,z))
+  ),12,.035,6,false),new T.MeshStandardMaterial({color:0xd9a449,roughness:.62,metalness:.25}));
+  handle.name='Shield grip';
   const members=[],targets=[];
   const headSize=new T.Vector3(.92,.92,.9),torsoSize=new T.Vector3(.58,1.08,.5);
   const center=new T.Vector3();
   const between=(lo,hi)=>lo+random()*(hi-lo);
   const pick=list=>list[Math.floor(random()*list.length)];
   const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
-  // Keep overlapping roaming areas, so the whole crowd can't drift to
-  // the middle of the pad after a few changes of direction.
-  const inside=(x,z,m)=>Math.abs(x)<=4.26&&z<=-3.65&&z>=-25&&Math.abs(z-m.home)<=3.65;
+  const halfWidth=root.PotGameCore.practiceWidth/2;
+  function inside(x,z,m){
+   if(z>-3.85||z< -16.4||Math.abs(z-m.home)>3.65||Math.abs(x)>halfWidth-.95)return false;
+   return z> -8||Math.abs(x)<(17.65+z)*.74;
+  }
   const rests=['Idle','Sway','Reel'];
   // Clip speed in metres per second. Negative strides travel backwards.
   const gaits={Wander:.57,Retreat:-.58,Hurry:1.36,Veer:1.25,Backpedal:-1.16};
   const strides=Object.keys(gaits);
-  let origin,hits,adding,sample,frames,phase,wait,flip,firstGait,firstRest,falls,lastFall;
+  let origin,hits,phase,wait,flip,firstGait,firstRest,falls,lastFall;
   function bounds(m){
    const body=m.player.body;
    body.updateMatrixWorld(true);
@@ -224,7 +217,7 @@
    return dx*dx+dz*dz;
   }
   function space(x,z,m){
-   let r=cover?cover.clearance(x,z):Infinity;
+   let r=stage.clearance(x,z);
    for(const o of members)if(o!==m)r=Math.min(r,distanceSq(x,z,o));
    return r;
   }
@@ -243,7 +236,7 @@
    // starting depth after a long excursion, keeping near and far throws.
    let x,z;
    for(let tries=0;tries<16;tries++){
-    x=between(-4.21,4.21);z=m.home+between(-3.3,3.3);
+    x=between(.95-halfWidth,halfWidth-.95);z=m.home+between(-3.3,3.3);
     if(inside(x,z,m)&&space(x,z,m)>1.55&&(x-m.x)**2+(z-m.z)**2>3)break;
     x=0;z=m.home;
    }
@@ -275,7 +268,65 @@
    }
    m.steerIn=between(.12,.21);
   }
-  function walk(m,dt){
+  // A short knee bend before takeoff and on landing surrounds a ballistic
+  // flight. Keep the steering yaw independent of the full revolution.
+  function jump(m,dt){
+   const body=m.player.body;
+   body.rotation.y=m.yaw;
+   if(!Number.isFinite(m.jumpIn))return 0;
+   m.jumpIn-=dt;
+   if(m.jumpIn>0)return 0;
+   const age=-m.jumpIn,u=(age-.16)/.88;
+   if(u>=1+.16/.88){
+    m.jumpIn=between(3.2,8.5);m.spin=random()<.5?-1:1;
+    return 0;
+   }
+   if(u<=0||u>=1){
+    const bend=Math.sin(Math.PI*(age<.16?age:age-1.04)/.16);
+    m.lift=-.065*bend;
+    return .68*bend;
+   }
+   m.lift=4*.95*u*(1-u);
+   body.rotation.y+=m.spin*Math.PI*2*u*u*(3-2*u);
+   return Math.sin(Math.PI*u);
+  }
+  function holdShield(m,practice){
+   const body=m.player.body,s=m.shield;
+   s.rotation.set(0,body.rotation.y,0);
+   m.nx=Math.sin(s.rotation.y);m.nz=Math.cos(s.rotation.y);
+   // Fit the back face to the farther-reaching hand as the shoulders roll.
+   let reach=.32;
+   for(const hand of m.pose.hands){
+    hand.getWorldPosition(center).sub(body.position);
+    reach=Math.max(reach,center.x*m.nx+center.z*m.nz);
+   }
+   s.position.copy(body.position);s.translateZ(reach+.246);s.position.y+=.105;
+   const dx=origin.x+practice.x-s.position.x,dz=origin.z+practice.z-s.position.z;
+   m.blocking=dx*m.nx+dz*m.nz>.45*Math.hypot(dx,dz);
+   for(const box of m.boxes)box.blocking=m.blocking;
+  }
+  // Test the visible front of each shield and the stonework in travel order.
+  // A turned back or an edge-on shield never grants the mummy immunity.
+  function barrier(a,b){
+   let hit=stage.barrier(a,b);
+   for(const {shield,blocking,nx,nz} of members){
+    if(!blocking)continue;
+    const c=shield.position,approach=(a.x-b.x)*nx+(a.z-b.z)*nz;
+    if(approach<=0)continue;
+    const distance=(a.x-c.x)*nx+(a.z-c.z)*nz;
+    if(distance<0)continue;
+    const t=Math.max(0,(distance-shieldSize.z/2-.18)/approach);
+    if(t>1||hit&&t>=hit.t)continue;
+    const point={x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,z:a.z+(b.z-a.z)*t};
+    const side=Math.abs((point.x-c.x)*nz-(point.z-c.z)*nx),y=point.y-c.y;
+    const radius=shieldSize.x/2+.18,top=shieldSize.y-shieldSize.x/2;
+    if(y<-.18||side*side+Math.max(0,y-top)**2>radius*radius)continue;
+    hit={point,t,shield:true};
+   }
+   return hit;
+  }
+  const start={x:0,z:root.PotGameCore.throwingStance};
+  function walk(m,dt,practice=start){
    const body=m.player.body;
    m.time-=dt;
    if(m.time<=0){
@@ -298,43 +349,44 @@
     }
     if((m.goalX-m.x)**2+(m.goalZ-m.z)**2<.12)m.time=0;
    }
-   body.position.set(origin.x+m.x,origin.y+.012,origin.z+m.z);
-   body.rotation.y=dt?body.rotation.y+wrap(yaw-body.rotation.y)*(1-Math.exp(-dt*6)):yaw;
-   m.player.tick(dt);bounds(m);pool.shadow(m.i,body,0);
+   m.yaw=dt?m.yaw+wrap(yaw-m.yaw)*(1-Math.exp(-dt*6)):yaw;
+   m.lift=0;
+   const tuck=jump(m,dt);
+   body.position.set(origin.x+m.x,origin.y+.012+m.lift,origin.z+m.z);
+   m.pose.restore();m.player.tick(dt);m.pose.apply(tuck);
+   if(m.shield)holdShield(m,practice);
+   bounds(m);pool.shadow(m.i,body,0,m.lift);
   }
   function add(){
    const i=members.length,player=pool.get(i),slot=slots[i];
-   let x=slot[0]*flip+between(-.42,.42),z=slot[1]+between(-.65,.65);
-   // Automatic scaling can add a pair after walkers have left their starts.
-   if(space(x,z)<1.82){
-    let best=0;
-    for(const [u,v] of slots){
-     const r=space(u*flip,v);
-     if(r>best){best=r;x=u*flip;z=v;}
-    }
-   }
+   const x=slot[0]*flip+between(-.22,.22),z=slot[1]+between(-.22,.22);
    const boxes=[{bounds:new T.Box3()},{bounds:new T.Box3()}];
+   const shield=i%3===0?shieldTemplate.clone(true):null;
+   if(shield){
+    // Siblings keep the shared source rig free of accessories when cloned.
+    shield.name='Range shield '+(i+1);shield.add(handle.clone());player.body.parent.add(shield);
+   }
    const m={i,x,z,home:z,player,boxes,head:player.body.getObjectByName('Head'),state:'live',
-    rate:between(.81,1.22),blocked:0};
+    shield,pose:rangePose(T,player.body,shield),rate:between(.81,1.22),blocked:0,
+    jumpIn:shield||i%3===1?between(1.6,3.1)+i*.54:Infinity,spin:random()<.5?-1:1};
    members.push(m);targets.push(...boxes);
-   // A clone of a turned host can inherit half turns around X and Z.
-   // Clear all axes before controlling its heading with Y alone.
    player.body.rotation.set(0,0,0);
    player.body.visible=true;player.body.scale.setScalar(1);
-   if(stationary||i%4===3)rest(m,true);else travel(m,true);
+   if(stationary||i===0||i%4===3)rest(m,true);else travel(m,true);
    walk(m,0);
   }
-  function reset(at){
+  function clear(){
+   for(const m of members){m.pose.restore();m.shield?.removeFromParent();}
    pool.hide();members.length=targets.length=0;
-   if(obstacles){
-    cover??=buildCover(T,pool.host.body.parent);
-    cover.place(at);
-   }
-   origin=at;hits=wait=frames=sample=0;phase='play';adding=!number;
+  }
+  function reset(at){
+   clear();stage.reset(at);
+   origin=at;hits=wait=0;phase='play';
    flip=random()<.5?-1:1;firstGait=Math.floor(random()*strides.length);
    firstRest=Math.floor(random()*3);falls=[];lastFall=null;
-   const count=number?Math.min(10,Math.max(4,Math.floor(number))):4;
+   const count=number?Math.min(10,Math.max(8,Math.floor(number))):8+Math.floor(random()*3);
    while(members.length<count)add();
+   targets.push(...stage.targets);
   }
   function fall(m){
    if(!falls.length)falls=['Fall','Stumble','Tumble'];
@@ -351,7 +403,7 @@
     const x=m.x+m.length*sx,z=m.z+m.length*sz;
     const gap=Math.min(space(x,z,m),space(m.x+.64*sx,m.z+.64*sz,m));
     const score=Math.cos(a-preferred)+Math.min(2,gap)*.25
-     -Math.max(0,1.16-gap)*12-(Math.abs(x)>4.5?4:0);
+     -Math.max(0,1.16-gap)*12-(Math.abs(x)>halfWidth-.55?4:0);
     if(score>best){best=score;m.sx=sx;m.sz=sz;m.turn=wrap(a-lean-yaw);}
    }
    m.state='fall';m.age=0;m.yaw=yaw;
@@ -372,21 +424,8 @@
     m.clapRate=tempos.splice(Math.floor(random()*tempos.length),1)[0]+between(-.02,.02);
    }
   }
-  function update(dt){
-   // Measure real rendered frames, including the cost of the current crowd.
-   // A slow window or the first hit fixes the goal for the rest of the round.
-   if(adding){
-    const now=performance.now();
-    if(!sample)sample=now;
-    else frames++;
-    if(now-sample>=700){
-     // The Chromebook low profile is capped at 30 rendered frames per second.
-     if(frames*1000/(now-sample)>=28){add();add();}
-     else adding=false;
-     if(members.length>=10)adding=false;
-     sample=now;frames=0;
-    }
-   }
+  function update(dt,moving,practice=start){
+   stage.update(dt);
    for(const m of members){
     const {player}=m;
     if(phase==='rise'&&m.state==='down'){
@@ -394,12 +433,14 @@
      if(m.delay>0)continue;
      m.state='rise';player.play(m.back?'SitUp':'Rise',m.riseRate,true,.28);
     }
-    if(m.state==='live')walk(m,dt);
+    if(m.state==='live')walk(m,dt,practice);
     else if(m.state==='fall'){
      m.age+=dt;
      const turn=Math.min(1,m.age/.4);
      player.body.rotation.y=m.yaw+m.turn*turn*turn*(3-2*turn);
-     player.tick(dt);pool.shadow(m.i,player.body,(m.back?-1:1)*Math.min(1,m.age*1.3));
+     const lift=Math.max(0,m.lift-4.905*m.age*m.age);
+     player.body.position.y=origin.y+.012+lift;
+     player.tick(dt);pool.shadow(m.i,player.body,(m.back?-1:1)*Math.min(1,m.age*1.3),lift);
      if(player.ended)m.state='down';
     }else if(m.state==='rise'){
      m.age+=dt*m.riseRate;player.tick(dt);
@@ -417,32 +458,36 @@
     }
    }
    // No mixer updates or picking on downed mummies while others are in play.
-   if(phase==='play'&&hits===members.length&&members.every(m=>m.state==='down')){
+   if(phase==='play'&&hits===members.length&&stage.complete&&members.every(m=>m.state==='down')){
     wait+=dt;
     if(wait>=.55)celebrate();
    }else if(phase==='rise'&&members.every(m=>m.state==='clap')){
-    phase='clap';return {message:'A round of applause! You got all '+hits+'.'};
+    phase='clap';return {message:'A round of applause! You got all '+(hits+stage.count)+' targets!'};
    }
   }
   function hit(target){
+   if(target.figure)return stage.hit(target);
    const m=members.find(m=>m.boxes.includes(target));
    if(!m||m.state!=='live')return;
-   adding=false;hits++;fall(m);
-   for(const box of m.boxes)box.broken=true;
+   m.pose.restore();m.blocking=false;m.shield?.removeFromParent();
+   hits++;fall(m);
+   for(const box of m.boxes){box.broken=true;box.blocking=false;}
    const left=members.length-hits;
-   return left?left+' still standing.':'All '+hits+' down!';
+   return left?(left===1?'One mummy still standing.':left+' mummies still standing.'):stage.ready?'Mummies down! Finish the shabtis.':'All targets down!';
   }
-  return {targets,reset,update,hit,miss(){},get barrier(){return cover?.barrier;},
-   exit(){pool.hide();cover?.release();cover=null;},
-   get count(){return members.length;},get ready(){return hits<members.length;},
+  return {targets,reset,update,hit,miss(){},barrier,
+   exit(){clear();stage.exit();handle.geometry.dispose();handle.material.dispose();},
+   get count(){return members.length+stage.count;},
+   get score(){return hits+'/'+members.length+' mummies · '+stage.hits+'/'+stage.count+' shabtis';},
+   get ready(){return hits<members.length||stage.ready;},
    get complete(){return phase==='clap';},
    get celebrating(){return phase==='rise';},
-   get title(){return stationary?'Swaying mummies':'Wandering mummies';},
-   get instruction(){return obstacles?'Aim over the walls or step sideways for a clear shot.':stationary?'Aim higher and use full power for distant mummies.':'Lead the walkers. Aim higher for long throws.';}};
+   title:'Mummy crowd',
+   instruction:'Hit the mummies and all seven shabtis. Throw when the shields turn away.'};
  }
 
  function create(options,range,course){
   return root.ValleyGuides.create(options,range,course,{crowd,challenge,dispose});
  }
- root.TombMummy={create,crowd};
+ root.TombMummy={create,crowd,challenge};
 })(window);

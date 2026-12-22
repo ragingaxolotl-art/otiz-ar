@@ -1,8 +1,8 @@
 /* Collected objects unlock practice copies. Throws use flat horizontal spin. */
 (function(root){'use strict';
 root.TombOutdoorGames={create({T,scene,camera,canvas,loader,height,textures,isUnlocked,getSenet,onSenet,onVisit,onRangeStart,onRangeExit,onImpact=()=>{},onClatter=()=>{},onSpin=()=>{},message=()=>{},course=null,site=null,prefix='',includeTable=true,tableScene=null,courseExitLabel=null,speedRun=false,managed=false,allowed=()=>true}){
- const C=root.PotGameCore,rangeOrigin=site||{x:-28,z:-52},tableSite={x:12,z:-57},group=new T.Group(),range=new T.Group(),table=new T.Group();
- group.name='Outdoor games';scene.add(group);range.name='Throwing-stick practice range';range.position.set(rangeOrigin.x,height(rangeOrigin.x,rangeOrigin.z)+.06,rangeOrigin.z);group.add(range);table.name='Outdoor Senet table';table.position.set(tableSite.x,height(tableSite.x,tableSite.z),tableSite.z);if(includeTable)(tableScene||group).add(table);
+ const C=root.PotGameCore,rangeOrigin=site||{x:-23,z:-52},tableSite={x:12,z:-57},group=new T.Group(),range=new T.Group(),table=new T.Group();
+ group.name='Outdoor games';scene.add(group);range.name='Throwing-stick practice range';range.position.set(rangeOrigin.x,height(rangeOrigin.x,rangeOrigin.z)+(course ? .06 : .11),rangeOrigin.z);group.add(range);table.name='Outdoor Senet table';table.position.set(tableSite.x,height(tableSite.x,tableSite.z),tableSite.z);if(includeTable)(tableScene||group).add(table);
  const keys=new Set(),sources=[],potSources=[],shardSources=[],pots=[],fragments=[],fallen=[],dust=[],colliders=[],ray=new T.Raycaster(),point=new T.Vector2(),up=new T.Vector3(0,1,0),flat=new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),-Math.PI/2);
  const chasePitch=-.165;
  const chargeKey=course?'KeyE':'Space',chargeLabel='left mouse',chargeSpeed=C.chargeSpeed;let sprint=null;
@@ -37,8 +37,9 @@ root.TombOutdoorGames={create({T,scene,camera,canvas,loader,height,textures,isUn
  const woodCanvas=document.createElement('canvas');woodCanvas.width=512;woodCanvas.height=128;const woodCtx=woodCanvas.getContext('2d');woodCtx.fillStyle='#755234';woodCtx.fillRect(0,0,512,128);for(let i=0;i<120;i++){woodCtx.strokeStyle=i%3?'#a67c482d':'#33201455';woodCtx.lineWidth=1+i%3;woodCtx.beginPath();for(let x=0;x<=512;x+=16){const y=i*1.13+Math.sin(x*.018+i)*2.2;if(!x)woodCtx.moveTo(x,y);else woodCtx.lineTo(x,y);}woodCtx.stroke();}const wood=new T.MeshStandardMaterial({map:new T.CanvasTexture(woodCanvas),roughness:.92});
  function timber(w,h,d,x,y,z){const mesh=new T.Mesh(new T.BoxGeometry(w,h,d),wood);mesh.position.set(x,y,z);mesh.castShadow=mesh.receiveShadow=true;mesh.userData.outdoorSolid=true;table.add(mesh);colliders.push(mesh);}
  if(includeTable){for(let i=0;i<6;i++)timber(2.15,.065,.18,0,.86,-.48+i*.19);for(const x of[-.9,.9])for(const z of[-.42,.42])timber(.085,.82,.085,x,.41,z);timber(1.9,.12,.07,0,.56,-.43);timber(1.9,.12,.07,0,.56,.43);}
- const pad=new T.Mesh(new T.PlaneGeometry(10,32),new T.MeshStandardMaterial({color:0xbaa782,roughness:1,map:textures?.gravel}));pad.rotation.x=-Math.PI/2;pad.position.set(0,.01,-13);pad.receiveShadow=true;pad.visible=!course;pad.userData.outdoorSolid=true;range.add(pad);if(!course)colliders.push(pad);
- const line=new T.Mesh(new T.BoxGeometry(course?6:10,.025,course ? .08 : .14),new T.MeshStandardMaterial({color:0xf0dfb5,roughness:1}));line.position.set(0,.025,0);range.add(line);
+ // Expand toward level ground, keeping the former west edge clear of the dune.
+ const pad=new T.Mesh(new T.BoxGeometry(course?10:C.practiceWidth,.22,32),new T.MeshStandardMaterial({color:0xbaa782,roughness:1,map:textures?.gravel}));pad.name='Practice stage';pad.position.set(0,-.10,-13);pad.receiveShadow=true;pad.visible=!course;pad.userData.outdoorSolid=true;range.add(pad);if(!course)colliders.push(pad);
+ const line=new T.Mesh(new T.BoxGeometry(course?6:C.practiceWidth,.025,course ? .08 : .14),new T.MeshStandardMaterial({color:0xf0dfb5,roughness:1}));line.name='Throwing line';line.position.set(0,.025,0);range.add(line);
  // The timber platform is part of the chase only. The pot course still
  // uses the regular floor and the full set of movement controls.
  const platform=course?new T.Mesh(new T.BoxGeometry(4.64,1.5,2.3),wood):null;
@@ -51,7 +52,7 @@ root.TombOutdoorGames={create({T,scene,camera,canvas,loader,height,textures,isUn
  const directions=ui.querySelector('.throw-controls p'),regularHelp=directions.textContent;
  if(!managed){$('outside-pot-game').onclick=()=>start();if(includeTable)$('outside-senet-table').onclick=()=>onVisit({x:tableSite.x+1.5,z:tableSite.z+1.5},{x:tableSite.x,y:table.position.y+1,z:tableSite.z});}
  function feedback(text,duration=3){$('throw-feedback').textContent=text;feedbackUntil=performance.now()+duration*1000;}
- function controls(){const write=(id,value)=>{const el=$(id);if(el.textContent!==value)el.textContent=value;};const percent=Math.round(power*100);$('throw-charge').setAttribute('aria-valuenow',String(percent));$('throw-charge').setAttribute('aria-valuetext',percent+' percent power');$('throw-charge').firstElementChild.style.transform='scaleX('+power+')';write('throw-distance','Max ~'+predictedDistance.toFixed(1)+' m');write('throw-angle','Angle '+Math.round(elevation*radians)+'°');write('throw-score',hits+(challenge?' / '+challenge.count+(course?' stops · ':' hits · '):' / 6 pots · ')+shots+' '+(shots===1?'throw':'throws'));write('throw-stick-name','Stick '+(selected+1)+(charging?' charging':' ready'));write('throw-launch',launchLabel());$('throw-launch').disabled=!canThrow();const enabled=$('tomb-sound')?.getAttribute('aria-pressed')!=='false';write('throw-effects',enabled?'Effects on':'Effects off');}
+ function controls(){const write=(id,value)=>{const el=$(id);if(el.textContent!==value)el.textContent=value;};const percent=Math.round(power*100);$('throw-charge').setAttribute('aria-valuenow',String(percent));$('throw-charge').setAttribute('aria-valuetext',percent+' percent power');$('throw-charge').firstElementChild.style.transform='scaleX('+power+')';write('throw-distance','Max ~'+predictedDistance.toFixed(1)+' m');write('throw-angle','Angle '+Math.round(elevation*radians)+'°');write('throw-score',(challenge?.score??(hits+(challenge?' / '+challenge.count+(course?' stops':' hits'):' / 6 pots')))+' · '+shots+' '+(shots===1?'throw':'throws'));write('throw-stick-name','Stick '+(selected+1)+(charging?' charging':' ready'));write('throw-launch',launchLabel());$('throw-launch').disabled=!canThrow();const enabled=$('tomb-sound')?.getAttribute('aria-pressed')!=='false';write('throw-effects',enabled?'Effects on':'Effects off');}
  function chooseStick(){if(heldStick)camera.remove(heldStick);heldStick=sources[selected]?.clone(true)||null;if(!heldStick)return;heldStick.name='Ready throwing stick '+(selected+1);heldStick.traverse(o=>{o.layers.set(3);if(o.isMesh)o.castShadow=false;});if(challenge&&!course)heldStick.position.set(.51,-.48,-1);else heldStick.position.set(.36,-.27,-1);heldStick.rotation.set(-.4,.2,-.7);camera.add(heldStick);}
  function clearTransient(){onSpin({active:false});for(const shot of flights)scene.remove(shot.object);flights.length=0;for(const f of fragments)scene.remove(f.object);fragments.length=0;for(const f of fallen)scene.remove(f.object);fallen.length=0;for(const f of dust){scene.remove(f.object);f.object.geometry.dispose();f.object.material.dispose();}dust.length=0;}
  function reset(){charging=null;sprint=null;keys.clear();clearTransient();for(const pot of pots){pot.broken=false;pot.toppled=false;pot.tip=null;pot.object.position.copy(pot.home);pot.object.quaternion.identity();pot.object.visible=group.visible&&!challenge;pot.tag.visible=!challenge;}
@@ -126,7 +127,7 @@ root.TombOutdoorGames={create({T,scene,camera,canvas,loader,height,textures,isUn
  function clearControls(){stopClock();sprint=null;keys.clear();drag=null;endCharge(true);onSpin({active:false});}window.addEventListener('blur',clearControls);document.addEventListener('visibilitychange',()=>{if(document.hidden)clearControls();});
  function aimAt(yaw,pitch){
   if(!active)return;
-  aim=course?yaw:C.clamp(yaw,-1.05,1.05);
+  aim=course?yaw:C.clamp(yaw,-1.42,1.42);
   elevation=C.clamp(pitch,-45/radians,60/radians);
   controls();
  }
@@ -155,7 +156,7 @@ root.TombOutdoorGames={create({T,scene,camera,canvas,loader,height,textures,isUn
    practice=course.step(practice,{side,forward,yaw:aim,run:keys.has('ShiftLeft')||keys.has('ShiftRight')||!!sprint?.boost,dt});
   }else practice=C.movePractice(practice,side,forward,aim,dt);
   if(practice.notice)feedback(practice.notice,4);
-  const turn=(Number(keys.has('ArrowLeft'))-Number(keys.has('ArrowRight')))*dt*.8;aim=course?aim+turn:C.clamp(aim+turn,-1.05,1.05);elevation=C.clamp(elevation+(Number(keys.has('ArrowUp'))-Number(keys.has('ArrowDown')))*dt*.4,-45/radians,60/radians);
+  const turn=(Number(keys.has('ArrowLeft'))-Number(keys.has('ArrowRight')))*dt*.8;aim=course?aim+turn:C.clamp(aim+turn,-1.42,1.42);elevation=C.clamp(elevation+(Number(keys.has('ArrowUp'))-Number(keys.has('ArrowDown')))*dt*.4,-45/radians,60/radians);
   const moving=!!(charging||flights.length||side||forward||course?.strafe?.()||practice.motion?.speed||!practice.grounded||practice.crouched);
   const result=challenge?.update(dt,moving,practice,charging?(performance.now()-charging.started)/1000:0);
   if(challenge?.celebrating&&!drag&&!turn&&!side&&!forward){
@@ -187,7 +188,7 @@ root.TombOutdoorGames={create({T,scene,camera,canvas,loader,height,textures,isUn
      if(challenge){hits++;feedback(challenge.hit(event.pot),finished()?20:2);onClatter();}
      else breakPot(event.pot,event.point);
     }else{
-     if(event.shield)feedback('Shield block! Release sooner, or wait until the runner jumps or crawls.');
+     if(event.shield)feedback(course?'Shield block! Release sooner, or wait until the runner jumps or crawls.':'Blocked! Throw past the shield as the mummy turns.');
      else if(event.type==='obstacle')feedback(course&&!challenge?'Hit the obstacle. Move around it, jump, or aim over it.':'Blocked! Aim higher or move sideways.');
      else miss(flight);
      onClatter();
@@ -232,6 +233,6 @@ root.TombOutdoorGames={create({T,scene,camera,canvas,loader,height,textures,isUn
    eye:{x:camera.position.x,y:camera.position.y,z:camera.position.z},aspect:camera.aspect,fov:camera.fov,
    x:practice.x,distance:-practice.z,grounded:practice.grounded,crouched:practice.crouched};
  }
- return{init,start,update,updateCamera,target,aimAt,readRound,pause:clearControls,get ready(){return ready;},get challenge(){return challenge;},get timedFinish(){return timedFinish;},get clock(){return clock();},get potsDone(){return finished();},get ui(){return ui;},get movement(){return course?{...practice,x:range.position.x+practice.x,z:range.position.z+practice.z,feet:range.position.y+practice.feet,yaw:aim}:null;},interact(p){const item=target(p);if(!item)return false;item.action();return true;},get active(){return active;},get inspectionGroup(){return heldStick;},colliders,exit,cancelCharge:()=>endCharge(true)};
+ return{init,start,update,updateCamera,target,aimAt,readRound,pause:clearControls,get floorY(){return range.position.y+.01;},get ready(){return ready;},get challenge(){return challenge;},get timedFinish(){return timedFinish;},get clock(){return clock();},get potsDone(){return finished();},get ui(){return ui;},get movement(){return course?{...practice,x:range.position.x+practice.x,z:range.position.z+practice.z,feet:range.position.y+practice.feet,yaw:aim}:null;},interact(p){const item=target(p);if(!item)return false;item.action();return true;},get active(){return active;},get inspectionGroup(){return heldStick;},colliders,exit,cancelCharge:()=>endCharge(true)};
 }};
 })(window);

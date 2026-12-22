@@ -65,34 +65,97 @@
   model.position.set(-center.x,-box.min.y,-center.z).multiplyScalar(scale);
   return group;
  }
- function figureGame(T,scene,getSource){
-  const root=new T.Group(),targets=[];
-  root.name='Seven Treasury targets';
-  const spots=[[-2.75,-5.3],[2.7,-6.1],[.1,-8.8],[-3.6,-11.5],[3.55,-13.2],[-2,-16.4],[1.94,-18.6]];
-  for(const [i,[id,name]] of figures.entries()){
-   const copy=practiceCopy(T,getSource(id),1.72);
-   copy.name=name;root.add(copy);
-   copy.position.set(spots[i][0],.025,spots[i][1]);
-   targets.push({copy,name,bounds:new T.Box3()});
+ // Broad outer walls and lower inner ledges keep the seven silhouettes apart.
+ // Each row gives the centre X, depth, height and width in metres.
+ const ledges=[
+  [-8.05,-8.55,2.42,3.18],[8.05,-8.55,2.42,3.18],
+  [-5.88,-12.12,1.24,3.06],[5.88,-12.12,1.24,3.06],
+  [-3.05,-15.25,1.67,2.86],[3.05,-15.25,1.67,2.86],
+  [0,-18.2,2.22,3.36]
+ ];
+ // One draw call for all the stone courses, caps and painted bands. Use the
+ // same ledge footprints for collision, steering and target placement.
+ function rangeWalls(T,parent){
+  const pieces=[],pose=new T.Object3D(),walls=[];
+  function block(x,y,z,w,h,d,color,angle=0){
+   pose.position.set(x,y,z);pose.rotation.z=angle;pose.scale.set(w,h,d);pose.updateMatrix();
+   pieces.push([pose.matrix.clone(),new T.Color(color)]);
   }
-  let hits;
-  return {title:'Seven shabtis',instruction:'Knock down all seven Treasury figures. Aim higher for the ones at the back.',
-   targets,count:targets.length,get ready(){return hits<targets.length;},
+  for(const [x,z,h,w] of ledges){
+   const d=1.06,rows=Math.round((h-.3)/.38),rh=(h-.34)/rows;
+   const local=new T.Box3(new T.Vector3(x-w/2,0,z-d/2),new T.Vector3(x+w/2,h,z+d/2));
+   walls.push({x,z,w,d,local,box:new T.Box3()});
+   block(x,.075,z,w,.15,d,0xb68b57);
+   for(let r=0;r<rows;r++){
+    const n=3+r%2,span=(w-.17)/n;
+    for(let i=0;i<n;i++)block(x+span*(i-(n-1)/2),.15+rh*(r+.5),z,span-.013,rh-.012,d-.16,
+     [0xe0bc83,0xcba368,0xdbb079,0xd3a36e][(r+i*3)%4]);
+   }
+   block(x,h-.205,z,w-.045,.155,d-.04,0x166c71);
+   block(x,h-.285,z,w-.04,.024,d-.024,0xf3bd56);
+   block(x,h-.068,z,w,.136,d,0xf2cf89);
+   for(let j=-3;j<=3;j++)block(x+j*.39,h-.202,z+d/2-.018,.075,.075,.024,0xffcc59,Math.PI/4);
+  }
+  const mesh=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshStandardMaterial({roughness:.91}),pieces.length);
+  mesh.name='Painted sandstone walls';
+  pieces.forEach(([matrix,color],i)=>{mesh.setMatrixAt(i,matrix);mesh.setColorAt(i,color);});
+  parent.add(mesh);
+  const physics=root.PotGameCore||(typeof require==='function'&&require('./pot-game-core.js'));
+  return {
+   place(origin){for(const wall of walls)wall.box.copy(wall.local).translate(origin);},
+   clearance(x,z){
+    let dist=Infinity;
+    for(const w of walls){
+     const dx=Math.max(0,Math.abs(x-w.x)-w.w/2),dz=Math.max(0,Math.abs(z-w.z)-w.d/2);
+     dist=Math.min(dist,dx*dx+dz*dz);
+    }
+    return dist;
+   },
+   barrier(a,b){
+    let t=Infinity;
+    for(const w of walls){
+     const hit=physics.segmentBox(a,b,w.box,.08);
+     if(hit!==null)t=Math.min(t,hit);
+    }
+    return t===Infinity?null:{t,point:{x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,z:a.z+(b.z-a.z)*t}};
+   },
+   dispose(){mesh.dispose();mesh.geometry.dispose();mesh.material.dispose();}
+  };
+ }
+ function figureGame(T,scene,getSource){
+  const stage=new T.Group(),targets=[];
+  stage.name='Seven Treasury targets';
+  for(const [i,[id,name]] of figures.entries()){
+   const copy=practiceCopy(T,getSource(id),1.36);
+   const [x,z,h]=ledges[i],home=new T.Vector3(x,h+.012,z);
+   copy.name=name;stage.add(copy);
+   targets.push({copy,name,home,bounds:new T.Box3(),figure:true});
+  }
+  const walls=rangeWalls(T,stage);
+  let hits=0;
+  return {title:'Seven shabtis',instruction:'Knock all seven shabtis off their ledges. Aim above the taller walls at the sides.',
+   targets,count:targets.length,get ready(){return hits<targets.length;},get hits(){return hits;},
+   barrier:walls.barrier,clearance:walls.clearance,
    get complete(){return hits===targets.length&&targets.every(t=>t.age>=.6);},
    reset(origin){
-    scene.add(root);root.position.copy(origin);hits=0;
+    scene.add(stage);stage.position.copy(origin);walls.place(origin);hits=0;
     for(const t of targets){
-     t.copy.rotation.x=0;t.age=0;t.broken=false;t.copy.position.y=.025;
-     t.copy.updateWorldMatrix(true,true);
-     t.bounds.setFromObject(t.copy).expandByScalar(.04);
+     const {copy,home}=t;
+     t.age=0;t.broken=false;copy.visible=true;copy.position.copy(home);
+     copy.rotation.set(0,Math.atan2(-home.x,-home.z),0,'YXZ');
+     copy.updateWorldMatrix(true,true);
+     t.bounds.setFromObject(copy).expandByScalar(.04);
     }
    },
    update(dt){
     for(const t of targets)if(t.broken&&t.age<.6){
      t.age+=dt;
      const p=Math.min(1,t.age/.6);
-     t.copy.rotation.x=-Math.PI*.5*p*p;
-     t.copy.position.y=.025+.18*Math.sin(p*p*Math.PI/2);
+     // The stick tips the figure backwards, past the cap, then gravity takes over.
+     t.copy.rotation.x=-Math.PI*.58*p;
+     t.copy.position.z=t.home.z-1.25*p;
+     t.copy.position.y=t.home.y+.18*Math.sin(Math.PI*p)-4.905*Math.max(0,t.age-.24)**2;
+     if(p===1)t.copy.visible=false;
     }
    },
    hit(t){
@@ -100,7 +163,7 @@
     t.broken=true;hits++;
     return hits===7?'All seven shabtis down!':t.name+' down! '+(7-hits)+' left.';
    },
-   miss(){},exit(){root.removeFromParent();}
+   miss(){},exit(){stage.removeFromParent();walls.dispose();}
   };
  }
  // The notebook already owns the meshes. Share their geometry and textures
@@ -138,7 +201,7 @@
   }
   const clues=options.guides!==false;
   const guides=!!root.GuideMotion&&clues;
-  const left=site('left','range','Range guide','Left · Throwing range',-25,-50,Math.max(height(-25,-50),height(-28,-52)+.073));
+  const left=site('left','range','Range guide','Left · Throwing range',-25,-50,range.floorY??height(-25,-50));
   const right=site('right','run','Running guide','Right · Obstacle course',35.2,-39.6);
   const senet=site('senet','senet','Table keeper',clues?'Games table':'Senet table',10.5,-57.25);
   const entrance=site('entrance','range','Tomb guide','Tomb entrance',3.94,-19.4);
@@ -160,9 +223,9 @@
   settings.id='mummy-offer';settings.setAttribute('aria-label','Mummy crowd settings');
   settings.innerHTML=`<form method="dialog"><p class="mummy-kicker">Left range</p>
     <h2>Mummy crowd</h2>
+    <p>Knock down every mummy and all seven shabtis on the walls. Watch for spin jumps. Throw when a shield turns away.</p>
     <label>Movement <select name="motion"><option value="walk">Wander</option><option value="stay">Stay in place</option></select></label>
-    <label>Obstacles <select name="cover"><option value="clear">Clear range</option><option value="cover">Crates and walls</option></select></label>
-    <label>Mummies <select name="size"><option value="0">Auto (4–10)</option>${[4,5,6,7,8,9,10].map(n=>'<option>'+n+'</option>').join('')}</select></label>
+    <label>Mummies <select name="size"><option value="0">Random (8–10)</option>${[8,9,10].map(n=>'<option>'+n+'</option>').join('')}</select></label>
     <button value="play"><strong>Start throwing</strong></button><button value="cancel">Maybe later</button></form>`;
   document.body.append(settings);
   settings.addEventListener('close',()=>{
@@ -192,7 +255,14 @@
     if(game==='chase')target=root.MummyChase.create(T,pool,Math.random,practiceCopy(T,getSource(shieldId(has)),1.62));
     if(game==='crowd'){
      const data=new FormData(settings.querySelector('form'));
-     target=challenge(T,pool,{number:Number(data.get('size')),obstacles:data.get('cover')==='cover',stationary:data.get('motion')==='stay'});
+     // A practice shield belongs to the crowd. Only the right-hand chase
+     // requires students to collect a shield of their own.
+     const shield=has('shield-ai')&&getSource('shield-ai')||
+      (await (options.practiceLoader||loader).loadAsync('assets/egypt/models/shield-ai.glb')).scene;
+     if(!available(site)||!canTalk()||distance(site)>reach||requirements(site).length)return;
+     const shieldTemplate=practiceCopy(T,shield,1.28);
+     const stage=figureGame(T,scene,getSource);
+     target=challenge(T,pool,{number:Number(data.get('size')),stage,shieldTemplate,stationary:data.get('motion')==='stay'});
     }
     await session.start({hosted:true,target});
    }catch(err){console.warn('Valley game failed to start',err);message('The game could not load. Try again here in a moment.');}
