@@ -442,7 +442,10 @@
   // rafters and lookout have independent reveal planes. No model files are mutated.
   function assemble(key,model,now){
     const fort=key==='fort',pieces=[],copies=new Map();
-    if(!fort){now.scale.setScalar(5.35);now.position.set(.716,2.29,.475);}
+    if(!fort){
+      const {scale,east,north,lift}=routeData.plan.towerStudy;
+      now.scale.setScalar(scale);now.position.set(east,lift,-north);
+    }
     const old=new T.Plane(new T.Vector3(0,1,0),.08);
     const up=()=>new T.Plane(new T.Vector3(0,-1,0),0);
     const fence=up(),base=up(),quarters=up(),roof=new T.Plane(new T.Vector3(-1,0,0),0),summit=up(),signal=up();
@@ -479,12 +482,7 @@
       pieces.push({node,layer,plane,min:box.min[axis],enabled:true});
     });
     surface(now,old);model.add(now);
-    let cap;
-    if(!fort){
-      const top=new T.MeshStandardMaterial({color:0xb88353,roughness:1});
-      cap=new T.Mesh(new T.BoxGeometry(1,.035,1),top);
-      cap.receiveShadow=true;model.add(cap);
-    }
+    const fillTower=fort?null:eras.towerCap(T,model);
     // The stored contact shading belongs to the finished rooms. Blend it in
     // with the rooms so there is no rectangular shadow on the empty ground.
     const terrainPieces=pieces.filter(p=>p.layer==='ground');
@@ -514,14 +512,9 @@
       base.constant=towards(-.13,fort?10.3:8.36,u);
       old.constant=-base.constant;
       now.visible=t<1&&base.constant<(fort?10.14:4.89);
-      if(cap){
-        cap.visible=t>0&&base.constant>0&&base.constant<8.145;
-        cap.position.y=base.constant-.018;
-        const width=6.97-.048*Math.min(2.45,base.constant)-.244*Math.max(0,base.constant-2.45);
-        cap.scale.set(width,1,width);
-      }
+      fillTower?.(base.constant);
       quarters.constant=fort?towards(-.25,9.27,smooth(.19,.88,t)):towards(-.26,2.93,smooth(.28,.693,t));
-      roof.constant=towards(-3.89,9.5,smooth(.64,.835,t));
+      roof.constant=towards(-3.89,9.5,smooth(.695,.85,t));
       summit.constant=towards(2.49,9.255,smooth(.74,.93,t));
       signal.constant=towards(fort?8.58:8.05,fort?14.2:12.08,smooth(.88,1,t));
       // At the end remove all section limits, including buried foundations.
@@ -914,7 +907,11 @@
     const az=yaw-rad*q*(atFort()?9:44),el=clamp(pitch-rad*q*(atFort()?13:12),.048,1.57);
     const along=Math.cos(walk()?pitch:el),sin=Math.sin(az),cos=Math.cos(az);
     if(walk()){
-      pov.aspect=aspect;pov.fov=clamp((aspect<1?85:67)/zoom,32,98);pov.updateProjectionMatrix();
+      // Frame the smaller recess at its guide stop, then smoothly widen
+      // back to the walking lens as the visitor moves or the rooms return.
+      const close=eras.today.stops[1][2];
+      const detail=onTrail()&&stop===1?(1-smooth(0,1.1,Math.hypot(eye[0]-close[0],eye[1]-close[1])))*(1-smooth(0,.48,age)):0;
+      pov.aspect=aspect;pov.fov=clamp((aspect<1?85:67)/(zoom*(1+.83*detail)),30,98);pov.updateProjectionMatrix();
       pov.position.copy(world(eye[0],eye[1],eye[2]+(flight?.offset||0)));pov.lookAt(pov.position.clone().add(world(sin*along,cos*along,Math.sin(pitch))));
       if(onTrail()&&Math.hypot(eye[0]-sun.target.position.x,eye[1]+sun.target.position.z)>13)setFieldLight();
       const room=eye[2]<2.26&&!current()&&zone()===1;

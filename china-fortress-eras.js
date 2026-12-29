@@ -5,7 +5,7 @@ window.createFrontierEras=function(route){
   const plan=route.plan,[fx,fy]=plan.fort;
   const todayStops=[
     ['1','Tower ruin',plan.towerApproach,[plan.towerApproach[0],0,2.5],'Look for the opening','Find the low opening on the right. Choose Opening to see it up close. The photograph cannot tell us how far it goes. Travel back to explore rooms beside the tower.'],
-    ['2','Opening',[plan.towerApproach[0],-7.10,1.57],[2.28,-3.72,1.04],'What can a photograph tell us?','Compare this recess with the photograph. The slope and stones are the model maker’s interpretation. We do not know what the opening was used for.'],
+    ['2','Opening',[plan.towerApproach[0],-7.10,1.57],[1.34,-2.32,.59],'What can a photograph tell us?','Compare this recess with the photograph. The slope and stones are the model maker’s interpretation. We do not know what the opening was used for.'],
     ['3','Wall layers',[32.7,6.3,1.58],[21.4,11,1.43],'A broken line','Look along the uneven top of the wall. Can you follow the bands of earth across a gap? Try the same view in the Han era.'],
     ['4','West wall',[54.15,-20.63,1.58],[60,-13.35,1.2],'West of the fort','These short fragments follow the line of the separate wall on the survey. Their shapes come from a study of a surviving stretch nearby.'],
     ['5','West gate',[74.3,-4,1.59],[104,-4,6.43],'Find the way inside','Walk straight through the opening and look for a second way out. Press Travel back to watch the fort change around you.'],
@@ -13,7 +13,7 @@ window.createFrontierEras=function(route){
     ['7','Courtyard',[100.25,-4.5,1.6],[104,8,4.5],'Inside the surviving walls','Find the opening in the north wall. Face it and press Travel back. In this interpretation, one of the two openings closes.'],
     ['8','North opening',[104,15.2,1.59],[104,9,2.4],'Two ways in','Try walking through this gap. We show it sealed in the earlier view. Archaeologists have offered different explanations for the opening.']
   ];
-  const points=[[0,0,5.1],[2.36,-4.56,1.09],[32,11,2.5],[59.5,-4,2.2],[89,-4,2.3],[99,-17.8,1],[106,-4,1.5],[104,10,8.8]];
+  const points=[[0,0,4.13],[1.34,-2.32,.6],[32,11,2.5],[59.5,-4,2.2],[89,-4,2.3],[99,-17.8,1],[106,-4,1.5],[104,10,8.8]];
   const legend=['Tower ruin','Opening','Wall layers','West wall','West gate','Outer wall','Courtyard','North opening'];
   const layout='<g transform="translate(67 100) scale(1 -1)" pointer-events="none">'+
     '<rect x="-48" y="-93" width="204" height="194" fill="#f2e7d2" rx="16"/><ellipse cx="119" cy="70" rx="31" ry="19" fill="#ddc49a"/>'+
@@ -39,7 +39,9 @@ window.createFrontierEras=function(route){
     const breach=x>=-.71&&x<=.3;
     if(!breach&&x>=-39&&x<=44.7&&Math.abs(y-11)<2.03||Math.abs(x-59.5)<2.05&&y> -16.7&&y<12.6)return;
     // The dark hollow is visible from the approach. Its extent is unknown.
-    if(Math.hypot((x-.16)/6.95,(y+.55)/6.61)<1)return;
+    // Follow the standing walls with a little shoulder room. Loose sand
+    // outside the footprint can be walked on, including the new side paths.
+    if(Math.hypot(Math.max(0,Math.abs(x-.045)-2.97),Math.max(0,Math.abs(y-.04)-2.78))<.72)return;
     if(x>82.57&&x<91.94){
       const edge=Math.abs(b);
       if(edge>.595&&edge<1.081)return;
@@ -93,12 +95,39 @@ window.createFrontierEras=function(route){
     }
     return todayStops[4][2].slice();
   }
+  // Fill the horizontal cut in the solid shaft in both the walk and the
+  // rotating study. The slight taper follows tower_walls in dunhuang-build.py.
+  function towerCap(T,model){
+    let earth;
+    model.traverse(m=>{
+      if(!earth&&m.isMesh&&m.material?.name?.startsWith('floor')&&m.material.map)earth=m.material;
+    });
+    const top=new T.MeshStandardMaterial({color:earth?0xe6d9ca:0xb88353,roughness:1,
+      map:earth?.map||null,normalMap:earth?.normalMap||null});
+    const shape=new T.Shape();
+    shape.moveTo(-.48,-.5);
+    for(const [x,y] of [[.48,-.5],[.5,-.48],[.5,.48],[.48,.5],[-.48,.5],[-.5,.48],[-.5,-.48]])shape.lineTo(x,y);
+    shape.closePath();
+    const geo=new T.ExtrudeGeometry(shape,{depth:.036,bevelEnabled:false});
+    geo.rotateX(-Math.PI/2);
+    const uv=geo.getAttribute('uv');
+    for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*1.82,uv.getY(i)*1.82);
+    const cap=new T.Mesh(geo,top);
+    cap.receiveShadow=true;cap.visible=false;model.add(cap);
+    return level=>{
+      cap.visible=level>0&&level<8.16;
+      if(!cap.visible)return;
+      cap.position.y=level-.036;
+      const width=6.97-.048*Math.min(2.45,level)-.244*Math.max(0,level-2.45);
+      cap.scale.set(width,1,width);
+    };
+  }
   function build(T,model,now){
     const fixed=new Set(['land','shore','path']);
     const frame=new T.Group(),pieces=[],materials=new Map();
     model.add(frame);
     for(const item of now.children.slice())if(!fixed.has(item.userData.layer))frame.add(item);
-    const planes={};
+    const planes={},fillTower=towerCap(T,model);
     const rise=key=>planes[key]??=new T.Plane(new T.Vector3(0,-1,0),0);
     const fall=key=>planes[key]??=new T.Plane(new T.Vector3(0,1,0),0);
     function plane(layer,site){
@@ -137,11 +166,14 @@ window.createFrontierEras=function(route){
       }
       rebuild('fort','oldFort',0,.84,10.8);
       rebuild('tower','oldTower',0,.58,8.4);
+      fillTower(planes.tower.constant);
       rebuild('border','oldWall',.075,.63,4.65);
       set('access',3.24-3.5*smooth(0,.26,t));
       set('debris',.12-1.2*smooth(0,.33,t));
       set('rooms',-.22+3.4*smooth(.26,.66,t));
-      set('roof',2.26+1.25*smooth(.63,.81,t));
+      // The underside of the lowest joist is at 2.22 m. Start below it
+      // and leave all roof meshes hidden until the wall courses are complete.
+      set('roof',2.14+1.06*smooth(.66,.83,t));
       set('top',2.4+7.9*smooth(.64,.91,t));
       set('stairs',-.16+10.82*smooth(.27,.86,t));
       set('mound',3.46+1.46*smooth(.23,.66,t));
@@ -151,10 +183,10 @@ window.createFrontierEras=function(route){
       if(t===0||t===1)for(const p of Object.values(planes))p.constant=40;
       for(const piece of pieces){
         const {node,enabled,old,cut}=piece;
-        node.visible=enabled&&(!cut||(old?t<1:t>0));
+        node.visible=enabled&&(!cut||(old?t<1:t>0))&&(piece.layer!=='roof'||t>.66);
       }
     }
     return {pieces,advance};
   }
-  return {today,points,legend,fort,height,nearest,shared,build};
+  return {today,points,legend,fort,height,nearest,shared,build,towerCap};
 };
