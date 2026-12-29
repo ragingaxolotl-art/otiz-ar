@@ -602,13 +602,13 @@
     pitch=Math.atan2(t[2]-p[2],Math.hypot(t[0]-p[0],t[1]-p[1]));
     garrison.describe(key);
     layers();
-    if(key==='ji'||key==='bow'){
+    if(['ji','bow','jian','turn'].includes(key)){
       history.replaceState(null,'','#frontier/practice/'+key+($('bones').checked?'/bones':''));
     }
   }
   all('[data-duty]').forEach(button=>button.onclick=()=>visitDuty(button.dataset.duty));
   $('bones').addEventListener('change',()=>{
-    const practice=location.hash.match(/^#frontier\/practice\/(ji|bow)(?:\/bones)?$/);
+    const practice=location.hash.match(/^#frontier\/practice\/(ji|bow|jian|turn)(?:\/bones)?$/);
     if(practice)history.replaceState(null,'','#frontier/practice/'+practice[1]+($('bones').checked?'/bones':''));
   });
   let assembly,age=0,travelFrame=0,lastPanel='',lastDownload='',direction=1;
@@ -1068,6 +1068,8 @@
       if(within(6.58,7.68,-9.12,4.78))return 1.599+8.65*clamp((4.745-y)/12.65,0,1);
       if(level>8.58)return;
       if(within(-7.72,7.72,-7.89,7.82)&&!within(5.942,8.1,-8,4.756)){
+        // Straw target and easel against the west wall, local to the fort.
+        if($('people').checked&&within(-7.7,-6.10,1.63,3.37))return;
         if($('props').checked&&(within(-5.6,.26,-8.2,-6.23)||within(2.82,5.7,-8,-5.83)||within(-7.86,-5.61,-4.81,-2.25)))return;
         return 1.60;
       }
@@ -1391,7 +1393,7 @@
   new ResizeObserver(queue).observe(stage);
   function route(){
     const [key,v,n,overlay]=location.hash.slice(1).split('/');
-    if(key==='frontier'&&v==='practice'&&(n==='ji'||n==='bow')){
+    if(key==='frontier'&&v==='practice'&&['ji','bow','jian','turn'].includes(n)){
       $('bones').checked=overlay==='bones';
       return choose('frontier','walk',routeData.fortStart).then(()=>visitDuty(n));
     }

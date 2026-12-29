@@ -9,7 +9,9 @@ window.createGarrison=function(T,scene,gltf,renderer,queue){
     slips:['Gate records','Look at the strips of wood tied together. A guard could check a written record before letting a traveler through.'],
     march:['Road patrol','Watch where this soldier turns. Walking the approach gave guards a different view from the one on the wall.'],
     ji:['Halberd practice','Watch the feet as the pole turns. Which boot stays planted? This exercise is our interpretation of a modern demonstration.'],
-    bow:['Crossbow practice','Watch the shoulders and head as the soldier lifts the crossbow. We imagined this practice round with an unloaded bow.'],
+    bow:['Crossbow practice','Watch the red feathers as the soldier loads the crossbow. Can you follow the bolt all the way to the straw target?'],
+    jian:['Jian · balance','The jian is a straight sword. Watch the soldier step forward. What does his free arm do to keep him balanced?'],
+    turn:['Jian · turning','Look at the straight sword as it rises and falls. Which turns first, the head or the shoulders?'],
     rampart:['Wall patrol','Follow this guard along the wall. How much farther can you see from up here than from the gate?'],
     dispatch:['Message carrier','A message could travel from one post to the next on thin wooden slips. Can you spot the cords holding them together?'],
     stores:['Checking supplies','Grain was issued to the soldiers. How could a guard keep track of how much food was left?'],
@@ -59,12 +61,12 @@ window.createGarrison=function(T,scene,gltf,renderer,queue){
     });
   });
   scene.add(people);people.visible=false;
-  // Read the two actual skinned rigs after the same mixer tick as their clothing.
+  // Read the practice rigs after the same mixer tick as their clothing.
   // No second clock or duplicate animation. Allocate the overlay only on request.
   let overlay;
   function practiceOverlay(){
     const rigs=[];
-    for(const key of ['ji','bow']){
+    for(const key of ['ji','bow','jian','turn']){
       const actor=actors.get(key);
       let skeleton;
       actor.traverse(m=>{if(m.isSkinnedMesh)skeleton=m.skeleton});
@@ -256,12 +258,17 @@ window.createGarrison=function(T,scene,gltf,renderer,queue){
     const {x,y:h,z}=actor.position,y=-z;
     const aspect=$('stage').clientWidth/$('stage').clientHeight;
     const gateX=87.25-Math.max(3.44,Math.min(5.8,2.12/aspect));
+    const narrow=Math.min(1,Math.max(0,(.89-aspect)/.42));
     const point={
       gate:[4,[gateX,-4.02,1.57],[87.3,-4,1.1]],
       slips:[4,[84.83,-3.64,1.57],[87.16,-2.65,1.02]],
       march:[4,[76.54,y+1.05,1.57],[x,y,1.14]],
       ji:[14,[x-.62,y-Math.max(3.52,Math.min(5.75,2.68/aspect)),1.60],[x+.18,y,1.19]],
-      bow:[14,[x-.40,y-Math.max(2.73,Math.min(4.1,2.02/aspect)),1.60],[x-.22,y,1.08]],
+      // Look over the loading hand. Keep the target and the hip case in frame.
+      bow:[14,[x-.36+1.41*narrow,y+3.31+1.43*narrow,1.71],[x-1.37+.19*narrow,y-.08,1.10]],
+      // The supply carrier passes behind these two viewing points at y=-8.21.
+      jian:[14,[x+.43-2.53*narrow,-7.15,1.60],[x-.20+.70*narrow,y-.27,1.08]],
+      turn:[14,[x+.41-2.19*narrow,-7.16,1.60],[x-.32+.86*narrow,y-.29,1.07]],
       rampart:[17,[94.33,y+(y< -4?3.4:-3.4),10.249],[x,y,9.91]],
       dispatch:[14,[x-2.69,y+1.65,1.60],[x,y,1.19]],
       yard:[14,[x+(x>104?-1.2:1.2),-5.27,1.60],[x,y,1.07]],
