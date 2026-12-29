@@ -8,6 +8,8 @@ window.createGarrison=function(T,scene,gltf,renderer,queue){
     gate:['West gate guard','Who is coming through the narrow passage? Guards at frontier gates checked people coming and going.'],
     slips:['Gate records','Look at the strips of wood tied together. A guard could check a written record before letting a traveler through.'],
     march:['Road patrol','Watch where this soldier turns. Walking the approach gave guards a different view from the one on the wall.'],
+    ji:['Halberd practice','Watch the feet as the pole turns. Which boot stays planted? This exercise is our interpretation of a modern demonstration.'],
+    bow:['Crossbow practice','Watch the shoulders and head as the soldier lifts the crossbow. We imagined this practice round with an unloaded bow.'],
     rampart:['Wall patrol','Follow this guard along the wall. How much farther can you see from up here than from the gate?'],
     dispatch:['Message carrier','A message could travel from one post to the next on thin wooden slips. Can you spot the cords holding them together?'],
     stores:['Checking supplies','Grain was issued to the soldiers. How could a guard keep track of how much food was left?'],
@@ -57,6 +59,54 @@ window.createGarrison=function(T,scene,gltf,renderer,queue){
     });
   });
   scene.add(people);people.visible=false;
+  // Read the two actual skinned rigs after the same mixer tick as their clothing.
+  // No second clock or duplicate animation. Allocate the overlay only on request.
+  let overlay;
+  function practiceOverlay(){
+    const rigs=[];
+    for(const key of ['ji','bow']){
+      const actor=actors.get(key);
+      let skeleton;
+      actor.traverse(m=>{if(m.isSkinnedMesh)skeleton=m.skeleton});
+      const bones=skeleton.bones.filter(b=>b.parent.isBone);
+      rigs.push({actor,bones,links:bones.filter(b=>b.parent.parent.isBone)});
+    }
+    const group=new T.Group(),p=new T.Vector3(),q=new T.Vector3(),axis=new T.Vector3(0,1,0);
+    const dot=new T.SphereGeometry(1,10,7),line=new T.CylinderGeometry(1,1,1,7);
+    const mark=new T.Object3D(),count=rigs.reduce((sum,r)=>sum+r.bones.length,0);
+    function layer(geometry,color,order){
+      const mat=new T.MeshBasicMaterial({color,transparent:true,depthTest:false,depthWrite:false,fog:false});
+      const mesh=new T.InstancedMesh(geometry,mat,count);
+      mesh.renderOrder=order;mesh.frustumCulled=false;group.add(mesh);
+      return mesh;
+    }
+    const edge=layer(line,0x14332c,11),limbs=layer(line,0xfff8da,12);
+    const rim=layer(dot,0x14332c,13),joints=layer(dot,0x6affce,14);
+    scene.add(group);
+    function stamp(mesh,r,h=r){
+      mark.scale.set(r,h,r);mark.updateMatrix();mesh.setMatrixAt(mesh.count++,mark.matrix);
+    }
+    function sync(eye){
+      for(const mesh of group.children)mesh.count=0;
+      for(const {actor,bones,links} of rigs){
+        if(!actor.visible||Math.hypot(actor.position.x-eye[0],actor.position.z+eye[1])>6.5)continue;
+        for(const b of links){
+          p.setFromMatrixPosition(b.matrixWorld);q.setFromMatrixPosition(b.parent.matrixWorld);
+          mark.position.addVectors(p,q).multiplyScalar(.5);
+          q.sub(p);const h=q.length();if(!h)continue;
+          mark.quaternion.setFromUnitVectors(axis,q.normalize());
+          stamp(edge,.016,h);stamp(limbs,.009,h);
+        }
+        mark.quaternion.identity();
+        for(const b of bones){
+          mark.position.setFromMatrixPosition(b.matrixWorld);stamp(rim,.029);stamp(joints,.021);
+        }
+      }
+      for(const mesh of group.children)mesh.instanceMatrix.needsUpdate=true;
+    }
+    return {group,sync};
+  }
+  $('bones').onchange=queue;
   // Soft contact under each planted boot also reads in the shade of the rampart.
   const patch=document.createElement('canvas');patch.width=patch.height=64;
   const ctx=patch.getContext('2d'),fade=ctx.createRadialGradient(32,32,0,32,32,32);
@@ -125,6 +175,10 @@ window.createGarrison=function(T,scene,gltf,renderer,queue){
     if(selected&&(!available||!walk))dismiss();
     const wasShown=shown;
     shown=available&&$('people').checked;
+    const showRig=shown&&walk&&site==='frontier'&&$('bones').checked&&
+      eye[2]<2.3&&Math.abs(eye[0]-104)<7.8&&Math.abs(eye[1]+4)<8;
+    if(showRig&&!overlay)overlay=practiceOverlay();
+    if(overlay)overlay.group.visible=showRig;
     contact.visible=people.visible=shown;
     if(wasShown!==shown)renderer.shadowMap.needsUpdate=true;
     clearTimeout(timer);
@@ -151,6 +205,7 @@ window.createGarrison=function(T,scene,gltf,renderer,queue){
       nearby=nearby||visible;
     }
     groundFeet();
+    if(showRig)overlay.sync(eye);
     if(!paused&&nearby){
       // Interpolate the baked poses on display frames at walking distance.
       // The 2048 px shadow pass and distant patrols can update less often.
@@ -205,6 +260,8 @@ window.createGarrison=function(T,scene,gltf,renderer,queue){
       gate:[4,[gateX,-4.02,1.57],[87.3,-4,1.1]],
       slips:[4,[84.83,-3.64,1.57],[87.16,-2.65,1.02]],
       march:[4,[76.54,y+1.05,1.57],[x,y,1.14]],
+      ji:[14,[x-.62,y-Math.max(3.52,Math.min(5.75,2.68/aspect)),1.60],[x+.18,y,1.19]],
+      bow:[14,[x-.40,y-Math.max(2.73,Math.min(4.1,2.02/aspect)),1.60],[x-.22,y,1.08]],
       rampart:[17,[94.33,y+(y< -4?3.4:-3.4),10.249],[x,y,9.91]],
       dispatch:[14,[x-2.69,y+1.65,1.60],[x,y,1.19]],
       yard:[14,[x+(x>104?-1.2:1.2),-5.27,1.60],[x,y,1.07]],

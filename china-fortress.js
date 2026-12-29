@@ -593,9 +593,8 @@
     return result;
   }
   let garrison,dutyLoad;
-  all('[data-duty]').forEach(button=>button.onclick=()=>{
+  function visitDuty(key){
     if(!garrison||!walk()||age!==1)return;
-    const key=button.dataset.duty;
     const [n,p,t]=garrison.meet(key);
     activate('walk',n);
     eye.splice(0,3,...p);
@@ -603,6 +602,14 @@
     pitch=Math.atan2(t[2]-p[2],Math.hypot(t[0]-p[0],t[1]-p[1]));
     garrison.describe(key);
     layers();
+    if(key==='ji'||key==='bow'){
+      history.replaceState(null,'','#frontier/practice/'+key+($('bones').checked?'/bones':''));
+    }
+  }
+  all('[data-duty]').forEach(button=>button.onclick=()=>visitDuty(button.dataset.duty));
+  $('bones').addEventListener('change',()=>{
+    const practice=location.hash.match(/^#frontier\/practice\/(ji|bow)(?:\/bones)?$/);
+    if(practice)history.replaceState(null,'','#frontier/practice/'+practice[1]+($('bones').checked?'/bones':''));
   });
   let assembly,age=0,travelFrame=0,lastPanel='',lastDownload='',direction=1;
   function downloadLink(){
@@ -1383,7 +1390,11 @@
   });
   new ResizeObserver(queue).observe(stage);
   function route(){
-    const [key,v,n]=location.hash.slice(1).split('/');
+    const [key,v,n,overlay]=location.hash.slice(1).split('/');
+    if(key==='frontier'&&v==='practice'&&(n==='ji'||n==='bow')){
+      $('bones').checked=overlay==='bones';
+      return choose('frontier','walk',routeData.fortStart).then(()=>visitDuty(n));
+    }
     if(!key)return choose('frontier','today',4);
     choose(key,v,Number(n));
   }
