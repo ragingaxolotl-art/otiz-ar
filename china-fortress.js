@@ -37,8 +37,8 @@
         ['i','Records',[5.644,-.806,1.51],[6.85,.777,.703],'A place to write','Can you spot the pale bag on the desk? Excavators found two letters on silk sewn into a bag lining here. The desk and bag shape are guesses.'],
         ['iii','Supplies',[2.126,-5.079,1.39],[-.597,-4.435,1.002],'A narrow side room','Find the broom beside the shelves. A worn split-cane broom survived in this long room. The shelves and jars show one possible use.'],
         ['iv','Rest',[7.087,-5.225,1.46],[7.637,-2.679,.68],'Separate quarters','Room iv opens directly onto the south side. Its sleeping bench is based on a find at another station, T.VI.b.'],
-        ['↑','Stair',[4.34,-2.955,1.48],[4.37,-.267,1.982],'Steps to the roof','Move forward up the narrow stair. The excavators found wood facing on its treads. Select Lookout to go up the proposed ladder.'],
-        ['◎','Lookout',[1.965,1.045,9.775],[-.98,-1.065,8.624],'Watch the frontier','The tower could carry signals along the frontier. The lookout height, signal bed, fuel and pennant are illustrative. Select Stair to return below.']
+        ['↑','Stair',[4.34,-2.955,1.48],[4.37,-.267,1.982],'Steps to the roof','Move forward up the narrow stair. The excavators found wood facing on its treads. On the roof, choose Climb up or press F beside the ladder to reach the lookout.'],
+        ['◎','Lookout',[1.965,1.045,9.775],[-.98,-1.065,8.624],'Watch the frontier','The tower could carry signals along the frontier. The lookout height, signal bed, fuel and pennant are illustrative. Go to the gap in the east wall and choose Climb down or press F.']
       ]
     },
     fort:{
@@ -288,6 +288,7 @@
   }
   function overview(){
     if(!walk())return;
+    finishClimb();
     lastWalk={eye:[...eye],yaw,pitch,zoom,stop,place:$('place').textContent,title:$('subject').textContent,desc:$('description').textContent};
     activate('map');
   }
@@ -312,7 +313,7 @@
     if(!groundMap())return;
     const plan=routeData.plan;
     const near=(a,b,r)=>Math.hypot(x-a,y-b)<r;
-    if(current()&&near(2.36,-4.56,1.65))return activate('walk',1);
+    if(current()&&near(...eras.points[1].slice(0,2),1.65))return activate('walk',1);
     if(current()&&near(104,-4,6.8))return activate('walk',6);
     if(current()&&near(104,10,5))return activate('walk',7);
     if(near(0,0,8))return activate('walk',0);
@@ -656,6 +657,7 @@
     clockLabel();downloadLink();queue();
   }
   function showTime(t,updateURL=true){
+    if(t!==1)finishClimb();
     const previous=age;
     age=clamp(t,0,1);
     assembly.advance(age);renderer.shadowMap.needsUpdate=true;
@@ -806,6 +808,7 @@
     queue();
   }
   async function choose(key,view='today',n=0){
+    finishClimb();
     pauseTravel();
     if(!Object.hasOwn(sites,key))key='station';
     const modern=key==='frontier'&&(view==='today'||view==='nowmap');
@@ -855,6 +858,8 @@
   }
   function activate(view,n=0,resuming=false){
     if(!obj)return;
+    finishClimb();
+    $('walkNotice').hidden=true;
     if(view==='walk'&&!onTrail())return choose('frontier','walk',(atFort()?routeData.fortStart:routeData.roomStart)+n);
     garrison?.dismiss();
     pauseTravel();lastPanel='';
@@ -901,6 +906,7 @@
     if(!w||!h)return;const aspect=w/h;
     $('view').classList.toggle('closeup',!walk()&&zoom>1.27);
     garrison?.update(id,mode,age,eye,$('props').checked);
+    updateLadderButton();
     const changing=mode==='exterior'&&age<1;
     const q=changing?1-smooth(0,.74,age):0;
     const early=changing&&!atFort()?1-smooth(.025,.36,age):0;
@@ -973,7 +979,7 @@
     if(level>8)return within(-2.135,2.135,-2.155,2.155)?9.78:undefined;
     if(within(4.14,4.58,-1.56,.782))return 1.52+2.59*clamp((y+1.56)/2.26,0,1);
     if(level>3.75){
-      if((within(3.77,8.65,.73,1.689)||within(5.032,8.65,-5.405,.773)||within(-3.032,8.65,-5.405,-3.675)||within(3.795,8.65,-4,-1.818)))return 4.11;
+      if((within(4.14,8.65,.73,1.689)||within(5.032,8.65,-5.405,.773)||within(-3.032,8.65,-5.405,-3.675)||within(3.795,8.65,-4,-1.818)))return 4.11;
       return;
     }
     if(within(-2.97,8.916,-7.628,-6.745)||within(3.85,5.6,-7.48,-6.045)||within(6.366,7.72,-7.48,-6.01)||
@@ -991,11 +997,72 @@
   let motion=0,last=0,flight=null,fast=false,pressAt=-Infinity;
   const joy={x:0,y:0,id:null};
   const forwardKey=k=>k==='KeyW'||k==='ArrowUp';
+  // Ladder travel is separate from walking and jumping. The ground checker
+  // only accepts the two landings, never an intermediate point on the rails.
+  let climbing=null;
+  function ladderDirection(){
+    return obj&&onTrail()&&walk()&&age===1&&!travelFrame&&!flight&&!climbing
+      ?routeData.ladder.direction(eye):0;
+  }
+  function updateLadderButton(){
+    const dir=ladderDirection(),btn=$('climb');
+    btn.hidden=!dir;
+    if(dir&&btn.dataset.direction!==String(dir)){
+      btn.dataset.direction=String(dir);
+      const label=dir>0?'Climb up':'Climb down';
+      btn.querySelector('span').textContent=label;
+      btn.title=label+' the ladder (F)';
+    }
+  }
+  function ladderPose(t){
+    const p=routeData.ladder.pose(climbing.from,climbing.dir,t);
+    eye.splice(0,3,...p.eye);yaw=p.yaw;pitch=p.pitch;zoom=p.zoom;
+    queue();
+  }
+  function finishClimb(){
+    if(!climbing)return;
+    cancelAnimationFrame(climbing.frame);
+    ladderPose(1);climbing=null;
+    document.body.classList.remove('onLadder');
+    followWalk();updateLadderButton();
+  }
+  function useLadder(){
+    const dir=ladderDirection();
+    if(!dir||document.body.classList.contains('guideOpen'))return;
+    release();garrison?.dismiss();
+    $('welcome').hidden=true;$('walkNotice').hidden=true;
+    stage.focus({preventScroll:true});
+    const from={eye:[...eye],yaw,pitch,zoom},started=performance.now();
+    climbing={dir,from,frame:0};
+    document.body.classList.add('onLadder');updateLadderButton();
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches){finishClimb();return;}
+    function step(now){
+      const u=clamp((now-started)/4600,0,1);
+      if(u>=1){finishClimb();return;}
+      ladderPose(u);
+      climbing.frame=requestAnimationFrame(step);
+    }
+    climbing.frame=requestAnimationFrame(step);
+  }
+  function hitsLadder(x,y){
+    const dir=ladderDirection();
+    if(!dir)return false;
+    // Include the space between the rungs so the touch target is generous.
+    const r=stage.getBoundingClientRect(),cast=new T.Raycaster();
+    cast.setFromCamera({x:2*(x-r.left)/r.width-1,y:1-2*(y-r.top)/r.height},pov);
+    const ladder=routeData.ladder;
+    const plane=new T.Plane(new T.Vector3(1,ladder.rail(0)-ladder.rail(1),0),-ladder.rail(0)).normalize();
+    const p=cast.ray.intersectPlane(plane,new T.Vector3());
+    const {foot,top}=routeData.plan.ladder;
+    // The deck hides the lower rungs from someone standing at the top.
+    return p&&Math.abs(p.z+foot[1])<.49&&p.y>(dir<0?8.27:foot[2]-.02)&&p.y<top[2]+.05;
+  }
+  $('climb').onclick=useLadder;
   function wake(){
     if(!motion){last=performance.now();motion=requestAnimationFrame(move);}
   }
   function takeOff(){
-    if(!walk()||flight||!obj||document.body.classList.contains('guideOpen'))return;
+    if(!walk()||climbing||flight||!obj||document.body.classList.contains('guideOpen'))return;
     const limited=!current()&&zone()===1&&eye[2]<3.1;
     flight={offset:0,feet:eye[2],v:limited?2.25:4.2};
     $('leap').classList.add('air');wake();
@@ -1013,7 +1080,7 @@
   }
   function stopStick(){joy.id=null;joy.x=joy.y=0;handle.style.transform='';}
   stick.onpointerdown=e=>{
-    if(joy.id!==null)return;
+    if(climbing||joy.id!==null)return;
     stick.setPointerCapture(e.pointerId);joy.id=e.pointerId;steer(e);
   };
   stick.onpointermove=steer;
@@ -1060,7 +1127,7 @@
   }
   function move(t){
     motion=0;
-    if(!walk()||!obj||(!keys.size&&!flight&&joy.id===null)){
+    if(!walk()||climbing||!obj||(!keys.size&&!flight&&joy.id===null)){
       document.body.classList.remove('running');return;
     }
     const dt=clamp((t-last)/1000,0,.22);last=t;
@@ -1087,7 +1154,7 @@
       if(next!==undefined&&Math.abs(next-eye[2])<.42){eye[0]+=x;eye[1]+=y;eye[2]=next;}
     }
     if(age===1&&nearStation&&before<1&&crest(eye[2])===1){
-      notifyWalk('You reached the roof. Turn right to explore, or choose Lookout in the guide.');
+      notifyWalk('The ladder is on your left. Choose Climb up to reach the lookout.');
     }
     // Bring the horizon back into view as the stair levels out.
     pitch=clamp(pitch-(crest(eye[2])-before)*(nearFort?.57:.48),-1.45,1.565);
@@ -1102,7 +1169,7 @@
     queue();motion=requestAnimationFrame(move);
   }
   function start(key){
-    if(!walk())return;
+    if(!walk()||climbing)return;
     if(forwardKey(key)&&!keys.has(key)){
       const hit=performance.now();fast=hit-pressAt<330;pressAt=hit;
     }
@@ -1110,8 +1177,8 @@
     document.querySelector('[data-key="'+key+'"]')?.classList.add('pressed');
   }
   function end(key){if(forwardKey(key))fast=false;keys.delete(key);document.querySelector('[data-key="'+key+'"]')?.classList.remove('pressed');}
-  function release(){fast=false;pressAt=-Infinity;stopStick();land();document.body.classList.remove('running');keys.clear();ptr.clear();drag=null;all('#pad button').forEach(b=>b.classList.remove('pressed'));}
-  function zoomBy(q){zoom=clamp(q*zoom,walk()?.77:.71,walk()?2.1:groundMap()?9:4);queue();}
+  function release(){finishClimb();fast=false;pressAt=-Infinity;stopStick();land();document.body.classList.remove('running');keys.clear();ptr.clear();drag=null;all('#pad button').forEach(b=>b.classList.remove('pressed'));}
+  function zoomBy(q){if(climbing)return;zoom=clamp(q*zoom,walk()?.77:.71,walk()?2.1:groundMap()?9:4);queue();}
   function panBy(x,y){
     const dx=span*x/stage.clientHeight,dy=span*y/stage.clientHeight;
     pan.addScaledVector(new T.Vector3().setFromMatrixColumn(ortho.matrixWorld,0),-dx);
@@ -1125,7 +1192,7 @@
   }
   stage.oncontextmenu=e=>{e.preventDefault();if(walk())takeOff();};
   stage.onpointerdown=e=>{
-    if(!obj)return;
+    if(!obj||climbing)return;
     if(document.body.classList.contains('guideOpen')){showGuide(false);return;}
     if(walk()&&e.button===2)return;
     hit=(groundMap()||walk()&&age===1)&&!ptr.size?[e.clientX,e.clientY]:null;
@@ -1148,6 +1215,7 @@
     ptr.delete(e.pointerId);drag=null;
     if(hit&&e.type==='pointerup'&&e.button===0){
       if(groundMap())visitPoint(e.clientX,e.clientY);
+      else if(hitsLadder(e.clientX,e.clientY))useLadder();
       else if(walk()&&age===1)garrison?.pick(e.clientX,e.clientY,stage,pov,obj);
     }
     hit=null;
@@ -1188,6 +1256,9 @@
     if(e.code==='Escape')garrison?.dismiss();
     if(walk()&&e.code==='Space'&&!e.target.matches('button:focus-visible,input:focus-visible')){
       if(!e.repeat)takeOff();e.preventDefault();return;
+    }
+    if(e.code==='KeyF'&&ladderDirection()){
+      if(!e.repeat)useLadder();e.preventDefault();return;
     }
     if(e.code==='KeyT'&&onTrail()){if(!e.repeat)$('travel').click();e.preventDefault();return;}
     if(e.target===$('time')&&e.code!=='KeyM'&&!/Key[WASDQE]/.test(e.code)){

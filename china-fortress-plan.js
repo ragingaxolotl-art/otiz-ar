@@ -5,6 +5,7 @@ window.dunhuangPlan = {
   "stationBox":[-3.52,9.12,-5.96,3.53], "fortBox":[-12,12,-13.2,13.2],
   "towerApproach":[4.46,-16.3,1.59],
   "towerStudy":{"scale":4.48,"east":0.57,"north":-0.09,"lift":1.93},
+  "ladder":{"foot":[4.28,1,2.59],"top":[2.72,1,9.02],"rungs":16},
   "sideDoor":[[4.46,-11.6],[7.11,-9.98],[7.11,-5.94]],
   "stationGap":[3.18,8.38], "fortGap":[-1.88,1.88],
   "rows":[1.48,1.98,2.48,2.98],

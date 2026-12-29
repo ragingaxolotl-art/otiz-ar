@@ -368,3 +368,12 @@ body.trail:not(.exploring) #timeBar{padding-block:4px}
 @media(max-width:900px){#dutyCard{top:max(88px,env(safe-area-inset-top));width:min(420px,100vw - 26px)}}
 @media(max-width:600px){#dutyCard{top:76px;padding:10px 32px 11px 13px}#dutyText{font-size:13px}}
 @media(max-height:510px) and (orientation:landscape){#dutyCard{width:262px;left:13px;transform:none;top:70px;padding:9px 25px 10px 12px}#dutyText{font-size:12px}}
+/* A single action at the two ladder landings, clear of the time controls. */
+#climb{position:absolute;left:50%;transform:translateX(-50%);bottom:136px;z-index:4;display:flex;align-items:center;gap:9px;min-height:46px;padding:10px 16px;background:var(--ink);color:var(--paper);border:1px solid #fff7e9a6;box-shadow:0 3px 16px #34210e47;border-radius:24px;white-space:nowrap;font-size:15px;font-weight:700;touch-action:manipulation}
+#climb:hover{background:#244e43}
+#climb svg{width:19px;height:21px;stroke:currentColor;stroke-width:2;stroke-linecap:round;fill:none}
+#climb kbd{font-size:13px;font-family:inherit;border:1px solid #fff9e594;padding:1px 6px;border-radius:5px}
+.guideOpen #climb,.onLadder #joystick,.onLadder #leap{display:none}
+@media(pointer:coarse),(max-width:540px){#climb kbd{display:none}}
+@media(max-width:540px) and (orientation:portrait){#climb{bottom:max(233px,32%)}}
+@media(max-height:540px) and (orientation:landscape){#climb{bottom:78px;min-height:42px;font-size:14px}}

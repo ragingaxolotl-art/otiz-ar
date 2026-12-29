@@ -40,6 +40,36 @@ window.createFrontierRoute = function(plan,sites){
     }
     return ground(x,y);
   }
+  // Use the same rail endpoints as the model. Coordinates on the route are
+  // eye positions, with a short step across the gap in the east parapet.
+  const {foot:[x0,north,z0],top:[x1,,z1],rungs}=plan.ladder;
+  const ladder={
+    direction([x,y,h]){
+      if(Math.abs(h-4.11)<.035&&x>=4.14&&x<=5.65&&y>=.69&&y<=1.7)return 1;
+      if(Math.abs(h-9.78)<.035&&x>=.96&&x<=2.14&&y>=.19&&y<=1.85)return -1;
+      return 0;
+    },
+    rail(h){return x0+(x1-x0)*(h-z0)/(z1-z0);},
+    pose(from,dir,t){
+      const up=dir>0;
+      const end=up?[1.93,north,9.78]:[4.46,north,4.11];
+      const enter=ramp(t/.16),leave=ramp((t-.84)/.16);
+      const mix=(a,b,w)=>a+(b-a)*w;
+      const angle=(a,b,w)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*w;
+      // Ease onto the ladder, move at a steady pace between the landings,
+      // and give each step a small vertical pause and side-to-side shift.
+      const u=Math.max(0,Math.min(1,(t-.16)/.68)),v=up?u:1-u;
+      const run=v<.1?5*v*v:v>.9?.9-5*(1-v)**2:v-.05;
+      const rise=run/.9,phase=rise*rungs*Math.PI;
+      const h=mix(4.11,9.78,rise)-.013*Math.sin(2*phase);
+      const rail=[this.rail(h)+.79,north+.021*Math.sin(phase),h];
+      const eye=end.map((d,i)=>mix(mix(from.eye[i],rail[i],enter),d,leave));
+      const tilt=up?.72-.83*ramp((v-.59)/.41):-.83-.31*ramp((v-.7)/.3);
+      const yaw=angle(angle(from.yaw,-Math.PI/2,enter),up?-2.52:-Math.PI,leave);
+      const pitch=mix(mix(from.pitch,tilt,enter),up?-.26:-.71,leave);
+      return {eye,yaw,pitch,zoom:mix(from.zoom,1,enter)};
+    }
+  };
   const stops=[
     ['1','Station',plan.towerApproach,[plan.towerApproach[0],0,2.5],'The rooms beside the tower','Walk through the left doorway and keep going to climb the stairs. The right doorway leads to a separate room. The tower has a solid base.'],
     ['2','Stakes',[3.79,-10.31,1.56],[1.15,-8.31,.71],'Four angled rows','Look along the points. The class picture shows gaps between the stakes. The four rows come from Jiaqu. Their lean and the openings here are estimates.'],
@@ -74,5 +104,5 @@ window.createFrontierRoute = function(plan,sites){
   const spec={name:'Frontier map',tag:'Han China  /  Walking route',plate:'North up',diagram:svg,stops,
     map:['From tower to fort','Select a marker or tap open ground to start walking. Follow the path around the west wall and into the fort.'],
     caution:'The sites are shown closer together for this walk. The angled stakes are a classroom comparison with Jiaqu.'};
-  return {spec,pins,legend,roomStart,fortStart,ground,blocked,height,plan};
+  return {spec,pins,legend,roomStart,fortStart,ground,blocked,height,plan,ladder};
 };
