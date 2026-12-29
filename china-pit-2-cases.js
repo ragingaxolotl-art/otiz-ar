@@ -30,6 +30,25 @@ const PitCaseModels=(()=>{
     const indices=new Uint16Array(bytes.buffer,nv*14);
     return {xyz,normals,detail,indices,near};
   }
+  // The gallery, ranks and dig share each payload. A walk from the cases
+  // to the floor must not issue a second request or race a script removal.
+  const requests=new Map();
+  function request(number){
+    const id='c'+number;
+    if(typeof PitSite!=='undefined')return PitSite.data(id);
+    const cache=window.pitCaseAssets;
+    if(cache[id])return Promise.resolve(cache[id]);
+    if(!requests.has(id)){
+      const script=document.createElement('script');
+      requests.set(id,new Promise((resolve,reject)=>{
+        script.src='assets/china/pit-2/cases/'+id+'.js';
+        script.onload=()=>cache[id]?resolve(cache[id]):reject(Error('Empty '+id));
+        script.onerror=()=>reject(Error('Missing '+id));
+        document.head.append(script);
+      }).finally(()=>{script.remove();requests.delete(id);}));
+    }
+    return requests.get(id);
+  }
   function create(T,gallery,shadow,redraw){
     const exhibits=[],floor=new T.PlaneGeometry(),pedestal=new T.BoxGeometry();
     const stone=new T.MeshStandardMaterial({color:0x514946,roughness:1,emissive:0x19181b});
@@ -106,17 +125,19 @@ const PitCaseModels=(()=>{
       contact.scale.set(asset.contact.width,asset.contact.depth,1);obj.add(contact);
       return obj;
     }
-    const cache=window.pitCaseAssets;
     async function load(entry){
       entry.started=true;
       const id='c'+entry.number;
       try{
-        const files=await PitSite.data(id);
+        const files=await request(entry.number);
         if(files.length!==entry.row.length)throw Error('Incomplete '+id);
-        const figures=await Promise.all(files.map((f,i)=>make(f,entry.row[i],entry)));
+        // The local classroom can substitute published models at catalog scale.
+        // The photo studies remain the fallback if the local room is absent.
+        const installed=window.qinMuseumCases?await window.qinMuseumCases.install(files,entry.row,entry.number):{files,row:entry.row};
+        const figures=await Promise.all(installed.files.map((f,i)=>make(f,installed.row[i],entry)));
         if(entry.fallback.length)gallery.remove(...entry.fallback);
         gallery.add(...figures);
-        delete cache[id];entry.ready=true;
+        entry.ready=true;
         document.getElementById('view').dataset.cases=exhibits.filter(e=>e.ready).map(e=>e.number).join(' ');
         redraw();
       }catch(e){
@@ -138,6 +159,6 @@ const PitCaseModels=(()=>{
     }
     return {register,update};
   }
-  return {names,unpack,create};
+  return {names,unpack,request,create};
 })();
 if(typeof module!=='undefined')module.exports=PitCaseModels;

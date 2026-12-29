@@ -49,7 +49,8 @@ const PitTwo = (() => {
     ['Gallery',112.78,10.6,-2.19,-.46,true],['Kneeling ranks',106.84,30,-1.58,-.32],
     ['Cavalry',62.51,19,-1.57,-.17],['Standing archers',110.98,19.7,-1.08,-.16],
     ['Infantry',12.39,30.75,-1.57,-.19],['South ramp',85,83,-1.64,-.29],
-    ['South gallery',74.74,68.05,-1.22,-.39,true],['Chariot teams',72.45,86.9,-1.57,-.17]
+    ['South gallery',74.74,68.05,-1.22,-.39,true],['Chariot teams',72.45,86.9,-1.57,-.17],
+    ['Chariot crew',40.31,75.19,-1.39,-.143],['Middle officer',16.27,41.75,-1.34,-.17]
   ];
   const inside = (x,z,[l,t,w,d],pad=0) => x>=l-pad && x<=l+w+pad && z>=t-pad && z<=t+d+pad;
   function slope(x,z,[l,t,w,d,side]){
@@ -142,11 +143,11 @@ const PitTwo = (() => {
     const y=ground(x,z);
     return probes.every(([u,v])=>Math.abs(ground(x+u,z+v)-y)<.32);
   }
-  function step(player,dx,dz,clear=()=>true){
+  function step(player,dx,dz,clear=()=>true,walkable=valid){
     const n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.1));
     for(let i=0;i<n;i++){
-      if(valid(player.x+dx/n,player.z,player.museum)&&clear(player.x+dx/n,player.z)) player.x+=dx/n;
-      if(valid(player.x,player.z+dz/n,player.museum)&&clear(player.x,player.z+dz/n)) player.z+=dz/n;
+      if(walkable(player.x+dx/n,player.z,player.museum)&&clear(player.x+dx/n,player.z)) player.x+=dx/n;
+      if(walkable(player.x,player.z+dz/n,player.museum)&&clear(player.x,player.z+dz/n)) player.z+=dz/n;
     }
   }
   // Airborne feet are measured from the pit datum, so the jump follows a

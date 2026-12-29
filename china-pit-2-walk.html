@@ -4,21 +4,23 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title>Walk Pit 2 · Terracotta Army | Field Lab</title>
-  <link rel="stylesheet" href="china-pit-2-walk.css?v=83d09aa01c5ee688">
+  <link rel="stylesheet" href="china-pit-2-walk.css?v=4a2c36e0583aaa91">
   <script defer src="vendor/aframe.min.js"></script>
   <script defer src="tomb-core.js"></script>
   <script defer src="assets/china/pit-2/site.js?v=5c6a9284e243376a"></script>
-  <script defer src="china-pit-2-geometry.js?v=d6a42e90559c8882"></script>
+  <script defer src="china-pit-2-geometry.js?v=4f1d9b6539073694"></script>
 
-  <script defer src="china-pit-2-cases.js?v=b6594ed01634f12a"></script>
+  <script defer src="china-pit-2-cases.js?v=57bf68baa4abc137"></script>
+  <script defer src="china-pit-2-placements.js?v=c516f14d7d0148e7"></script>
 
   <script defer src="china-pit-2-displays.js?v=d5b7c67fa573662b"></script>
   <script defer src="china-pit-2-hall.js?v=3cee2573474f50ed"></script>
 
-  <script defer src="china-pit-2-army.js?v=907c8fadf6640c3b"></script>
+  <script defer src="china-pit-2-army.js?v=1b39baf4d014c53a"></script>
 
-  <script defer src="china-pit-2-dig.js?v=57df26fc9f698f5c"></script>
-  <script defer src="china-pit-2-walk.js?v=c11da28f13936a55"></script>
+  <script defer src="china-pit-2-dig.js?v=804ad545b7873223"></script>
+
+  <script defer src="china-pit-2-walk.js?v=c945bf19f98db3e6"></script>
 </head>
 <body>
   <canvas id="view" tabindex="0" aria-label="Pit 2 walk. Drag to look, use WASD to walk, Space to jump, or use the map."></canvas>
@@ -50,6 +52,8 @@
     </div>
     <button id="pair"><img id="hint" alt=""><span><small id="where"></small><b><span lang="zh-Hans">对比</span> Compare ↗</b></span></button>
     <button id="toRail">↩ <span lang="zh-Hans">回到展廊</span> / Back to rail</button>
+    <button id="closeFind" hidden></button>
+    <button id="walkFind" hidden>坑内漫步 / Walk beside the finds</button>
   </section>
   <dialog id="compare" aria-labelledby="matchName">
     <div class="catalog">
@@ -63,7 +67,7 @@
       </div>
       <div id="variants"></div>
       <div class="caption"><div><p id="matchCN" lang="zh-Hans"></p><p id="matchEN"></p></div>
-        <div><b id="matchStatus"></b><p id="matchCredit"></p><a id="photoURL" target="_blank" rel="noopener">照片来源 / Photo source ↗</a></div>
+        <div><b id="matchStatus"></b><p id="matchCredit"></p><a id="photoURL" target="_blank" rel="noopener">照片来源 / Photo source ↗</a><a id="findCase" hidden></a></div>
       </div>
     </div>
     <div class="browse">
@@ -99,6 +103,7 @@
     </div>
     <div id="finds" hidden>
       <small>推测位置 / APPROXIMATE LOCATIONS</small>
+      <div id="closeList" aria-label="Broken figures in the pit"></div>
       <div id="findList"></div>
       <button id="unlocated"><b>15</b> 倒下的武士俑 / Fallen warrior · Location unknown</button>
     </div>
@@ -138,7 +143,7 @@
     <button data-close aria-label="Close">×</button>
     <small>FIELD LAB &nbsp; / &nbsp; CHINA</small><h2>Walking Pit 2</h2>
     <p><b>发掘 / Dig tour</b> shows finds, roof impressions and temporary work areas from several years of <a href="https://commons.wikimedia.org/wiki/Category:Terracotta_Army_-_Pit_2" target="_blank" rel="noopener">Pit 2 photographs ↗</a>. Compare the main photo with the model, then check the other angles. Locations and hidden surfaces are estimates. The final close-up has no confirmed location.</p>
-    <p>Drag to look around a photo stop. Walk or jump to return to the rail. With <b>Army</b> off in the gallery, select a find to revisit its photo stop. <b>Pit floor</b> takes you back between the ranks.</p>
+    <p>At stops 1, 3, 4 and 7, select <b>Walk beside the finds</b> to explore the open strip of paving. This access is simulated. Tap a fragment for the photo comparison. <b>Gallery</b> returns to the rail and <b>Pit floor</b> returns to the ranks.</p>
     <p><b>展览 / Exhibits</b> opens the bilingual guide. Select a case, wall panel or touchscreen to read its label. Use <b>Visit in 3D</b> to stand at the exhibit.</p>
     <p><a href="china/pit-2/Museum.html">展柜一览 / Browse the cases</a> to choose a view. Cases 24–30 and 32–36 use photo-based models. The five east gallery studies are classroom additions. Some figures and fragments are resized for comparison. <a href="china/pit-2/Photos.html">Photographs and credits</a></p>
     <p>Use <b>Map → Exhibits</b> to find a case or wall panel. The stepped hall follows the <a href="https://finance.sina.com.cn/roll/2026-09-04/doc-iniqsraq1101249.shtml" target="_blank" rel="noopener">museum route sketch ↗</a>. The <a href="https://www.bmy.com.cn/news/news/3374.html" target="_blank" rel="noopener">renovation photos ↗</a> show the types of displays and some of their neighbours. Individual locations are estimates. The lettering, colour study, screen artwork, models and bilingual labels are classroom reconstructions.</p>
@@ -149,7 +154,8 @@
     <p><b>Gallery</b> keeps you behind the rail. Switch off <b>Army</b> to see the earth covering with impressions of ancient roof timbers. Look up to see the steel frame of the modern hall.</p>
     <p><b>Pit floor</b> lifts the earth covering and opens the ramps for a simulated walk between the ranks. The aisles follow our formation plan. The cuts, enclosure, lighting and access routes are approximate.</p>
     <p><b>Army</b> places 979 warriors, 472 horses and 89 chariots using our formation sketch. The <a href="https://www.bmy.com.cn/jingtai/bmyweb/ticketing.html" target="_blank" rel="noopener">museum guide ↗</a> counts 939 people, 40 fewer than our plan. We assigned three crew to every cart. Exact positions and appearances are uncertain. Standing archers, cavalry, crews and vehicles use adapted models. No weapons or movement are shown.</p>
-    <p>Models by John Fino / Scan the World, pixol3d, su ying chia and Mint. <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">Study licence ↗</a> · <a href="china-pit-2.html#evidence">Compare original models</a></p>
+    <p>Tap a figure in the ranks to compare it with the museum photographs used for the 3D reconstruction. For damaged figures, open <b>Map → Dig tour</b>. The broken horse can be matched across photographs. The fallen warrior, shoulder and feet illustrate comparable damage. Their original locations are unknown.</p>
+    <p>Photograph-based models made with Meshy. See each case for credits. Earlier models by John Fino / Scan the World, pixol3d, su ying chia and Mint. <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">Study licence ↗</a> · <a href="china-pit-2.html#evidence">Compare original models</a></p>
     <p><a href="https://english.news.cn/20260930/4800b6f24f1944968de47f0f0ff971f2/c.html" target="_blank" rel="noopener">Renovation photographs ↗</a> &nbsp; <a href="https://bmy.com.cn/news/news/796.html" target="_blank" rel="noopener">Museum ↗</a></p>
     <p><a href="china/pit-2/Photos.html">Photo library</a> &nbsp; <a href="china-pit-2.html">Formation study</a></p>
   </dialog>

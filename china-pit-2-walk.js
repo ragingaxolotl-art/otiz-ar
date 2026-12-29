@@ -9,7 +9,7 @@ PitSite.walk().then(()=>{
     scene=new T.Scene();
     camera=new T.PerspectiveCamera(66,1,.055,230);
     hall=buildPitHall(T,scene);
-    army=createPitArmy(T,scene,hall.noise);
+    army=createPitArmy(T,scene,hall.noise,request);
   }catch(error){
     $('loading').textContent='Unable to open the hall. This walk needs WebGL 2.';
     console.error(error);return;
@@ -27,6 +27,7 @@ PitSite.walk().then(()=>{
   const modal=()=>$('map').open||$('about').open||reader.open||compare.open;
   const displays=buildPitDisplays(T,scene,hall,army,request);
   const reader=$('reader'),topics=PitDisplays.topics;
+  const rankViews={kneeling:1,horse:2,rider:2,standing:3,general:4,plain:4,armored:4,draft:7,driver:8,middle:9};
   let current=0,chapter;
   const route=PitDisplays.route;
   route.forEach(i=>{
@@ -63,11 +64,24 @@ PitSite.walk().then(()=>{
     $('studyNote').hidden=!study;
     const links=$('caseLinks'),photos=[];
     links.replaceChildren();
+    const museumKey=window.qinMuseumCases?.guide(links,current+1);
     for(const [key] of PitDisplays.models[topic.caseIndex]||[]){
       const link=document.createElement('a');
       link.href='china/pit-2/index.html#'+key;
       link.target='_blank';link.rel='noopener';
-      link.textContent='3D · '+(key==='chariot'?'铜车马分解 / Explore the 13 parts':PitCaseModels.names[key])+' ↗';links.append(link);
+      link.textContent=(key===museumKey?'照片复原 / Photo study · ':'3D · ')+(key==='chariot'?'铜车马分解 / Explore the 13 parts':PitCaseModels.names[key])+' ↗';links.append(link);
+      const find=PitDig.finds.find(f=>f.key===key);
+      if((rankViews[key]||find)&&key!=='horse'){
+        const place=document.createElement('a');
+        place.href=(find?'#finds-':'#ranks-')+key;
+        place.textContent='坑内 / '+(find?PitCaseModels.names[key].split(' / ')[1]:'Visit the ranks')+' →';
+        place.onclick=e=>{
+          e.preventDefault();reader.close();
+          if(find)activateStation(find.station,true);
+          else{army.group.visible=true;goToView(rankViews[key]);}
+        };
+        links.append(place);
+      }
       for(const p of window.pitCaseAssets.references?.[key]?.photos||[]){
         photos.push({...p,src:p.image,path:p.image,name:PitCaseModels.names[key]+' · '+p.caption+' · '+p.creator});
       }
@@ -110,7 +124,15 @@ PitSite.walk().then(()=>{
   }
   function enterView(){
     const match=/^#excavation(?:-(\d+))?$/.exec(location.hash);
-    if(match){
+    const close=PitDig.finds.find(f=>location.hash==='#finds-'+f.key);
+    const walk=PitDig.finds.find(f=>location.hash==='#trench-'+f.key);
+    const rank=Object.entries(rankViews).find(([key])=>location.hash==='#ranks-'+key);
+    if(walk)walkBeside(walk);
+    else if(close)activateStation(close.station,true);
+    else if(rank||/^#ranks-[1234789]$/.test(location.hash)){
+      army.group.visible=true;
+      goToView(rank?rank[1]:Number(location.hash.slice(-1)));
+    }else if(match){
       const n=Number(match[1]||1);
       activateStation(n>=1&&n<=stations.length?n-1:0);
     }else if(location.hash==='#displays'){
@@ -153,24 +175,42 @@ PitSite.walk().then(()=>{
     if(!panelWidth)return;
     panelWidth=0;atCase=false;project();refreshMode();
   }
-  function activateStation(n){
+  function activateStation(n,close=false){
     stop();
     station=(n+stations.length)%stations.length;
-    const s=stations[station],[x,y,z,u,v,w,fov]=s.shot;
+    const s=stations[station],[x,y,z,u,v,w,fov]=close&&s.find?s.find.shot:s.shot;
     const yaw=Math.atan2(u-x,z-w),pitch=Math.atan2(v-y,Math.hypot(u-x,w-z));
     army.group.visible=false;
     // Standing coordinates remain on a reachable gallery. The study lens
     // may look over a cut from much closer than the public rail.
     const rail=PitDig.findRail(s,G);
     goToView(null,rail);
-    shot={x,y,z,yaw,pitch,fov};
+    shot={x,y,z,yaw,pitch,fov:station===0&&!close?33:fov,close};
     project();placeCamera();camera.updateMatrixWorld();
     $('tour').hidden=false;$('dig').setAttribute('aria-pressed','true');
     $('station').value=station;$('station').title=s.zh+' / '+s.en;
     $('hint').src=window.pitDigPhotos[s.photos[0]].path;
     $('where').textContent=s.isolated?'Unlocated detail':number(station)+' / '+stations.length+'  ·  '+s.zh;
     $('mode').textContent=s.isolated?'Location unknown':'Photo study · approximate';
+    $('closeFind').hidden=$('walkFind').hidden=!s.find;
+    if(s.find){
+      $('closeFind').textContent=close?'← 全景 / Wider view':'＋ '+PitCaseModels.names[s.find.key];
+      if(s.find.key!=='ruin')$('mode').textContent='示意 / Illustrative placement';
+      else $('mode').textContent='照片定位 / Approximate photo match';
+    }
     request();
+  }
+  function walkBeside(f){
+    station=f.station;army.group.visible=false;
+    goToView(null,['trench',...f.walk]);
+  }
+  $('walkFind').onclick=()=>walkBeside(stations[station].find);
+  $('closeFind').onclick=()=>activateStation(station,!shot.close);
+  for(const f of PitDig.finds){
+    const b=document.createElement('button');
+    b.textContent=PitCaseModels.names[f.key];
+    b.onclick=()=>activateStation(f.station,true);
+    $('closeList').append(b);
   }
   function leaveShot(){
     if(!shot)return;
@@ -182,6 +222,15 @@ PitSite.walk().then(()=>{
     $('matchName').textContent=number(station)+'   '+s.zh+' / '+s.en;
     $('matchCN').textContent=s.cn;$('matchEN').textContent=s.note;
     $('matchStatus').textContent=s.isolated?'位置未定 / Location unknown':'位置为推测 / Approximate location';
+    const key=s.isolated?'fallen':s.find?.key;
+    $('findCase').hidden=!key;
+    if(key){
+      const c=PitPlacements.models[key][0];
+      $('findCase').href='#displays-'+c;
+      $('findCase').textContent='展柜 '+c+' / See the fragment photos ↗';
+      $('findCase').onclick=e=>{e.preventDefault();compare.close();readExhibit(c-1);};
+      if(s.find&&key!=='ruin')$('matchStatus').textContent='残片原位未定 / Illustrative placement';
+    }
     const list=$('variants');list.replaceChildren();
     for(const key of s.photos){
       const photo=window.pitDigPhotos[key],b=document.createElement('button'),img=new Image();
@@ -336,8 +385,14 @@ PitSite.walk().then(()=>{
   }
   function draw(){
     placeCamera();
-    displays.update(camera);
+    if(!shot&&camera.position.y>4)displays.update(camera);
     army.update(camera);
+    const loaded=Array.from(army.ready).join(' ');
+    if(view.dataset.ranks!==loaded)view.dataset.ranks=loaded;
+    if(dig){
+      const finds=Array.from(dig.ready).join(' ');
+      if(view.dataset.finds!==finds)view.dataset.finds=finds;
+    }
     renderer.render(shot&&stations[station].isolated?dig.studio:scene,camera);
     map($('mini'));
   }
@@ -356,7 +411,8 @@ PitSite.walk().then(()=>{
     $('running').hidden=!(running&&(a||b));
     const step=dt*(running?6.4:2.86)/Math.max(1,Math.hypot(a,b));
     const c=Math.cos(player.yaw),s=Math.sin(player.yaw);
-    if(a||b)G.step(player,(a*c+b*s)*step,(a*s-b*c)*step,army.group.visible?army.clear:undefined);
+    if(a||b)G.step(player,(a*c+b*s)*step,(a*s-b*c)*step,army.group.visible?army.clear:undefined,
+      player.trench?PitDig.walkable:undefined);
     if(player.flight){
       G.advanceJump(player,dt);
       if(!player.flight)$('jump').classList.remove('airborne');
@@ -401,6 +457,32 @@ PitSite.walk().then(()=>{
     $('measure').textContent=p.role==='chariot'?'Schematic vehicle':p.scale[1].toFixed(2)+' m model height';
     $('description').textContent=note;
     $('credits').replaceChildren();
+    if(hit.photo){
+      const key=hit.photo,caseNo=PitPlacements.models[key][0];
+      $('type').textContent=PitCaseModels.names[key];
+      $('description').textContent=({
+        standing:'Look at how his body turns across his feet. Standing archers face outward around the kneeling files.',
+        kneeling:labels.kneeling[1],
+        draft:'Look for the absence of a saddle. Four horses share one carriage and a central driver.',
+        horse:labels.saddle[1],rider:'Find the saddle on the horse behind this dismounted cavalryman.',
+        driver:'Follow the driver’s outstretched hands toward the team. Two escorts flank him.',
+        general:'Compare the headdress and folded hands with the soldiers in this file. The officer’s position is illustrative.',
+        middle:'Compare the cap and armour with the soldiers in this file. The officer’s position is illustrative.'
+      })[key]||note;
+      const link=document.createElement('a');
+      link.href='#displays-'+caseNo;
+      link.textContent='展柜 '+caseNo+' / Compare with museum photos →';
+      link.onclick=e=>{e.preventDefault();dismiss();readExhibit(caseNo-1);};
+      $('credits').append(link);
+      const evidence=hit.record?[{url:hit.record,creator:'Emperor Qinshihuang’s Mausoleum Site Museum',license:'Object record'}]:
+        window.pitCaseAssets.references?.[key]?.photos||[];
+      for(const p of evidence){
+        const a=document.createElement('a');
+        a.href=p.url;a.target='_blank';a.rel='noopener';
+        a.textContent=(p.caption?p.caption+' · ':'')+p.creator+' · '+(p.license||'Photo')+' ↗';$('credits').append(a);
+      }
+      $('measure').textContent+=' · Suggested position';
+    }
     for(const source of sources){
       const link=document.createElement('a');
       link.textContent=source.id+' · '+source.credit.split(' (')[0]+' ↗';
@@ -431,34 +513,40 @@ PitSite.walk().then(()=>{
   view.oncontextmenu=e=>{e.preventDefault();jump();};
   function goToView(i,point=G.points[i]){
     stop();
-    if((shot||hall.museum.visible)&&!point[5])army.group.visible=true;
+    const trench=point[0]==='trench';
+    if((shot||hall.museum.visible)&&!point[5]&&!trench)army.group.visible=true;
     leaveShot();
     const [,x,z,yaw,pitch,museum=false]=point;
     atCase=point[0]==='case';
     panelWidth=atCase||point[0]==='panel'?point[6]:0;project();
-    Object.assign(player,{x,z,yaw,pitch,museum});
+    Object.assign(player,{x,z,yaw,pitch,museum,trench});
     // A second tap can arrive before the next frame has drawn the new view.
     placeCamera();
     camera.updateMatrixWorld();
     hall.gates.visible=museum;
     refreshMode();
     $('museum').setAttribute('aria-pressed',String(museum));
-    $('floor').setAttribute('aria-pressed',String(!museum));
+    $('floor').setAttribute('aria-pressed',String(!museum&&!trench));
 
     $('map').close();view.focus({preventScroll:true});request();
   }
   function refreshMode(){
     const visible=army.group.visible;
-    hall.museum.visible=player.museum&&!visible;
-    if(hall.museum.visible&&!dig)dig=buildExcavation(T,hall,army);
+    hall.museum.visible=(player.museum||player.trench)&&!visible;
+    if(hall.museum.visible&&!dig)dig=buildExcavation(T,hall,army,()=>{
+      if(compare.open)renderStudy();
+      else request();
+    });
     hall.partitions.visible=!hall.museum.visible;
     hall.excavated.value=Number(hall.museum.visible);
     $('mode').textContent=atCase?'点开展柜 / Tap case to read':panelWidth?'点开展板 / Tap panel to read':visible?'Reconstructed ranks':player.museum?'Excavation · approximate':'Simulated floor access';
+    if(player.trench)$('mode').textContent='模拟发掘 / Dig walk · Illustrative placements';
     $('army').setAttribute('aria-pressed',String(visible));
     $('army').textContent=visible?'Army ✓':'Army off';
   }
   $('army').onclick=()=>{
     dismiss();
+    if(player.trench){goToView(1);return;}
     leaveShot();army.group.visible=!army.group.visible;
     if(army.group.visible&&!army.clear(player.x,player.z))goToView(1);
     else {refreshMode();view.focus({preventScroll:true});request();}

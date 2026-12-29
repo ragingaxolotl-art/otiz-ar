@@ -5,7 +5,7 @@
 const PitDig=(()=>{
   const sites=[
     ['破损的陶马','Broken horses','pit1 qin-19 aug20 aug21',
-      [75.09,3.46,40.34,74.55,.37,37.44,28],
+      [75.09,3.46,40.34,74.63,.35,37.65,28],
       '前马侧面有破洞。顺着断腿向后看，能找到第二匹马的残片吗？',
       'Trace the hole in the nearer flank and the two leg stumps. The second body and long broken legs lie against the wall.'],
     ['隔梁旁的遗迹','Along the dividing wall','qin-19 aug20 aug21 pit1',
@@ -61,10 +61,39 @@ const PitDig=(()=>{
       '观察透明围挡、屋顶的通风设备和侧面的栈道。',
       'Look for the transparent panels, roof vents and narrow service deck beside the protected area.'],
     ['倒下的武士俑','Fallen warrior study','pit0',
-      [0,1.69,1.89,.002,.355,.053,40],
+      [0,1.69,1.89,.002,.398,.053,47],
       '照片能确定头部、肩甲和残腿的相对位置。原处缺乏可核对的地标，因此单独展示。',
       'The close-up fixes the shoulder, loose head and legs relative to one another. No wider landmark confirms its position in the pit.']
   ].map(([zh,en,photos,shot,cn,note],index)=>({zh,en,photos:photos.split(' '),shot,cn,note,index,isolated:photos==='pit0'}));
+  // Anchors are in the same local metres as the cut faces. Only the horse
+  // group can be matched across the close and wide views. The other three
+  // are analogues for a visible kind of break, never new pins on the plan.
+  const finds=[
+    {key:'ruin',station:0,at:[74.86,-.048,37.44],size:[.544,.747,.576],turn:.156,
+      walk:[74.31,39.13,.21,-.69],
+      shot:[74.16,1.89,39.41,74.67,.49,37.73,38],
+      cn:'近照与全景中都可看到墙边的残马，具体坐标为估计值。',
+      note:'The broken horse appears in both the close-up and the wider trench views. Its coordinates are approximate.'},
+    {key:'fallen',station:2,at:[71.39,-.065,37.31],size:[.97,.97,.97],turn:-1.06,
+      walk:[70.57,39.08,.47,-.57],
+      shot:[69.86,1.79,38.32,71.4,.365,37.34,49],
+      cn:'借用第15处的倒俑表现此处散落的残甲和头部，原出土位置未定。',
+      note:'The armour and head in this cluster are illustrated with the fallen figure from study 15. Its actual position is unknown.'},
+    {key:'shoulder',station:3,at:[79.51,-.025,38.49],size:[.84,.84,.84],turn:.29,tilt:-1.14,roll:-.22,
+      walk:[78.26,39.19,.88,-.71],
+      shot:[79.94,1.24,39.84,79.44,.24,38.2,36],
+      cn:'这里的残躯借用缺肩俑作示例。照片无法确定这件俑的原位。',
+      note:'The damaged shoulder illustrates a broken torso beside the paving. Its own photograph gives no secure location.'},
+    {key:'boots',station:6,at:[30.86,-.018,29.02],size:[.211,.211,.211],turn:-.53,tilt:-.06,roll:.07,
+      walk:[31.58,29.48,-1.02,-1.08],
+      shot:[30.51,1.09,29.28,30.86,.12,29.03,35],
+      cn:'遮布旁可见残腿。借用展柜中的断足作比较，原出土位置未定。',
+      note:'The sheet marks a group of broken legs. These feet are a comparison from the case, with no known position here.'}
+  ];
+  for(const f of finds){
+    const s=sites[f.station];
+    s.find=f;s.cn+=' '+f.cn;s.note+=' '+f.note;
+  }
   // Openings occupy actual gaps in the roof mesh, with cut faces on each edge.
   // Overlapping rectangles are unioned before tessellation.
   const cuts=[
@@ -87,6 +116,16 @@ const PitDig=(()=>{
     }
     return false;
   }
+  // A simulated walking strip on the exposed paving only. These clearances
+  // follow the excavated edges and rubble, not the ancient partitions.
+  const aisles=[
+    [69.31,38.91,6.53,.34],[69.31,38.69,1.76,.48],
+    [72.63,36.91,.46,2.31],[72.53,38.64,3.44,.61],
+    [75.66,38.56,2.79,.32],[76.58,37.84,1.19,.92],
+    [77.14,38.24,1.37,.64],[78.4,38.31,.23,2.38],[78.11,38.67,.62,.76],
+    [31.39,28.62,.31,1.34],[29.22,28.59,2.45,.16],[29.11,28.6,.26,.48]
+  ];
+  const walkable=(x,z)=>inside(x,z,aisles)&&inside(x,z,cuts)&&!inside(x,z,baulks);
   const charcoal=[[77.2,31.95,3.1,2.31],[76.45,36.7,2.3,1.18],[75.9,39.6,1.01,1.58],[32.5,29,2.3,2.56],[77.45,8.94,1.12,1.77]];
   const clamp=x=>Math.min(1,Math.max(0,x));
   function roof(x,z){
@@ -135,12 +174,12 @@ const PitDig=(()=>{
     }
     return point;
   }
-  return {sites,cuts,baulks,charcoal,roof,inside,findRail};
+  return {sites,finds,cuts,baulks,charcoal,roof,inside,findRail,walkable};
 })();
 if(typeof module!=='undefined')module.exports=PitDig;
 
 // Build only on first use. None of these batches mutates or enters the army.
-function buildExcavation(T,hall,army){
+function buildExcavation(T,hall,army,redraw){
   const {sin,cos,PI,abs,max,min,exp,hypot}=Math;
   const {cuts,inside,roof,baulks,charcoal}=PitDig;
   const group=hall.museum,studio=new T.Scene(),pickable=[];
@@ -379,12 +418,14 @@ function buildExcavation(T,hall,army){
   const metal=new T.MeshLambertMaterial(),glass=new T.MeshBasicMaterial({transparent:true,opacity:.19,depthWrite:false});
   const light=new T.MeshBasicMaterial(),batches=new Map();
   const taupe=0xb3a28e,stone=0xc6b19a,deep=0x928273,char=0x52473e;
-  let site=null;
+  const fallback=new Map(),ready=new Set();
+  let site=null,replacement='';
   function put(geo,x,y,z,w,h,d,color,rx=0,ry=0,rz=0,mat=clay){
-    const k=parent.id+'-'+geo.id+'-'+mat.id;
+    const tag=mat===shadow?'':replacement;
+    const k=parent.id+'-'+geo.id+'-'+mat.id+'-'+tag;
     if(!batches.has(k)){
       if(mat===clay&&!geo.attributes.ao)geo.setAttribute('ao',new T.BufferAttribute(new Float32Array(geo.attributes.position.count).fill(1),1));
-      batches.set(k,{parent,geo,mat,poses:[],labels:[]});
+      batches.set(k,{parent,geo,mat,poses:[],labels:[],tag});
     }
     obj.position.set(x,y,z);obj.scale.set(w,h,d);
     if(rx?.isQuaternion)obj.quaternion.copy(rx);
@@ -405,7 +446,7 @@ function buildExcavation(T,hall,army){
     put(plane,x,y,z,w,1,d,0xffffff,0,turn,0,shadow);
   }
   function finish(){
-    for(const {parent,geo,mat,poses,labels} of batches.values()){
+    for(const {parent,geo,mat,poses,labels,tag} of batches.values()){
       const m=new T.InstancedMesh(geo,mat,poses.length);
       poses.forEach(([matrix,c],i)=>{m.setMatrixAt(i,matrix);if(mat!==shadow)m.setColorAt(i,c);});
       m.computeBoundingSphere();
@@ -413,6 +454,10 @@ function buildExcavation(T,hall,army){
         m.userData.stops=labels;pickable.push(m);
       }
       parent.add(m);
+      if(tag){
+        if(!fallback.has(tag))fallback.set(tag,[]);
+        fallback.get(tag).push(m);
+      }
     }
     batches.clear();
   }
@@ -559,6 +604,7 @@ function buildExcavation(T,hall,army){
     limb(x+1.34,z-.575,.802,.53,.283,.201,.13,neck);
     limb(x-.359,z-1.26,.817,-1.37,.103,.108,.04);
     limb(x-.91,z+.132,.483,.59,.158);
+    replacement='';
     chips(x-.39,z+.49,1.88,.37,46,.162);
     chips(x+.1,z-1.19,2.31,.88,48,.257);
     chips(x+.48,z-.97,2.57,1.31,99,.216);
@@ -642,11 +688,13 @@ function buildExcavation(T,hall,army){
       }
     }
   }
-  site=0;horseGroup(74.65,37.78);
+  site=0;replacement='ruin';horseGroup(74.65,37.78);
   site=2;
   // Stations 2–4 share this one group of horses and broken figures.
+  replacement='fallen';
   body(coat,71.52,37.24,-1.06,.19,-.14);
   body(faceOnly,71.11,37.58,1.24,.28,.44,.018,1.79,stone);
+  replacement='';
   body(hips,70.23,37.01,1.34,0,-1.75);
   body(back,69.63,36.81,-.68,.14,2.91);
   body(lower,71.98,38.27,-.98,0,.35);
@@ -675,7 +723,9 @@ function buildExcavation(T,hall,army){
         abs(x-79.86)<.88&&z>37?0x504842:0xab967f,.16*rand(),rand()*.51,rand()*.21);
     }
   }
+  replacement='shoulder';
   body(bust,79.51,38.26,2.38,.04,.64);
+  replacement='';
   body(lower,79.99,40.22,-1.86,.01,2.66);
   body(hips,79.21,39.55,-.82,0,-1.26);
   body(head,80.09,38.3,-.86,0,2.13);
@@ -763,7 +813,9 @@ function buildExcavation(T,hall,army){
   body(lower,30.51,30.76,.43,.06,.16);
   body(bust,31.08,30.29,.45,.12,2.48);
   body(hips,29.55,29.31,1.42,.03,.33);
+  replacement='boots';
   legs(30.86,29.02,-.53);
+  replacement='';
   limb(29.76,29.62,.63,-.55,.241,.21,.04,cuff);
   limb(30.42,29.06,.4,.43,.19,.18,-.61,neck);
   limb(29.33,30.18,.85,.19,.213,.409,1.34,shin);
@@ -913,9 +965,10 @@ function buildExcavation(T,hall,army){
   parent=studio;site=null;
   box(0,-.108,0,8,.21,8,0x907a64);
   box(0,.91,-1.14,3.9,1.98,.58,0x92765e,.024,.036);
-  box(.813,.555,-.633,.584,1.155,1.7,0xa48970,.039,-.15,-.042);
+  box(.966,.555,-.633,.584,1.155,1.7,0xa48970,.039,-.15,-.042);
   box(-.292,.261,-.832,1.221,.528,.771,0x9c856d,.23,.23);
   for(let i=0;i<12;i++)put(clod,-.19+rand()*.71,.2+rand()*.25,-.493,.53,.41,.39,deep,.3,rand(),.36);
+  replacement='portrait';
   const tn=0xb9a893,facet=0xc4b5a2;
   // Local +Z is the chest normal. Each plate is separate and follows the
   // curved cuirass. Horizontal bindings run below the collar and the belt.
@@ -985,17 +1038,50 @@ function buildExcavation(T,hall,army){
     box(x-.239,y-.017,z-.124,.187,.106,.229,tn,.09,.32,-.08);
     box(x-.248,y+.042,z-.131,.178,.023,.236,facet,.11,.32,-.08);
   }
+  replacement='';
   chips(-.704,.65,1.32,1.22,152,.146);chips(.72,.512,1.05,1.02,102,.185);
   finish();
+  // Keep each procedural study until its own model is decoded. Never remove
+  // the surrounding chips, roofing, contact shadows or adjacent figures.
+  async function place(find){
+    const {key,at,size,turn,tilt=0,roll=0,station}=find;
+    const id=station==null?'portrait':key;
+    try{
+      const {levels,mat}=await army.field(key);
+      const g=levels[0],mesh=new T.InstancedMesh(g,mat,1);
+      const M=new T.Matrix4().makeRotationFromEuler(new T.Euler(tilt,turn,roll,'YXZ'));
+      M.scale(new T.Vector3(...size));
+      const vertex=new T.Vector3(),attr=g.attributes.position;
+      let low=Infinity;
+      for(let i=0;i<g.drawRange.count;i++)
+        low=min(low,vertex.fromBufferAttribute(attr,g.index.getX(i)).applyMatrix4(M).y);
+      M.setPosition(at[0],at[1]-low,at[2]);
+      mesh.setMatrixAt(0,M);
+      mesh.setColorAt(0,new T.Color(key==='ruin'?0xc8ac90:0xb9ab9a).convertLinearToSRGB());
+      mesh.name='Excavation · '+id;
+      mesh.computeBoundingSphere();
+      if(station!=null){
+        mesh.userData.stops=[station];pickable.push(mesh);
+      }
+      for(const m of fallback.get(id))m.visible=false;
+      (station==null?studio:group).add(mesh);
+      ready.add(id);
+      redraw?.();
+    }catch(e){console.warn('Using the earlier excavation study for '+id,e);}
+  }
+  if(army.field){
+    for(const f of PitDig.finds)place(f);
+    place({key:'fallen',at:[0,-.04,.01],size:[1,1,1],turn:.02});
+  }
   const ray=new T.Raycaster();
   ray.far=26;
   function pick(camera,x,y){
     ray.setFromCamera({x,y},camera);
-    const hit=ray.intersectObjects(pickable,false)[0];
+    const hit=ray.intersectObjects(pickable.filter(m=>m.visible),false)[0];
     if(!hit)return;
     const wall=ray.intersectObject(surface,false)[0];
     if(wall&&wall.distance+.045<hit.distance)return;
     return hit.object.userData.stops[hit.instanceId];
   }
-  return {studio,pick,surface};
+  return {studio,pick,surface,ready};
 }

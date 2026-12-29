@@ -1,7 +1,7 @@
 'use strict';
 // Each roster entry owns its transform. Batches are disposable render buffers,
 // never the source of an identity, team, or pose.
-function createPitArmy(T,scene,noise){
+function createPitArmy(T,scene,noise,redraw){
   const pkg=window.pitTwoRanks,group=new T.Group();
   group.name='Pit 2 • reconstructed ranks';
   scene.add(group);
@@ -100,6 +100,49 @@ function createPitArmy(T,scene,noise){
     const sphere=new T.Sphere(new T.Vector3(p.x+(cart?1:0),.88,p.z),cart?2.75:horse?1.55:1.2);
     return {p,matrix:M,color,sphere,lods:batches[key(p)]};
   });
+  // Replace a matching seat in the draw list, never superimpose two armies.
+  // If a detail file fails the original figure stays visible and selectable.
+  const field=typeof PitPlacements!=='undefined'?PitPlacements.library(T,noise):null;
+  const assignments=new Map(),started=new Set(),ready=new Set();
+  if(field)for(const m of members){
+    const key=PitPlacements.select(m.p);
+    if(!key)continue;
+    m.key=key+(window.qinMuseumCases&&PitPlacements.catalogueSeat(m.p)?'/catalogue':'');
+    if(!assignments.has(m.key))assignments.set(m.key,[]);
+    assignments.get(m.key).push(m);
+  }
+  async function install(id){
+    started.add(id);
+    try{
+      const {levels,dims,mat,source}=await field(id),key=id.split('/')[0];
+      const variants=new Map();
+      for(const m of assignments.get(id)){
+        const variant=PitPlacements.variant(m.p,source);
+        if(!variants.has(variant))variants.set(variant,[]);
+        variants.get(variant).push(m);
+      }
+      for(const [variant,seats] of variants){
+        const lods=PitPlacements.pose(T,levels,key,variant).map(g=>{
+          const batch=new T.InstancedMesh(g,mat,seats.length);
+          batch.name='Ranks · '+id+' · '+variant;
+          batch.instanceMatrix.setUsage(T.DynamicDrawUsage);
+          batch.visible=false;batch.frustumCulled=false;
+          group.add(batch);groups.push(batch);
+          return batch;
+        });
+        for(const m of seats)m.photo={matrix:PitPlacements.transform(T,m.p,dims),lods,key,source};
+      }
+      ready.add(id);
+      redraw?.();
+    }catch(e){console.warn('Using original ranks for '+id,e);}
+  }
+  function representation(m,d){
+    if(m.photo&&d<25*25)return m.photo;
+    return m;
+  }
+  function level(d,model){
+    return model.lods.length===2?(d<4.8*4.8?0:1):(d<36?0:d<361?1:2);
+  }
   function clear(x,z){
     return !(cells.get(Math.floor(x)*160+Math.floor(z))||[]).some(([a,b,c,d])=>x>a&&z>b&&x<c&&z<d);
   }
@@ -112,8 +155,10 @@ function createPitArmy(T,scene,noise){
     for(const m of members){
       if(!frustum.intersectsSphere(m.sphere))continue;
       const distance=camera.position.distanceToSquared(m.sphere.center);
-      const batch=m.lods[distance<6*6?0:distance<19*19?1:2];
-      batch.setMatrixAt(batch.count,m.matrix);
+      if(distance<29*29&&m.key&&!started.has(m.key))install(m.key);
+      const model=representation(m,distance);
+      const batch=model.lods[level(distance,model)];
+      batch.setMatrixAt(batch.count,model.matrix);
       batch.setColorAt(batch.count++,m.color);
     }
     for(const batch of groups){
@@ -128,15 +173,17 @@ function createPitArmy(T,scene,noise){
     if(!group.visible)return null;
     pickRay.setFromCamera({x,y},camera);
     pickRay.far=32;
-    let selected=null;
+    let selected=null,photo=null;
     for(const m of members){
       if(!pickRay.ray.intersectsSphere(m.sphere))continue;
       const d=camera.position.distanceToSquared(m.sphere.center);
       if(d>36*36)continue;
-      probe.geometry=m.lods[d<36?0:d<361?1:2].geometry;
-      probe.matrixWorld.copy(m.matrix);
+      const model=representation(m,d);
+      probe.geometry=model.lods[level(d,model)].geometry;
+      probe.material.side=model===m?T.FrontSide:T.DoubleSide;
+      probe.matrixWorld.copy(model.matrix);
       const hit=pickRay.intersectObject(probe,false)[0];
-      if(hit&&hit.distance<pickRay.far){selected=m.p;pickRay.far=hit.distance;}
+      if(hit&&hit.distance<pickRay.far){selected=m.p;photo=model===m?null:model;pickRay.far=hit.distance;}
     }
     if(!selected)return null;
     // Reject hits through an earth bank or a gallery lip.
@@ -146,6 +193,7 @@ function createPitArmy(T,scene,noise){
       if(v.y<PitTwo.ground(v.x,v.z)||PitTwo.banks.some(([a,b,w,d,h])=>
         v.y<h&&v.x>a&&v.z>b&&v.x<a+w&&v.z<b+d))return null;
     }
+    if(photo)return {item:selected,photo:photo.key,record:photo.source,sources:[]};
     const donor=selected.source==='archer'||(selected.source==='bowman'&&selected.variant%2===0)?'warrior-4':
       selected.source==='rider'&&selected.variant%2===1?'officer':null;
     const base=({bowman:'mint-warrior',rider:'warrior-1',draught:'horse'})[selected.source]||selected.source;
@@ -153,5 +201,5 @@ function createPitArmy(T,scene,noise){
   }
   // Share the detailed geometry without placing extra entries in the roster.
   const sculpture=name=>batches[name+':0'][0].geometry;
-  return {group,update,clear,pick,items:pkg.items,sculpture};
+  return {group,update,clear,pick,items:pkg.items,sculpture,field,ready};
 }
