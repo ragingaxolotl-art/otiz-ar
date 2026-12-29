@@ -1,0 +1,21 @@
+/* The China card is shared by the Field Lab home and the public class site. */
+.china-unit .unit-image img{display:block;object-fit:cover;object-position:57% center;mix-blend-mode:normal;padding:0}
+.china-unit .unit-index,.china-unit .unit-image-caption{background:#fff8e9f7;color:#62361f;padding:5px 9px;border-radius:3px}
+.china-unit .unit-status{color:#813e24;border-color:#cc9f84}
+.china-unit .primary{background:#93482e}
+.china-unit .primary:hover{background:#77391f}
+@media(min-width:1000px){
+  .unit-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(16px,1.8vw,28px)}
+  .unit-grid .unit-image{height:clamp(206px,18vw,270px)}
+  .unit-grid .unit-copy{padding:clamp(20px,1.9vw,28px)}
+  .unit-grid .unit-copy h2{font-size:clamp(29px,2.65vw,38px)}
+  .unit-grid .unit-copy .button{margin-top:0}
+  .unit-grid .unit-copy>p:not(.eyebrow){flex:1}
+  .unit-grid .otzi-unit .unit-teacher-link:last-child{margin-bottom:31px}
+  .unit-grid .china-unit .unit-copy .button:last-child{margin-bottom:62px}
+}
+@media(min-width:601px) and (max-width:999px){
+  .china-unit{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr}
+  .china-unit .unit-image{height:100%}
+}
+@media(prefers-reduced-motion:reduce){.unit-grid .unit-image-link:hover img{transform:none}}
