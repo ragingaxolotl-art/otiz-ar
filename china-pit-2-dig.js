@@ -418,7 +418,10 @@ function buildExcavation(T,hall,army,redraw){
   const metal=new T.MeshLambertMaterial(),glass=new T.MeshBasicMaterial({transparent:true,opacity:.19,depthWrite:false});
   const light=new T.MeshBasicMaterial(),batches=new Map();
   const taupe=0xb3a28e,stone=0xc6b19a,deep=0x928273,char=0x52473e;
-  const fallback=new Map(),ready=new Set();
+  const fallback=new Map(),ready=new Set(),objects=new Map(),counts=new Map();
+  for(const f of PitDig.finds)objects.set(f.key,{id:f.key,...f,models:[]});
+  objects.set('portrait',{id:'portrait',station:14,key:'fallen',models:[],
+    at:[0,-.04,.01],size:[1,1,1],turn:.02,isolated:true});
   let site=null,replacement='';
   function put(geo,x,y,z,w,h,d,color,rx=0,ry=0,rz=0,mat=clay){
     const tag=mat===shadow?'':replacement;
@@ -433,7 +436,18 @@ function buildExcavation(T,hall,army,redraw){
     obj.updateMatrix();if(frame)obj.matrix.premultiply(frame);
     const c=new T.Color(color);
     if(mat===clay)c.convertLinearToSRGB();
-    const batch=batches.get(k);batch.poses.push([obj.matrix.clone(),c]);batch.labels.push(site);
+    const batch=batches.get(k),pose=[obj.matrix.clone(),c];
+    batch.poses.push(pose);batch.labels.push(site);
+    return pose;
+  }
+  // The larger broken pieces are individual studies. Gravel, chips and
+  // surrounding site furniture still lead to the wider excavation view.
+  function fragment(pose,kind){
+    if(site==null||replacement)return;
+    const index=1+(counts.get(site)||0);counts.set(site,index);
+    const id='fragment-'+(site+1)+'-'+index;
+    pose[2]=id;
+    objects.set(id,{id,key:kind,station:site,models:[],fragment:true});
   }
   function box(x,y,z,w,h,d,color=stone,rx=0,ry=0,rz=0,mat=clay){
     put(cube,x,y,z,w,h,d,color,rx,ry,rz,mat);
@@ -448,7 +462,14 @@ function buildExcavation(T,hall,army,redraw){
   function finish(){
     for(const {parent,geo,mat,poses,labels,tag} of batches.values()){
       const m=new T.InstancedMesh(geo,mat,poses.length);
-      poses.forEach(([matrix,c],i)=>{m.setMatrixAt(i,matrix);if(mat!==shadow)m.setColorAt(i,c);});
+      poses.forEach(([matrix,c,id],i)=>{
+        m.setMatrixAt(i,matrix);if(mat!==shadow)m.setColorAt(i,c);
+        const study=objects.get(id||tag);
+        if(study){
+          (m.userData.studies??=[])[i]=study.id;
+          study.models.push({matrix,color:c,batch:m});
+        }
+      });
       m.computeBoundingSphere();
       if(mat!==shadow&&labels.some(n=>n!=null)){
         m.userData.stops=labels;pickable.push(m);
@@ -500,7 +521,8 @@ function buildExcavation(T,hall,army,redraw){
   const skirt=shell([[-.5,.55,.36],[-.4,.545,.36],[-.34,.49,.34],[.1,.46,.34],[.5,.41,.33]],30,.105,.071);
   const stoneChip=shell([[-.5,.45,.28],[-.11,.54,.34],[.5,.39,.34]],7,.3,.13,(i,k)=>i>2);
   function limb(x,z,len,yaw,thick=.16,y=.102,tilt=0,model=shin,color=taupe){
-    put(model,x,y,z,thick,len,thick,color,PI/2-tilt,yaw,0);
+    fragment(put(model,x,y,z,thick,len,thick,color,PI/2-tilt,yaw,0),
+      model===shin?'shin':model===cuff?'cuff':model===neck?'neck':'shell');
     shade(x,z,thick*2.14,len*1.49,.013,yaw);
   }
   function chips(x,z,w,d,count,size=.18,y=0){
@@ -661,7 +683,8 @@ function buildExcavation(T,hall,army,redraw){
     const v=new T.Vector3(),verts=geo.attributes.position;
     let base=Infinity;
     for(let i=0;i<verts.count;i++)base=min(base,v.fromBufferAttribute(verts,i).applyQuaternion(q).y);
-    put(geo,x,y-size*base-.014,z,size,size,size,color,q);
+    fragment(put(geo,x,y-size*base-.014,z,size,size,size,color,q),
+      lo>.75?'head':lo<.25?'lower':'torso');
     const len=(hi-lo)*size;
     shade(x,z,lo>.75?.55:.94,len*1.51+.12,y+.012,turn);
   }
@@ -1044,8 +1067,7 @@ function buildExcavation(T,hall,army,redraw){
   // Keep each procedural study until its own model is decoded. Never remove
   // the surrounding chips, roofing, contact shadows or adjacent figures.
   async function place(find){
-    const {key,at,size,turn,tilt=0,roll=0,station}=find;
-    const id=station==null?'portrait':key;
+    const {key,at,size,turn,tilt=0,roll=0,station,isolated,id}=find;
     try{
       const {levels,mat}=await army.field(key);
       const g=levels[0],mesh=new T.InstancedMesh(g,mat,1);
@@ -1057,31 +1079,49 @@ function buildExcavation(T,hall,army,redraw){
         low=min(low,vertex.fromBufferAttribute(attr,g.index.getX(i)).applyMatrix4(M).y);
       M.setPosition(at[0],at[1]-low,at[2]);
       mesh.setMatrixAt(0,M);
-      mesh.setColorAt(0,new T.Color(key==='ruin'?0xc8ac90:0xb9ab9a).convertLinearToSRGB());
+      const color=new T.Color(key==='ruin'?0xc8ac90:0xb9ab9a).convertLinearToSRGB();
+      mesh.setColorAt(0,color);
       mesh.name='Excavation · '+id;
       mesh.computeBoundingSphere();
-      if(station!=null){
+      if(!isolated){
+        mesh.userData.studies=[id];
         mesh.userData.stops=[station];pickable.push(mesh);
       }
       for(const m of fallback.get(id))m.visible=false;
-      (station==null?studio:group).add(mesh);
+      (isolated?studio:group).add(mesh);
+      find.models=[{matrix:M,color,batch:mesh}];
       ready.add(id);
       redraw?.();
     }catch(e){console.warn('Using the earlier excavation study for '+id,e);}
   }
-  if(army.field){
-    for(const f of PitDig.finds)place(f);
-    place({key:'fallen',at:[0,-.04,.01],size:[1,1,1],turn:.02});
+  const pending=new Set(),frustum=new T.Frustum(),vp=new T.Matrix4();
+  const detailed=[...objects.values()].filter(f=>!f.fragment);
+  function demand(id){
+    const f=objects.get(id);
+    if(!army.field||!f||f.fragment||pending.has(id))return;
+    pending.add(id);place(f);
+  }
+  function update(camera,isolated=false){
+    if(isolated){demand('portrait');return;}
+    camera.updateMatrixWorld();
+    frustum.setFromProjectionMatrix(vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+    for(const f of detailed){
+      if(f.isolated||pending.has(f.id))continue;
+      const sphere=new T.Sphere(new T.Vector3(...f.at),f.key==='ruin'?2:f.key==='boots'?.47:1.24);
+      if(camera.position.distanceToSquared(sphere.center)<35*35&&frustum.intersectsSphere(sphere))demand(f.id);
+    }
   }
   const ray=new T.Raycaster();
   ray.far=26;
-  function pick(camera,x,y){
+  function hitTest(camera,x,y){
     ray.setFromCamera({x,y},camera);
     const hit=ray.intersectObjects(pickable.filter(m=>m.visible),false)[0];
     if(!hit)return;
     const wall=ray.intersectObject(surface,false)[0];
     if(wall&&wall.distance+.045<hit.distance)return;
-    return hit.object.userData.stops[hit.instanceId];
+    return {station:hit.object.userData.stops[hit.instanceId],
+      id:hit.object.userData.studies?.[hit.instanceId]};
   }
-  return {studio,pick,surface,ready};
+  const pick=(camera,x,y)=>hitTest(camera,x,y)?.station;
+  return {studio,pick,hitTest,surface,ready,objects,demand,update};
 }

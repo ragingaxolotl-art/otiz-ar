@@ -160,6 +160,18 @@ function createPitArmy(T,scene,noise,redraw){
     const m=soldiers.get(row.key),master=masters.get(m.key);
     return master?modelFor(m,master,0):null;
   }
+  // Reuse the individual's mesh and world transform in the study camera.
+  // A cart has no photo replacement. Its detailed wooden frame lives in
+  // the original formation, independent of the bronze model in case 32.
+  const byItem=new Map(members.map(m=>[m.p,m]));
+  function studyModel(item){
+    const m=byItem.get(item);
+    if(!m)return null;
+    if(m.key&&!started.has(m.key))install(m.key);
+    const master=masters.get(m.key);
+    if(master)return modelFor(m,master,0);
+    return {matrix:m.matrix,color:m.color,batch:m.lods[0],key:item.source};
+  }
   // A whole silhouette below a solid earth partition cannot be in view.
   // Allow extra clearance at each end for the width of the visible figure.
   function hiddenByBank(eye,m){
@@ -243,5 +255,5 @@ function createPitArmy(T,scene,noise,redraw){
   }
   // Share the detailed geometry without placing extra entries in the roster.
   const sculpture=name=>batches[name+':0'][0].geometry;
-  return {group,update,clear,pick,items:pkg.items,sculpture,field,ready,seats,portrait};
+  return {group,update,clear,pick,items:pkg.items,sculpture,field,ready,seats,portrait,studyModel};
 }

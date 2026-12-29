@@ -72,7 +72,14 @@ PitSite.walk().then(()=>{
       link.target='_blank';link.rel='noopener';
       link.textContent=(key===museumKey?'照片复原 / Photo study · ':'3D · ')+(key==='chariot'?'铜车马分解 / Explore the 13 parts':PitCaseModels.names[key])+' ↗';links.append(link);
       const find=PitDig.finds.find(f=>f.key===key);
-      if((rankViews[key]||find)&&key!=='horse'){
+      const floorExample={horse:'mixed-2-saddle-001',draft:'chariots-1-team-001',chariot:'chariots-1-chariot-001'}[key];
+      if(floorExample){
+        const visit=document.createElement('a');
+        visit.href='#study-'+floorExample;
+        visit.textContent='坑内 / '+(key==='chariot'?'Compare a wooden war cart':key==='horse'?'See the riding horse':'See a horse in its team')+' →';
+        visit.onclick=e=>{e.preventDefault();reader.close();visitObject(floorExample);};
+        links.append(visit);
+      }else if(rankViews[key]||find){
         const place=document.createElement('a');
         place.href=(find?'#finds-':'#ranks-')+key;
         place.textContent='坑内 / '+(find?PitCaseModels.names[key].split(' / ')[1]:'Visit the ranks')+' →';
@@ -124,6 +131,7 @@ PitSite.walk().then(()=>{
     goToView(null,view.point);
   }
   function enterView(){
+    if(location.hash.startsWith('#study-')&&visitObject(location.hash.slice(7)))return;
     if(location.hash.startsWith('#soldier-')&&locate(location.hash.slice(9)))return;
     const match=/^#excavation(?:-(\d+))?$/.exec(location.hash);
     const close=PitDig.finds.find(f=>location.hash==='#finds-'+f.key);
@@ -194,6 +202,7 @@ PitSite.walk().then(()=>{
     $('hint').src=window.pitDigPhotos[s.photos[0]].path;
     $('where').textContent=s.isolated?'Unlocated detail':number(station)+' / '+stations.length+'  ·  '+s.zh;
     $('mode').textContent=s.isolated?'Location unknown':'Photo study · approximate';
+    $('studyFind').hidden=!s.find&&!s.isolated;
     $('closeFind').hidden=$('walkFind').hidden=!s.find;
     if(s.find){
       $('closeFind').textContent=close?'← 全景 / Wider view':'＋ '+PitCaseModels.names[s.find.key];
@@ -393,6 +402,8 @@ PitSite.walk().then(()=>{
     if(!shot&&camera.position.y>4)displays.update(camera);
     collection?.update?.(camera,player,!!shot);
     army.update(camera);
+    if(hall.museum.visible)dig.update(camera,shot&&stations[station].isolated);
+    updateStudy();
     if(queuedSeat&&army.ready.has(PitPlacements.select(queuedSeat.p))){
       const seat=queuedSeat;
       queuedSeat=null;
@@ -411,6 +422,7 @@ PitSite.walk().then(()=>{
     pending=0;
     const dt=Math.max(0,Math.min(.085,(time-last)/1000));
     last=time;
+    if(study.open&&selectedObject){draw();return;}
     if(modal())return;
     const a=held('KeyD')-held('KeyA')+side, b=forward();
     if(shot&&(a||b))leaveShot();
@@ -452,7 +464,7 @@ PitSite.walk().then(()=>{
   let selectedSeat=null,queuedSeat=null,catalogue=null;
   const study=$('soldierStudy');
   function dismiss(){
-    selectedSeat=queuedSeat=null;
+    selectedObject=selectedSeat=queuedSeat=null;
     $('detail').hidden=true;
   }
   function photoGuide(){
@@ -481,6 +493,16 @@ PitSite.walk().then(()=>{
         img.src=$('comparisonPhoto').src;
     }
     try{
+      if(typeof index==='string'){
+        const p=window.pitDigPhotos[index];
+        const site=stations.find(s=>s.photos[0]===index);
+        img.src=p.path;img.alt=site?.en||'Pit 2 excavation photograph';
+        if(large){
+          $('sourcePhoto').href=p.url;$('sourcePhoto').title=img.alt+' ↗';
+          $('photoAngle').textContent=img.alt;
+        }
+        credit.href=p.url;credit.textContent=p.creator+' · '+p.license+' ↗';return;
+      }
       const guide=await photoGuide(),p=guide.pics[index];
       const src=window.PitSite?(large?await PitSite.photo(index):(await PitSite.data('thumbs'))[index]):
         'china/pit-2/'+p.file;
@@ -498,20 +520,97 @@ PitSite.walk().then(()=>{
       credit.textContent='Comparison photo unavailable';
     }
   }
-  // Render the actual instance with its own placement, colour and lighting.
-  // One portrait per change, using the walk's existing WebGL context.
-  function closeUp(model,row,canvas=$('portrait'),angle=0){
-    const {batch,matrix,color,key}=model;
-    const single=new T.InstancedMesh(batch.geometry,batch.material,1);
-    single.setMatrixAt(0,matrix);single.setColorAt(0,color);single.frustumCulled=false;
-    const studio=new T.Scene(),lens=new T.PerspectiveCamera(25,1,.01,10);
-    studio.background=new T.Color(0x302e2a);studio.add(single);
-    const [cx,cz,yaw,,,k]=PitFaces.anchors[key];
-    const full=angle===2,turn=angle===1?yaw+Math.PI/2:full ? .35 : yaw;
-    const target=(full?new T.Vector3(0,.5,0):new T.Vector3(cx,1-.112*k,cz)).applyMatrix4(matrix);
-    const dir=new T.Vector3(Math.sin(turn),.035,Math.cos(turn)).transformDirection(matrix);
-    lens.position.copy(target).addScaledVector(dir,(full?1.22:.27*k)*row.p.scale[1]/(2*Math.tan(25*Math.PI/360)));
-    lens.lookAt(target);
+  const rankStudies=PitStudies.inventory(army);
+  let selectedObject=null,studyAngle=0,studyVersion='';
+  const studyMaterial=kind=>kind==='cart'?'Cart study':'Clay study';
+  function showObject(item){
+    selectedSeat=queuedSeat=null;selectedObject=item;
+    if(item.find)dig.demand(item.id);
+    $('position').textContent=item.position;
+    $('type').textContent=item.name;
+    $('measure').textContent=item.description;
+    $('studyKind').textContent=studyMaterial(item.key);
+    $('features').textContent=item.features;
+    $('description').textContent=item.note;
+    $('identity').hidden=true;
+    $('copyLook').textContent='Copy link';
+    $('credits').replaceChildren();
+    const link=document.createElement('a');
+    link.href='#displays-'+item.caseNo;
+    link.textContent='展柜 '+item.caseNo+' / '+(item.key==='cart'?'Compare the bronze chariot':'More museum photos')+' →';
+    link.onclick=e=>{e.preventDefault();readExhibit(item.caseNo-1);};
+    $('credits').append(link);
+    function related(text,action){
+      const b=document.createElement('button');
+      b.className='relatedStudy';b.textContent=text;b.onclick=action;
+      $('credits').append(b);
+    }
+    if(item.find){
+      related('发掘 / Compare the excavation view →',()=>{
+        activateStation(item.find.station);$('pair').click();
+      });
+    }else if(item.key==='draft'||item.key==='cart'){
+      const p=item.companions.find(q=>q.role===(item.key==='cart'?'team':'chariot'));
+      if(p)related(item.key==='cart'?'Look at a horse from this team →':'Look at this team’s chariot →',()=>visitObject(p.id));
+    }
+    comparePhoto(item.photos[0]);
+    $('variations').hidden=false;
+    $('detail').hidden=false;$('detail').scrollTop=0;
+    studyVersion='';studyAngle=0;draw();
+  }
+  function visitObject(id){
+    const item=rankStudies.get(id);
+    if(item){
+      const point=PitStudies.viewpoint(item,G,army.clear);
+      if(!point)return false;
+      army.group.visible=true;goToView(null,point);showObject(item);
+      return true;
+    }
+    const f=PitDig.finds.find(f=>f.key===id);
+    const fragment=/^fragment-([1-9]|1[0-4])-\d+$/.exec(id);
+    const n=id==='portrait'?14:f?.station??(fragment?Number(fragment[1])-1:null);
+    if(n==null)return false;
+    activateStation(n,!!f);
+    return inspectFind(id);
+  }
+  function inspectFind(id){
+    const f=dig?.objects.get(id);
+    if(!f||!f.models.length)return false;
+    showObject(PitStudies.find(f,stations[f.station]));
+    return true;
+  }
+  $('studyFind').onclick=()=>{
+    if(inspectFind(stations[station].isolated?'portrait':stations[station].find?.key))$('lookCloser').click();
+  };
+  // The model can finish loading after a student opens the card. Redraw
+  // only when the chosen subject, angle or available detail changes.
+  function updateStudy(){
+    if(!selectedObject)return;
+    const version=[selectedObject.id,studyAngle,study.open,army.ready.size,dig?.ready.size,view.width,view.height].join('/');
+    if(version===studyVersion)return;
+    studyVersion=version;
+    const item=selectedObject;
+    const render=(canvas,i)=>{
+      const models=item.models(i);
+      const lens=PitStudies.camera(T,item,models,i);
+      capture(models,lens,canvas);
+    };
+    render($('portrait'),0);
+    if(study.open)render($('largePortrait'),studyAngle);
+  }
+  function capture(models,lens,canvas){
+    const studio=new T.Scene(),batches=new Map();
+    studio.background=new T.Color(0x302e2a);
+    for(const model of models){
+      const {batch}=model;
+      if(!batches.has(batch))batches.set(batch,[]);
+      batches.get(batch).push(model);
+    }
+    for(const [batch,entries] of batches){
+      const mesh=new T.InstancedMesh(batch.geometry,batch.material,entries.length);
+      entries.forEach(({matrix,color},i)=>{mesh.setMatrixAt(i,matrix);mesh.setColorAt(i,color);});
+      mesh.frustumCulled=false;studio.add(mesh);
+    }
     const size=Math.min(canvas.width,view.width,view.height);
     const viewport=renderer.getViewport(new T.Vector4()),w=size/renderer.getPixelRatio();
     try{
@@ -519,8 +618,19 @@ PitSite.walk().then(()=>{
       renderer.render(studio,lens);
       canvas.getContext('2d').drawImage(view,0,view.height-size,size,size,0,0,canvas.width,canvas.height);
     }finally{
-      renderer.setViewport(viewport);single.dispose();
+      renderer.setViewport(viewport);
+      for(const mesh of studio.children)mesh.dispose();
     }
+  }
+  function closeUp(model,row,canvas=$('portrait'),angle=0){
+    const {matrix,key}=model,lens=new T.PerspectiveCamera(25,1,.01,10);
+    const [cx,cz,yaw,,,k]=PitFaces.anchors[key];
+    const full=angle===2,turn=angle===1?yaw+Math.PI/2:full ? .35 : yaw;
+    const target=(full?new T.Vector3(0,.5,0):new T.Vector3(cx,1-.112*k,cz)).applyMatrix4(matrix);
+    const dir=new T.Vector3(Math.sin(turn),.035,Math.cos(turn)).transformDirection(matrix);
+    lens.position.copy(target).addScaledVector(dir,(full?1.22:.27*k)*row.p.scale[1]/(2*Math.tan(25*Math.PI/360)));
+    lens.lookAt(target);
+    capture([model],lens,canvas);
   }
   // Different photographed figures may be shown together. Keep them
   // identified as comparisons and separate from each soldier's clay model.
@@ -566,36 +676,49 @@ PitSite.walk().then(()=>{
   }
   $('photoBack').onclick=()=>browsePhoto(-1);
   $('photoForward').onclick=()=>browsePhoto(1);
-  function chooseAngle(i){
+  function chooseAngle(i,sync=false){
     const buttons=$('angles').children;
     for(let j=0;j<buttons.length;j++)buttons[j].setAttribute('aria-pressed',String(j===i));
-    closeUp(army.portrait(selectedSeat),selectedSeat,$('largePortrait'),i);
+    if(selectedObject){
+      studyAngle=i;studyVersion='';
+      if(sync&&selectedObject.p){photoIndex=i;browsePhoto(0);}
+    }else closeUp(army.portrait(selectedSeat),selectedSeat,$('largePortrait'),i);
     draw();
   }
-  Array.from($('angles').children).forEach((button,i)=>button.onclick=()=>chooseAngle(i));
+  Array.from($('angles').children).forEach((button,i)=>button.onclick=()=>chooseAngle(i,true));
   $('openPortrait').onclick=$('lookCloser').onclick=()=>{
-    const row=selectedSeat,key=PitPlacements.select(row.p),caseNo=PitPlacements.models[key][0];
-    const [photos,note,question]=comparisons[key];
-    angles=[...new Set([PitFaces.refs[key][row.look.face],...photos])];photoIndex=0;
+    let item=selectedObject;
+    if(!item){
+      const row=selectedSeat,key=PitPlacements.select(row.p),caseNo=PitPlacements.models[key][0];
+      const [photos,note,question]=comparisons[key];
+      item={caseNo,photos:[PitFaces.refs[key][row.look.face],...photos],note,question,
+        evidence:'The face and position are reconstructed. The photographs show real figures for comparison.',
+        views:[['Face'],['Profile'],['Full figure']]};
+    }
+    angles=[...new Set(item.photos)];photoIndex=0;
+    Array.from($('angles').children).forEach((b,i)=>b.textContent=item.views[i][0]);
+    $('studyMaterial').textContent=item.key==='cart'?'复原 / CART STUDY':'复原 / CLAY STUDY';
     $('soldierPlace').textContent=$('position').textContent;
     $('soldierName').textContent=$('type').textContent;
+    $('largePortrait').setAttribute('aria-label','3D · '+$('type').textContent);
     $('modelFeatures').textContent=$('features').textContent;
-    $('soldierNote').textContent=note;$('soldierQuestion').textContent=question;
-    $('morePhotos').textContent='展柜 '+caseNo+' / Museum case →';
-    $('morePhotos').onclick=()=>{study.close();readExhibit(caseNo-1);};
+    $('soldierNote').textContent=item.note;$('soldierQuestion').textContent=item.question;
+    $('evidence').textContent=item.evidence;
+    $('morePhotos').textContent='展柜 '+item.caseNo+' / Museum case →';
+    $('morePhotos').onclick=()=>{study.close();readExhibit(item.caseNo-1);};
     study.showModal();study.scrollTop=0;
     chooseAngle(0);browsePhoto(0);
   };
   $('copyLook').onclick=async()=>{
-    const row=selectedSeat;
+    const item=selectedObject||selectedSeat;
     const base=location.hostname==='ragingaxolotl-art.github.io'?location.href:
       'https://ragingaxolotl-art.github.io/otiz-ar/china-pit-2-walk.html';
-    const link=new URL('#soldier-'+row.key,base);
+    const link=new URL(selectedObject?'#study-'+item.id:'#soldier-'+item.key,base);
     try{
       await navigator.clipboard.writeText(link.href);
-      if(selectedSeat===row)$('copyLook').textContent='Copied ✓';
+      if((selectedObject||selectedSeat)===item)$('copyLook').textContent='Copied ✓';
     }catch{
-      window.prompt('Copy this link to the soldier',link.href);
+      window.prompt('Copy the link to this study',link.href);
     }
   };
   function locate(value){
@@ -609,20 +732,29 @@ PitSite.walk().then(()=>{
   }
   $('dismiss').onclick=dismiss;
   function inspect(e){
-    if(shot){$('pair').click();return;}
-    if(collection?.pick?.(camera,e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2))return;
+    const x=e.clientX/innerWidth*2-1,y=1-e.clientY/innerHeight*2;
+    if(!shot&&collection?.pick?.(camera,x,y))return;
     if(hall.museum.visible){
-      const i=dig.pick(camera,e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2);
-      if(i!=null){activateStation(i);return;}
+      const isolated=shot&&stations[station].isolated;
+      const hit=isolated?{id:'portrait'}:dig.hitTest(camera,x,y);
+      if(hit?.id&&inspectFind(hit.id))return;
+      if(shot){
+        if(shot.close&&inspectFind(stations[station].find?.key))return;
+        $('pair').click();return;
+      }
+      if(hit?.station!=null){activateStation(hit.station);return;}
     }
-    const id=displays.pick(camera,e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2);
+    const id=displays.pick(camera,x,y);
     if(id!=null){readExhibit(id);return;}
-    const hit=army.pick(camera,e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2);
+    const hit=army.pick(camera,x,y);
     if(!hit){dismiss();return;}
+    const item=rankStudies.get(hit.item.id);
+    if(item){showObject(item);return;}
     showHit(hit);
     if(hit.seat)draw();
   }
   function showHit(hit){
+    selectedObject=null;$('studyKind').textContent='Clay study';
     selectedSeat=hit.seat||null;
     $('variations').hidden=!selectedSeat;
     if(selectedSeat)showVariation(selectedSeat);
@@ -717,8 +849,8 @@ PitSite.walk().then(()=>{
     });
     hall.partitions.visible=!hall.museum.visible;
     hall.excavated.value=Number(hall.museum.visible);
-    $('mode').textContent=atCase?'点开展柜 / Tap case to read':panelWidth?'点开展板 / Tap panel to read':visible?'Tap a soldier to look closer':player.museum?'Excavation · approximate':'Simulated floor access';
-    if(player.trench)$('mode').textContent='模拟发掘 / Dig walk · Illustrative placements';
+    $('mode').textContent=atCase?'点开展柜 / Tap case to read':panelWidth?'点开展板 / Tap panel to read':visible?'Tap a soldier, horse or cart':player.museum?'Excavation · approximate':'Simulated floor access';
+    if(player.trench)$('mode').textContent='模拟发掘 / Dig walk · Tap a fragment';
     $('army').setAttribute('aria-pressed',String(visible));
     $('army').textContent=visible?'Army ✓':'Army off';
   }
@@ -874,8 +1006,8 @@ PitSite.walk().then(()=>{
     focus:(id,point)=>{current=id;goToView(null,point);},
     closeReader:()=>{for(const d of [reader,compare,study,$('map'),$('about')])if(d.open)d.close();}
   });
-  enterView();
-  resize();draw();$('loading').remove();
+  resize();enterView();
+  draw();$('loading').remove();
 })();
 
 }).catch(PitSite.fail);

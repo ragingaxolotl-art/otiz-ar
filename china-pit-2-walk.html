@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title>Walk Pit 2 · Terracotta Army | Field Lab</title>
-  <link rel="stylesheet" href="china-pit-2-walk.css?v=415c0b85ec6e0322">
+  <link rel="stylesheet" href="china-pit-2-walk.css?v=ceb6a805bba81f95">
   <script defer src="vendor/aframe.min.js"></script>
   <script defer src="tomb-core.js"></script>
   <script defer src="assets/china/pit-2/site.js?v=5c6a9284e243376a"></script>
@@ -13,15 +13,16 @@
   <script defer src="china-pit-2-cases.js?v=57bf68baa4abc137"></script>
   <script defer src="china-pit-2-placements.js?v=da81c91f55e5ab9a"></script>
   <script defer src="china-pit-2-faces.js?v=a90ff61c3371fa6e"></script>
+  <script defer src="china-pit-2-studies.js?v=a5939d10beeca6ef"></script>
 
   <script defer src="china-pit-2-displays.js?v=d5b7c67fa573662b"></script>
   <script defer src="china-pit-2-hall.js?v=3cee2573474f50ed"></script>
 
-  <script defer src="china-pit-2-army.js?v=d326fbfdf744e13a"></script>
+  <script defer src="china-pit-2-army.js?v=02955c0a06f6f871"></script>
 
-  <script defer src="china-pit-2-dig.js?v=804ad545b7873223"></script>
+  <script defer src="china-pit-2-dig.js?v=1adbc68d84bb8d73"></script>
 
-  <script defer src="china-pit-2-walk.js?v=d5ce8ec08b65976c"></script>
+  <script defer src="china-pit-2-walk.js?v=35c64378fbcffeb0"></script>
 </head>
 <body>
   <canvas id="view" tabindex="0" aria-label="Pit 2 walk. Drag to look, use WASD to walk, Space to jump, or use the map."></canvas>
@@ -54,6 +55,7 @@
     <button id="pair"><img id="hint" alt=""><span><small id="where"></small><b><span lang="zh-Hans">对比</span> Compare ↗</b></span></button>
     <button id="toRail">↩ <span lang="zh-Hans">回到展廊</span> / Back to rail</button>
     <button id="closeFind" hidden></button>
+    <button id="studyFind" hidden>细看 / Look closer ↗</button>
     <button id="walkFind" hidden>坑内漫步 / Walk beside the finds</button>
   </section>
   <dialog id="compare" aria-labelledby="matchName">
@@ -84,7 +86,7 @@
     <p id="measure"></p>
     <div id="variations" hidden>
       <button id="openPortrait" class="portraits" aria-label="Enlarge the model and comparison photograph">
-        <span><canvas id="portrait" width="288" height="288"></canvas><b>Clay study</b></span>
+        <span><canvas id="portrait" width="288" height="288"></canvas><b id="studyKind">Clay study</b></span>
         <span><img id="comparisonPhoto" alt=""><b>Compare photo ↗</b></span>
       </button>
       <a id="photoCredit" target="_blank" rel="noopener"></a>
@@ -101,8 +103,8 @@
     <h2 id="soldierName"></h2>
     <div class="studyPair">
       <section>
-        <small>复原 / CLAY STUDY</small>
-        <canvas id="largePortrait" width="720" height="720" aria-label="Three-dimensional view of the selected soldier"></canvas>
+        <small id="studyMaterial">复原 / CLAY STUDY</small>
+        <canvas id="largePortrait" width="720" height="720" aria-label="Three-dimensional view of the selected object"></canvas>
         <div id="angles" aria-label="Model view">
           <button>Face</button><button>Profile</button><button>Full figure</button>
         </div>
@@ -122,7 +124,7 @@
       <p id="soldierNote"></p>
       <p id="soldierQuestion"></p>
       <div class="studyEnd">
-        <span>The face and position are reconstructed. The photographs show real figures for comparison.</span>
+        <span id="evidence">The face and position are reconstructed. The photographs show real figures for comparison.</span>
         <button id="morePhotos"></button>
       </div>
     </div>
@@ -196,7 +198,8 @@
     <p><b>Gallery</b> keeps you behind the rail. Switch off <b>Army</b> to see the earth covering with impressions of ancient roof timbers. Look up to see the steel frame of the modern hall.</p>
     <p><b>Pit floor</b> lifts the earth covering and opens the ramps for a simulated walk between the ranks. The aisles follow our formation plan. The cuts, enclosure, lighting and access routes are approximate.</p>
     <p><b>Army</b> places 979 warriors, 472 horses and 89 chariots using our formation sketch. The <a href="https://www.bmy.com.cn/jingtai/bmyweb/ticketing.html" target="_blank" rel="noopener">museum guide ↗</a> counts 939 people, 40 fewer than our plan. We assigned three crew to every cart. Exact positions and appearances are uncertain. Standing archers, cavalry, crews and vehicles use adapted models. No weapons or movement are shown.</p>
-    <p>Tap a figure in the ranks to compare it with the museum photographs used for the 3D reconstruction. For damaged figures, open <b>Map → Dig tour</b>. The broken horse can be matched across photographs. The fallen warrior, shoulder and feet illustrate comparable damage. Their original locations are unknown.</p>
+    <p>Tap a warrior, horse or cart and choose <b>Look closer</b>. Switch between the model views and browse the photographs with the arrows. For a cart, <b>Team</b> shows its four horses and three crew members. The bronze chariot photographs are for comparison.</p>
+    <p>In <b>Map → Dig tour</b>, select a damaged figure or tap a large fragment to inspect it. The broken horse can be matched across photographs. The fallen warrior, shoulder and feet illustrate comparable damage. Their original locations are unknown.</p>
     <p>Photograph-based models made with Meshy. See each case for credits. Earlier models by John Fino / Scan the World, pixol3d, su ying chia and Mint. <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">Study licence ↗</a> · <a href="china-pit-2.html#evidence">Compare original models</a></p>
     <p><a href="https://english.news.cn/20260930/4800b6f24f1944968de47f0f0ff971f2/c.html" target="_blank" rel="noopener">Renovation photographs ↗</a> &nbsp; <a href="https://bmy.com.cn/news/news/796.html" target="_blank" rel="noopener">Museum ↗</a></p>
     <p><a href="china/pit-2/Photos.html">Photo library</a> &nbsp; <a href="china-pit-2.html">Formation study</a></p>
