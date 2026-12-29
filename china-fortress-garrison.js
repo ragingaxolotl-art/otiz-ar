@@ -22,7 +22,7 @@ window.createGarrison=function(T,scene,gltf,renderer,queue){
   for(const clip of gltf.animations)mixer.clipAction(clip).play();
   const actors=new Map(),parts=new Map(),prints=[],feet=[], ray=new T.Raycaster(),v=new T.Vector3();
   const reduce=matchMedia('(prefers-reduced-motion: reduce)');
-  let last=0, timer=0, paused=reduce.matches, selected='', shown=false;
+  let last=0, timer=0, lastShadow=0, paused=reduce.matches, selected='', shown=false;
   people.traverse(n=>{
     if(n.userData.fieldOnly)prints.push(n);
     const key=n.userData.duty;
@@ -48,19 +48,23 @@ window.createGarrison=function(T,scene,gltf,renderer,queue){
   }),feet.length);
   contact.frustumCulled=false;contact.visible=false;
   scene.add(contact);
-  const stamp=new T.Object3D();
+  const stamp=new T.Object3D(),bootForward=new T.Vector3();
   stamp.rotation.order='YXZ';stamp.rotation.x=-Math.PI/2;
   function groundFeet(){
     contact.count=0;people.updateMatrixWorld(true);
     for(const [person,boot] of feet){
       if(!person.visible)continue;
-      boot.getWorldPosition(v);
+      v.setFromMatrixPosition(boot.matrixWorld);
+      bootForward.setFromMatrixColumn(boot.matrixWorld,2).normalize();
       const level=person.position.y;
-      const strength=Math.max(0,Math.min(1,(level+.207-v.y)*8.6));
+      // Follow the ball or heel as the ankle rises on a rolling contact.
+      const roll=Math.min(1,Math.max(-.4,-bootForward.y*2.8));
+      const strength=Math.max(0,Math.min(1,(level+.211-v.y+.058*Math.max(0,roll))*10.5));
       if(strength<.08)continue;
-      stamp.position.set(v.x,level+.008,v.z);
-      stamp.rotation.y=2*Math.atan2(person.quaternion.y,person.quaternion.w);
-      stamp.scale.set(.33*strength,.41*strength,1);
+      const along=.058+.122*roll;
+      stamp.position.set(v.x+along*bootForward.x,level+.008,v.z+along*bootForward.z);
+      stamp.rotation.y=Math.atan2(bootForward.x,bootForward.z);
+      stamp.scale.set(.28*strength,(.47-.17*Math.abs(roll))*strength,1);
       stamp.updateMatrix();
       contact.setMatrixAt(contact.count++,stamp.matrix);
     }
@@ -109,7 +113,7 @@ window.createGarrison=function(T,scene,gltf,renderer,queue){
     const now=performance.now(), dt=last?Math.min((now-last)/1000,.14):0;
     last=now;
     if(!paused)mixer.update(dt);
-    let nearby=false;
+    let nearby=false, close=false;
     for(const [key,actor] of actors){
       let visible=site==='frontier'||actor.userData.cluster===site;
       if(mode==='cutaway'&&(key==='rampart'||key==='lookout'))visible=false;
@@ -119,6 +123,7 @@ window.createGarrison=function(T,scene,gltf,renderer,queue){
         const d=Math.hypot(p.x-eye[0],-p.z-eye[1],p.y+1.57-eye[2]);
         // Leave narrow paths open even if a child stops in the middle of a patrol.
         visible=visible&&d<65&&d>.57;
+        if(visible&&d<19)close=true;
         if(key===selected&&(d>17||!visible))dismiss();
       }
       if(visible!==actor.visible)renderer.shadowMap.needsUpdate=true;
@@ -127,8 +132,14 @@ window.createGarrison=function(T,scene,gltf,renderer,queue){
     }
     groundFeet();
     if(!paused&&nearby){
-      renderer.shadowMap.needsUpdate=true;
-      timer=setTimeout(queue,1000/30);
+      // Interpolate the baked poses on display frames at walking distance.
+      // The 2048 px shadow pass and distant patrols can update less often.
+      if(now-lastShadow>=32){
+        renderer.shadowMap.needsUpdate=true;
+        lastShadow=now;
+      }
+      if(close)queue();
+      else timer=setTimeout(queue,1000/30);
     }else last=0;
   }
   function pick(x,y,canvas,camera,buildings){
