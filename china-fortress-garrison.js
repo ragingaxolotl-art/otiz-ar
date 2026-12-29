@@ -22,7 +22,27 @@ window.createGarrison=function(T,scene,gltf,renderer,queue){
   for(const clip of gltf.animations)mixer.clipAction(clip).play();
   const actors=new Map(),parts=new Map(),prints=[],feet=[], ray=new T.Raycaster(),v=new T.Vector3();
   const reduce=matchMedia('(prefers-reduced-motion: reduce)');
-  let last=0, timer=0, lastShadow=0, paused=reduce.matches, selected='', shown=false;
+  let timer=0, shadowAge=0, paused=reduce.matches, selected='', shown=false;
+  // The GLB keeps the original editable body, garments and accessories.
+  // Submit same-material pieces on the same rig in one in-memory draw.
+  // Their rest transforms and skinning attributes must agree exactly.
+  function batchUniform(person){
+    const meshes=[];
+    person.traverse(m=>{if(m.isSkinnedMesh)meshes.push(m)});
+    const first=meshes[0];
+    if(meshes.length<2||!T.BufferGeometryUtils?.mergeGeometries)return;
+    if(!meshes.every(m=>m.parent===first.parent&&m.material===first.material&&
+      m.skeleton===first.skeleton&&m.bindMatrix.equals(first.bindMatrix)&&
+      m.matrix.equals(first.matrix)&&!m.children.length&&!m.morphTargetInfluences))return;
+    const geo=T.BufferGeometryUtils.mergeGeometries(meshes.map(m=>m.geometry),false);
+    if(!geo)return;
+    first.geometry=geo;
+    for(const m of meshes.slice(1))m.removeFromParent();
+    // The local envelope travels on the actor's route. It covers the longest
+    // stride, crouch and outstretched hands. Spears and loads cull separately.
+    first.boundingSphere=new T.Sphere(new T.Vector3(0,1,0),1.6);
+  }
+  for(const person of people.children)if(person.userData.duty)batchUniform(person);
   people.traverse(n=>{
     if(n.userData.fieldOnly)prints.push(n);
     const key=n.userData.duty;
@@ -31,8 +51,7 @@ window.createGarrison=function(T,scene,gltf,renderer,queue){
     n.traverse(m=>{
       if(m.userData.contact)feet.push([n,m]);
       if(!m.isMesh)return;
-      // The patrol can move well outside its pose at the first keyframe.
-      if(m.isSkinnedMesh)m.frustumCulled=false;
+      if(m.isSkinnedMesh)m.frustumCulled=!!m.boundingSphere;
       m.receiveShadow=m.castShadow=true;
       parts.set(m,key);
     });
@@ -86,7 +105,7 @@ window.createGarrison=function(T,scene,gltf,renderer,queue){
   }
   $('dutyCard').onclick=dismiss;
   function pause(value){
-    paused=value;last=0;
+    paused=value;
     $('freeze').textContent=paused?'Resume motion':'Pause motion';
     $('freeze').setAttribute('aria-pressed',paused);
     queue();
@@ -98,22 +117,21 @@ window.createGarrison=function(T,scene,gltf,renderer,queue){
     if(!$('people').checked)dismiss();
     queue();
   };
-  function update(site,mode,age,eye,props){
+  function update(site,mode,age,eye,props,dt){
     const walk=mode==='walk', han=age===1;
     const available=han&&(walk||mode==='exterior'||mode==='cutaway');
-    $('onDuty').hidden=!available;
-    $('meet').hidden=!walk;
+    if($('onDuty').hidden===available)$('onDuty').hidden=!available;
+    if($('meet').hidden===walk)$('meet').hidden=!walk;
     if(selected&&(!available||!walk))dismiss();
     const wasShown=shown;
     shown=available&&$('people').checked;
     contact.visible=people.visible=shown;
     if(wasShown!==shown)renderer.shadowMap.needsUpdate=true;
     clearTimeout(timer);
-    if(!shown){last=0;return;}
+    if(!shown)return;
     for(const marks of prints)marks.visible=site==='frontier';
     people.position.set(site==='fort'?-104:0,0,site==='fort'?-4:0);
-    const now=performance.now(), dt=last?Math.min((now-last)/1000,.14):0;
-    last=now;
+    if(!wasShown)dt=0;
     if(!paused)mixer.update(dt);
     let nearby=false, close=false;
     for(const [key,actor] of actors){
@@ -136,13 +154,14 @@ window.createGarrison=function(T,scene,gltf,renderer,queue){
     if(!paused&&nearby){
       // Interpolate the baked poses on display frames at walking distance.
       // The 2048 px shadow pass and distant patrols can update less often.
-      if(now-lastShadow>=32){
+      shadowAge+=dt;
+      if(shadowAge>=1/30){
         renderer.shadowMap.needsUpdate=true;
-        lastShadow=now;
+        shadowAge%=1/30;
       }
       if(close)queue();
       else timer=setTimeout(queue,1000/30);
-    }else last=0;
+    }
   }
   function pick(x,y,canvas,camera,buildings){
     if(!shown)return;

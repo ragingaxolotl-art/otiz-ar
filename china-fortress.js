@@ -166,9 +166,12 @@
     }
     const [a,b]=area===1?[92+16.35*x,64-16.35*y]:area===2?[142.5+6.35*(x-fx),85.5-6.35*(y-fy)]:[67+x,100-y];
     const pose='translate('+a+' '+b+') rotate('+yaw/rad+')';
-    $('here').dataset.position=[x,y,eye[2]].join(' ');
-    $('here').setAttribute('transform',pose);
-    $('live').setAttribute('transform',pose+' scale(1.4)');
+    const here=$('here'),position=[x,y,eye[2]].join(' ');
+    if(here.dataset.position!==position)here.dataset.position=position;
+    if(here.getAttribute('transform')!==pose){
+      here.setAttribute('transform',pose);
+      $('live').setAttribute('transform',pose+' scale(1.4)');
+    }
   }
   function projectPins(w,h){
     const points=all('#pins button'),narrow=w<740||h<532||zoom<.9;
@@ -218,16 +221,60 @@
       if(lastWalk)marker.position.copy(world(...lastWalk.eye));
     }};
   }
+  function batchBuildings(model){
+    // Combine nearby fixed pieces of the same reveal layer for the walk only.
+    // Keep the original files and the individual inspect/cutaway scenes intact.
+    if(!T.BufferGeometryUtils?.mergeGeometries)return;
+    const batches=new Map();
+    model.updateMatrixWorld(true);
+    for(const part of model.children){
+      const {site,layer}=part.userData;
+      if((site!=='fort'&&site!=='station')||!layer||layer==='stakes')continue;
+      const zone=[site,layer,Math.round(part.position.x/10),Math.round(part.position.z/10)];
+      part.traverse(m=>{
+        if(!m.isMesh||m.isInstancedMesh||m.material.transparent)return;
+        const key=[...zone,m.material.id].join('/');
+        if(!batches.has(key))batches.set(key,[]);
+        batches.get(key).push(m);
+      });
+    }
+    for(const parts of batches.values()){
+      if(parts.length<2)continue;
+      const geometry=T.BufferGeometryUtils.mergeGeometries(
+        parts.map(m=>m.geometry.clone().applyMatrix4(m.matrixWorld)),false);
+      if(!geometry)continue;
+      const first=parts[0],batch=new T.Mesh(geometry,first.material);
+      batch.userData={...(first.userData.layer?first:first.parent).userData};
+      batch.name=first.name+' | group';
+      model.add(batch);
+      for(const part of parts){
+        const parent=part.parent;
+        part.removeFromParent();
+        if(parent!==model&&!parent.children.length)parent.removeFromParent();
+      }
+    }
+  }
   function addInstancing(model){
     const arr=[];
     model.traverse(n=>{if(n.isMesh&&n.userData.layer==='stakes')arr.push(n)});
     if(!arr.length)return;
     model.updateMatrixWorld(true);
-    const mesh=new T.InstancedMesh(arr[0].geometry,arr[0].material,arr.length);
-    mesh.name='Angled posts';mesh.userData.layer='stakes';
-    arr.forEach((m,i)=>{mesh.setMatrixAt(i,m.matrixWorld);m.removeFromParent();});
-    mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();mesh.computeBoundingBox();
-    model.add(mesh);
+    // Give each stretch its own bounds. A glimpse of the gate used to draw
+    // all four sides of both sites, including the tower a hundred metres away.
+    const runs=new Map();
+    for(const m of arr){
+      const [x,,z]=m.matrixWorld.elements.slice(12);
+      const key=Math.floor(x/10)+','+Math.floor(z/10);
+      if(!runs.has(key))runs.set(key,[]);
+      runs.get(key).push(m);
+    }
+    for(const run of runs.values()){
+      const mesh=new T.InstancedMesh(run[0].geometry,run[0].material,run.length);
+      mesh.name='Angled posts';mesh.userData.layer='stakes';
+      run.forEach((m,i)=>{mesh.setMatrixAt(i,m.matrixWorld);m.removeFromParent();});
+      mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();mesh.computeBoundingBox();
+      model.add(mesh);
+    }
   }
   function showGuide(open){
     document.body.classList.toggle('guideOpen',open);
@@ -801,6 +848,7 @@
     }
     const gltf=await new Promise((ok,fail)=>new T.GLTFLoader().parse(bytes,'',ok,fail));
     if(key==='garrison')return gltf;
+    if(key==='frontier')batchBuildings(gltf.scene);
     addInstancing(gltf.scene);
     gltf.scene.traverse(m=>{if(m.isMesh){m.castShadow=m.receiveShadow=true;
       if(m.material.map)m.material.map.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());}});
@@ -926,11 +974,16 @@
   }
 
 
-  function draw(){
+  // Advance the eye and the animation mixer from the same display timestamp.
+  // A sleeping tab or a long stall must not teleport the viewer on resumption.
+  function draw(now){
     frame=0;if(!obj)return;const w=stage.clientWidth,h=stage.clientHeight;
     if(!w||!h)return;const aspect=w/h;
+    const dt=frameTime===null?0:clamp((now-frameTime)/1000,0,1/15);
+    frameTime=now;
+    if(motion)move(dt);
     $('view').classList.toggle('closeup',!walk()&&zoom>1.27);
-    garrison?.update(id,mode,age,eye,$('props').checked);
+    garrison?.update(id,mode,age,eye,$('props').checked,dt);
     updateLadderButton();
     const changing=mode==='exterior'&&age<1;
     const q=changing?1-smooth(0,.74,age):0;
@@ -947,7 +1000,8 @@
       bounce.position.copy(pov.position).add(world(.19*sin,.19*cos,.22));bounce.intensity=underground?.72:room?1.8:0;
       fill.intensity=room?1.54:1.78;rim.intensity=room?.16:.45;
       placeOnPlan();
-      $('backModel').textContent=localFort()?'Fort in 3D':'Station in 3D';
+      const label=localFort()?'Fort in 3D':'Station in 3D';
+      if($('backModel').textContent!==label)$('backModel').textContent=label;
       renderer.render(scene,pov);
     }else{
       bounce.intensity=0;fill.intensity=1.71;rim.intensity=.48;
@@ -1017,7 +1071,8 @@
       return 1.495;
     }
   }
-  let motion=0,last=0,flight=null,fast=false,pressAt=-Infinity;
+  let motion=false,frameTime=null,flight=null,fast=false,pressAt=-Infinity;
+  document.addEventListener('visibilitychange',()=>{frameTime=null;});
   const joy={x:0,y:0,id:null};
   const forwardKey=k=>k==='KeyW'||k==='ArrowUp';
   // Ladder travel is separate from walking and jumping. The ground checker
@@ -1029,7 +1084,7 @@
   }
   function updateLadderButton(){
     const dir=ladderDirection(),btn=$('climb');
-    btn.hidden=!dir;
+    if(btn.hidden===Boolean(dir))btn.hidden=!dir;
     if(dir&&btn.dataset.direction!==String(dir)){
       btn.dataset.direction=String(dir);
       const label=dir>0?'Climb up':'Climb down';
@@ -1082,7 +1137,8 @@
   }
   $('climb').onclick=useLadder;
   function wake(){
-    if(!motion){last=performance.now();motion=requestAnimationFrame(move);}
+    if(!frame&&!motion)frameTime=performance.now();
+    motion=true;queue();
   }
   function takeOff(){
     if(!walk()||climbing||flight||!obj||document.body.classList.contains('guideOpen'))return;
@@ -1149,12 +1205,10 @@
     document.title=spec.name+' · '+name+' | Field Lab';
     remember();
   }
-  function move(t){
-    motion=0;
+  function move(dt){
     if(!walk()||climbing||!obj||(!keys.size&&!flight&&joy.id===null)){
-      document.body.classList.remove('running');return;
+      motion=false;document.body.classList.remove('running');return;
     }
-    const dt=clamp((t-last)/1000,0,.22);last=t;
     const dir=(...names)=>Number(names.some(k=>keys.has(k)));
     yaw+=(dir('KeyE')-dir('KeyQ'))*dt*1.43;
     const forward=dir('KeyW','ArrowUp')-dir('KeyS','ArrowDown')+joy.y;
@@ -1198,7 +1252,7 @@
     }
     if(current()&&eras.passage.near(...eye)&&flight)land();
     if(forward||across)followWalk();
-    queue();motion=requestAnimationFrame(move);
+    queue();
   }
   function start(key){
     if(!walk()||climbing)return;
