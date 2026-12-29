@@ -5,11 +5,12 @@
   const gates = [...document.querySelectorAll('[data-place]')];
   const now = get('now'), then = get('then');
   const gate = { now: now.getAttribute('src'), then: then.getAttribute('src'),
-    present: now.alt, past: then.alt, caption: get('landmark').textContent };
+    present: now.alt, past: then.alt, caption: get('landmark').textContent, intro: get('invitation').textContent };
   const tower = { ...gates.find(a => a.dataset.place === 'tower').dataset,
-    present: 'An eroded tower mound with an opening through the earth.',
-    past: 'The tower rebuilt above the same passage, with a soldier on guard.',
-    caption: 'Watch station · Dunhuang' };
+    present: 'An eroded tower mound with a small opening near the ground.',
+    past: 'A guard at two doorways beside the rebuilt tower.',
+    caption: 'Watch station · Dunhuang',
+    intro: 'Find the low opening in the ruin. Travel back, then walk straight through the left door beside the tower to climb the stairs.' };
 
   function compare() {
     const split = slider.valueAsNumber;
@@ -36,6 +37,7 @@
     now.alt = scene.present;
     then.alt = scene.past;
     get('landmark').textContent = scene.caption;
+    get('invitation').textContent = scene.intro;
   }
   for (const a of gates) {
     a.addEventListener('click', e => {

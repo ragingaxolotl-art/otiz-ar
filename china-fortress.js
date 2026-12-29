@@ -145,9 +145,7 @@
     vicinity=area;
     const site=current()?(area===2?eras.fort:eras.today):[sites.frontier,sites.station,sites.fort][area];
     const offset=onTrail()&&!current()?[0,routeData.roomStart,routeData.fortStart][area]:0;
-    const corridor=onTrail()&&area===1?
-      '<g pointer-events="none"><path d="M69 4H115V161H69Z" fill="#e6c28b"/><path d="M92 1V168" stroke="#884428" stroke-width="3" stroke-dasharray="7 5" fill="none"/></g>':'';
-    const markup=(site.diagram||site.map).replace(/data-stop="(\d+)"/g,(_,n)=>'data-stop="'+(+n+offset)+'"')+corridor;
+    const markup=(site.diagram||site.map).replace(/data-stop="(\d+)"/g,(_,n)=>'data-stop="'+(+n+offset)+'"');
     const size=area?'0 -7 269 190':'0 0 242 202';
     const north='<text x="12" y="20">N</text><path d="M12 25l5 18-5-4-5 4Z" fill="#944523"/>';
     const arrow='<path d="M0 -15L8 0H-8Z" fill="#006a99" stroke="white" stroke-width="1.5"/><circle r="5" fill="#0072a4" stroke="white" stroke-width="1.6"/>';
@@ -314,6 +312,7 @@
     if(!groundMap())return;
     const plan=routeData.plan;
     const near=(a,b,r)=>Math.hypot(x-a,y-b)<r;
+    if(current()&&near(2.36,-4.56,1.65))return activate('walk',1);
     if(current()&&near(104,-4,6.8))return activate('walk',6);
     if(current()&&near(104,10,5))return activate('walk',7);
     if(near(0,0,8))return activate('walk',0);
@@ -420,7 +419,7 @@
     station:{photo:'assets/china/reference/artifact-3-1.jpg',credit:'Dunhuang · The Real Bear · CC BY 2.0',
       alt:'A worn tower in Dunhuang with a broken face and a dark opening near the ground.',
       prompt:'Compare the broken edge in the photo with the 3D ruin. Drag to turn it, then press Travel back.',
-      challenge:'Where could the guards have slept?',
+      challenge:'What can you see in the low opening? Its depth and purpose are unknown.',
       note:'The photo gives no station number. For the past we use another Dunhuang watch station, T.XIII, as a comparison.',
       steps:[['A tower takes shape','The tower had a solid base. Its sides narrowed toward the top. Look for the space beside it.'],
         ['Rooms beside the tower','Watch for two doors. One leads to a passage and steps. The other opens into a separate room.'],
@@ -566,7 +565,24 @@
     if(travelFrame)cancelAnimationFrame(travelFrame);
     travelFrame=0;clockLabel();
   }
-  let toastTimer,metGate=false;
+  let toastTimer;
+  const welcomed=new Set();
+  function introduction(){
+    const key=(current()?'now':'han')+stop;
+    const messages={
+      now4:['Small Fangpan · Yumen Pass','Walk through the gate. Can you find a second way out?'],
+      now0:['Tower ruin · Dunhuang','Find the low opening on the right. Choose Travel back to see the rooms.'],
+      now1:['Look closely','The photo shows an opening. Its depth and purpose are unknown.'],
+      han0:['Watch station · T.XIII','Use the left door beside the tower. Walk straight ahead to climb the stairs.'],
+    };
+    const el=$('welcome'),line=messages[key];
+    el.hidden=!(walk()&&line&&!welcomed.has(key));
+    if(!el.hidden){
+      el.querySelector('b').textContent=line[0];
+      el.querySelector('span').textContent=line[1];
+      welcomed.add(key);
+    }
+  }
   function notifyWalk(text){
     $('walkNotice').textContent=text;$('walkNotice').hidden=false;
     clearTimeout(toastTimer);
@@ -588,9 +604,21 @@
       lastWalk.place='';
     }
   }
+  // Only the untouched close-up framing follows the change from recess to stair.
+  // Walking away or looking around returns full control to the visitor.
+  function frameOpening(previous){
+    const [,,p,t]=eras.today.stops[1];
+    if(!walk()||Math.hypot(eye[0]-p[0],eye[1]-p[1])>.001)return;
+    const dx=t[0]-p[0],dy=t[1]-p[1],a=Math.atan2(dx,dy),b=Math.atan2(t[2]-p[2],Math.hypot(dx,dy));
+    const yawAt=v=>towards(a,0,smooth(.18,.76,v));
+    const pitchAt=v=>towards(b,.055,smooth(.18,.76,v));
+    if(Math.abs(yaw-yawAt(previous))<.0001&&Math.abs(pitch-pitchAt(previous))<.0001){
+      yaw=yawAt(age);pitch=pitchAt(age);
+    }
+  }
   function walkTime(previous,updateURL){
     const final=age===1||age===0;
-    if(previous!==age)$('welcome').hidden=true;
+    if(previous!==age){$('welcome').hidden=true;frameOpening(previous);}
     if(previous!==age&&(previous===0||previous===1)){
       land();clearForChange();
     }
@@ -603,6 +631,7 @@
         lastWalk.place='';
       }
       rebuildStops();
+      if(age===1&&walk()&&stop===0&&eye[1]<-6.14)introduction();
     }
     const phase=age===0?'Today':age===1?'Han era':age<.3?'Rebuilding':age<.56?'Raising walls':age<.82?'Restoring': 'Adding defenses';
     const token='frontier/'+mode+'/'+phase;
@@ -680,9 +709,11 @@
     pauseTravel();direction=dir;
     const origin=age,target=dir===1?1:0;
     if(matchMedia('(prefers-reduced-motion: reduce)').matches){showTime(target);return;}
-    let last=performance.now(),elapsed=0;
+    // Drive reconstruction by elapsed time. A per-frame limit can make the
+    // transition take over a minute on classroom devices with slow rendering.
+    const started=performance.now();
     function advance(t){
-      elapsed+=clamp(t-last,0,155);last=t;
+      const elapsed=Math.max(0,t-started);
       const next=clamp(origin+direction*elapsed/(dir===1?7700:5000),0,1);
       travelFrame=next===target?0:requestAnimationFrame(advance);
       showTime(next);
@@ -696,6 +727,7 @@
     const h='#'+id+'/'+(age===0?'today':age===1?'exterior':'restore/'+$('time').value);
     if(location.hash!==h)history.replaceState(null,'',h);
   }
+  document.addEventListener('visibilitychange',()=>{if(document.hidden&&travelFrame)pauseTravel();});
   $('travel').onclick=()=>{
     if(travelFrame){const d=direction;setTime(age);direction=d;return;}
     playTravel(age===1?-1:age===0?1:direction);
@@ -858,8 +890,7 @@
     all('[data-mode]').forEach(el=>el.setAttribute('aria-pressed',el.dataset.mode===mode));
     all('[data-stop]').forEach(el=>el.setAttribute('aria-pressed',walk()&&Number(el.dataset.stop)===stop));
     document.title=spec.name+' · '+(walk()?name:mode)+' | Field Lab';
-    $('welcome').hidden=!(walk()&&current()&&stop===4&&!metGate);
-    if(!$('welcome').hidden)metGate=true;
+    introduction();
     if(onTrail()){
       if(walk())lastWalk=null;
       remember();showTime(age,false);layers();queue();return;
@@ -886,7 +917,7 @@
       pov.aspect=aspect;pov.fov=clamp((aspect<1?85:67)/zoom,32,98);pov.updateProjectionMatrix();
       pov.position.copy(world(eye[0],eye[1],eye[2]+(flight?.offset||0)));pov.lookAt(pov.position.clone().add(world(sin*along,cos*along,Math.sin(pitch))));
       if(onTrail()&&Math.hypot(eye[0]-sun.target.position.x,eye[1]+sun.target.position.z)>13)setFieldLight();
-      const room=eye[2]<2.26&&(routeData.passage(...eye)||!current()&&eye[0]>-3.5&&eye[0]<9.1&&eye[1]>-6&&eye[1]<2.1);
+      const room=eye[2]<2.26&&!current()&&zone()===1;
       bounce.position.copy(pov.position).add(world(.19*sin,.19*cos,.22));bounce.intensity=room?1.8:0;
       fill.intensity=room?1.54:1.78;rim.intensity=room?.16:.45;
       placeOnPlan();
@@ -955,7 +986,7 @@
        within(-2.829,2.38,-5.206,-4.12)||within(6.674,8.418,-5.228,-1.716)){
       if($('props').checked&&(
          within(5.619,7.62,.196,1.31)||within(7.293,8.62,.791,1.72)||within(7.799,8.69,-.875,.09)||
-         within(-2.91,-1.731,-5.5,-3.92)||within(1.33,2.55,-4.668,-3.91)||within(5.353,5.939,-4.229,-3.064)||
+         within(-2.91,-1.731,-5.5,-3.92)||within(-1.68,2.01,-4.70,-3.91)||within(5.353,5.939,-4.229,-3.064)||
          within(7.294,8.625,-4.03,-1.59)||within(7.35,8.58,-5.39,-4.438)))return;
       return 1.495;
     }
@@ -1000,8 +1031,6 @@
     if(current()){
       next=eras.nearest(x,y,true);
       sitePhoto(localFort()?'fort':'station');
-    }else if(z<2.4&&routeData.passage(x,y)){
-      next=0;
     }else if(a===1){
       next=routeData.roomStart+(z>8?5:z>2.6||x<4.7&&y>-1.7?4:y>-.91||y>-1.7&&x>5.34?1:x<3.55?2:x>6.3?3:0);
     }else if(a===2){
@@ -1012,7 +1041,7 @@
     else if(x<46&&y>4&&y<17)next=2;
     else if(Math.abs(x-59.5)<8&&y>-25&&y<16)next=3;
     else if(x>77&&x<92&&Math.abs(dy)<2.3)next=4;
-    else if(x> -1.6&&x<8.4&&y< -6&&y> -17||Math.abs(x)<1.6&&y>3.55&&y<9.1)next=0;
+    else if(x> -1.6&&x<8.4&&y< -6&&y> -17)next=0;
     else if(Math.hypot(x-spec.stops[stop][2][0],y-spec.stops[stop][2][1])>9){
       if($('place').textContent!=='Free walk'){
         $('place').textContent='Free walk';$('topic').textContent='Han frontier';
@@ -1052,7 +1081,7 @@
     const dx=(forward*Math.sin(yaw)+across*Math.cos(yaw))*rate;
     const dy=(forward*Math.cos(yaw)-across*Math.sin(yaw))*rate;
     const crest=z=>nearFort?clamp((z-7.5)/2.74,0,1):nearStation?clamp((z-3.16)/.95,0,1):0;
-    const before=crest(eye[2]),northBefore=eye[1];
+    const before=crest(eye[2]);
     // Subdivide long frames to keep steps continuous and prevent skipping past walls.
     const steps=Math.ceil(Math.hypot(dx,dy)/.043);
     for(let i=0;i<steps;i++)for(const [x,y] of [[dx/steps,0],[0,dy/steps]]){
@@ -1060,8 +1089,8 @@
       const next=height(eye[0]+x,eye[1]+y);
       if(next!==undefined&&Math.abs(next-eye[2])<.42){eye[0]+=x;eye[1]+=y;eye[2]=next;}
     }
-    if(age===1&&northBefore<7.3&&eye[1]>=7.3&&Math.abs(eye[0])<1.5&&eye[2]<2.4){
-      notifyWalk('You’re through! Turn left or right to follow the wall.');
+    if(age===1&&nearStation&&before<1&&crest(eye[2])===1){
+      notifyWalk('You reached the roof. Turn right to explore, or choose Lookout in the guide.');
     }
     // Bring the horizon back into view as the stair levels out.
     pitch=clamp(pitch-(crest(eye[2])-before)*(nearFort?.57:.48),-1.45,1.565);
@@ -1069,7 +1098,7 @@
       flight.feet+=flight.v*dt-4.905*dt*dt;
       flight.v-=9.81*dt;
       flight.offset=Math.max(0,flight.feet-eye[2]);
-      if((!current()&&zone()===1||routeData.passage(...eye))&&eye[2]<3.1)flight.offset=Math.min(.29,flight.offset);
+      if(!current()&&zone()===1&&eye[2]<3.1)flight.offset=Math.min(.29,flight.offset);
       if(flight.feet<=eye[2]&&flight.v<0)land();
     }
     if(forward||across)followWalk();

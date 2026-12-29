@@ -29,10 +29,12 @@ window.createGarrison=function(T,scene,gltf,renderer,queue){
     if(!key||!roles[key])return;
     actors.set(key,n);
     n.traverse(m=>{
+      if(m.userData.contact)feet.push([n,m]);
       if(!m.isMesh)return;
+      // The patrol can move well outside its pose at the first keyframe.
+      if(m.isSkinnedMesh)m.frustumCulled=false;
       m.receiveShadow=m.castShadow=true;
       parts.set(m,key);
-      if(m.userData.contact)feet.push([n,m]);
     });
   });
   scene.add(people);people.visible=false;

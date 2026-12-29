@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title>Walk the Han frontier · China | Field Lab</title>
-  <meta name="description" content="A 3D field trip to Dunhuang. Compare the ruins with a Han-era reconstruction, walk through the tower mound and meet the guards.">
+  <meta name="description" content="A 3D field trip to Dunhuang. Compare the ruins with a Han-era reconstruction, explore the watch station and meet the guards.">
   <link rel="stylesheet" href="china-walk.css?v=5e7d240084bb4c3c">
-  <script defer src="china-walk.js?v=96cd2eb1209a7074"></script>
+  <script defer src="china-walk.js?v=b492e8e998b956bc"></script>
 </head>
 <body>
   <header class="mast">
@@ -24,7 +24,7 @@
       <div>
         <div class="kicker"><span class="location"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.6"/></svg>Dunhuang, China</span><span class="status">Work in progress</span></div>
         <h1 id="title">Walk the <em>Han frontier</em></h1>
-        <p>Start among the ruins. Travel back in time to see the walls rise and the guards take their posts.</p>
+        <p id="invitation">Start among the ruins. Travel back in time to see the walls rise and the guards take their posts.</p>
       </div>
       <a class="launch" id="begin" href="china-fortress.html#frontier/today/4">Start walking <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></a>
     </section>
@@ -32,13 +32,13 @@
       <div class="bar">
         <div class="starts" role="group" aria-label="Starting point">
           <a aria-pressed="true" role="button" data-place="gate" href="china-fortress.html#frontier/today/4"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 20h20M3 20 5 5h14l2 15m-12 0v-9h6v9M4 8h16"/></svg>West gate</a>
-          <a aria-pressed="false" role="button" data-place="tower" data-now="assets/china/walk/tower-wide.webp" data-then="assets/china/walk/tower-full.webp" href="china-fortress.html#frontier/today/0"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 20h20M5 20 7 8h10l2 12M6 8V5h12v3H6Zm4 12v-5a2 2 0 0 1 4 0v5M9 5V2h5"/></svg>Tower mound</a>
+          <a aria-pressed="false" role="button" data-place="tower" data-now="assets/china/walk/tower-wide.webp?v=b153d6836cbbab13" data-then="assets/china/walk/tower-full.webp?v=344e7b79ac419f80" href="china-fortress.html#frontier/today/0"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 20h20M5 20 7 8h10l2 12M6 8V5h12v3H6Zm4 12v-5a2 2 0 0 1 4 0v5M9 5V2h5"/></svg>Tower mound</a>
         </div>
         <p id="tip"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12h6m-3-3-3 3 3 3m17-3h-6m3-3 3 3-3 3M12 3v18"/></svg>Drag to compare</p>
       </div>
       <div class="comparison" id="pair">
-        <img id="then" src="assets/china/walk/gate-then.webp" alt="The restored fort with angled stakes and soldiers at the west gate." fetchpriority="high" draggable="false" width="1920" height="924">
-        <img id="now" src="assets/china/walk/gate-now.webp" alt="The same west gate today, with worn earth walls and a wooden walkway." fetchpriority="high" draggable="false" width="1920" height="924">
+        <img id="then" src="assets/china/walk/gate-then.webp?v=b184fee4cd0aef04" alt="The restored fort with angled stakes and soldiers at the west gate." fetchpriority="high" draggable="false" width="1920" height="924">
+        <img id="now" src="assets/china/walk/gate-now.webp?v=28cdaed655e61125" alt="The same west gate today, with worn earth walls and a wooden walkway." fetchpriority="high" draggable="false" width="1920" height="924">
         <span class="stamp present">Today</span><span class="stamp past">Han era</span>
         <div id="line" aria-hidden="true"><span><svg viewBox="0 0 32 24"><path d="m11 6-6 6 6 6m10-12 6 6-6 6"/></svg></span></div>
         <input id="compare" type="range" min="0" max="100" value="43" aria-label="Show more of today's ruins" aria-describedby="tip">
@@ -52,20 +52,20 @@
         <p>Once you’re walking, choose <strong>Travel back</strong>. Tap a soldier to learn about his job, or open <strong>Guide</strong> to find another stop.</p>
       </div>
       <article>
-        <img src="assets/china/walk/wall-guard.webp" width="1200" height="578" loading="lazy" alt="A guard walking along the top of the earthen wall.">
+        <img src="assets/china/walk/wall-guard.webp?v=4cf8a7d018cb6e45" width="1200" height="578" loading="lazy" alt="A guard walking along the top of the earthen wall.">
         <h3>Patrol the wall</h3>
         <p>Climb the stairs inside the fort. What can you see from the wall that you missed at the gate?</p>
       </article>
       <article>
-        <img src="assets/china/walk/track.webp" width="1100" height="529" loading="lazy" alt="A soldier bending over a trail of footprints next to the long wall.">
+        <img src="assets/china/walk/track.webp?v=d5a8d0a90a7ad90d" width="1100" height="529" loading="lazy" alt="A soldier bending over a trail of footprints next to the long wall.">
         <h3>Follow the footprints</h3>
         <p>Choose <strong>Find tracks</strong> in the guide. Watch where the guard stops. What might the footprints tell him?</p>
       </article>
     </section>
     <details class="limits">
       <summary>What did we reconstruct?</summary>
-      <p>The fort and watch station are separate sites. The walk brings them closer together. We enlarged the tower mound and added a passage in both eras so you can walk through it. The <a href="https://dsr.nii.ac.jp/toyobunko/VIII-5-B2-9/V-3/images/PDF/0625.pdf" target="_blank" rel="noopener">survey plan</a> shows rooms beside the tower. The passage is a classroom addition.</p>
-      <p><a href="https://www.gswbj.gov.cn/a/2024/04/03/20041.html" target="_blank" rel="noopener">Yumen Pass records</a> describe checking for tracks. <a href="https://depts.washington.edu/silkroad/cities/china/dh/deflife.html" target="_blank" rel="noopener">Accounts of frontier life</a> describe gate checks, patrols and signal fires. We imagined the soldiers’ appearance, numbers and movements.</p>
+      <p>The fort and watch station are separate sites. The walk brings them closer together. The <a href="https://commons.wikimedia.org/wiki/File:Summer_Vacation_2007,_263,_Watchtower_In_The_Morning_Light,_Dunhuang,_Gansu_Province.jpg" target="_blank" rel="noopener">class photo</a> shows a low opening. Its depth and purpose are unknown. For the Han view, we used a comparison from Dunhuang, station T.XIII. Stein’s <a href="https://dsr.nii.ac.jp/toyobunko/VIII-5-B2-9/V-3/images/PDF/0625.pdf" target="_blank" rel="noopener">survey plan</a> and <a href="https://dsr.nii.ac.jp/toyobunko/VIII-5-B2-9/V-2/images/PDF/0155.pdf" target="_blank" rel="noopener">field notes</a> describe a solid base with rooms and stairs beside it.</p>
+      <p><a href="https://www.gswbj.gov.cn/a/2024/04/03/20041.html" target="_blank" rel="noopener">Yumen Pass records</a> describe checking for tracks. <a href="https://depts.washington.edu/silkroad/cities/china/dh/deflife.html" target="_blank" rel="noopener">Accounts of frontier life</a> describe gate checks, patrols and signal fires. Five characters from our Qin tomb project play twelve roles in this Han scene. Their clothing, movements and numbers are imagined.</p>
       <p>The angled defenses use <a href="https://skfb.ly/6WHM8" target="_blank" rel="noopener">Wood Spike</a> by Jorada under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. We shortened, recolored, tilted and repeated it. Open <strong>Guide → How we know</strong> in the walk for more sources.</p>
     </details>
   </main>

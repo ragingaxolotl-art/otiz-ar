@@ -4,8 +4,8 @@
 window.createFrontierEras=function(route){
   const plan=route.plan,[fx,fy]=plan.fort;
   const todayStops=[
-    ['1','Tower ruin',[0,-16.3,1.59],[0,0,2.48],'Walk through the mound','Go straight ahead along the pale path. Try traveling back from inside. The enlarged mound and the passage are classroom adaptations.'],
-    ['2','Bare ground',[3.79,-10.31,1.56],[1.15,-8.31,.71],'Where did the guards live?','Turn toward the mound and look for the path. Travel back to see the rooms and angled stakes appear beside it.'],
+    ['1','Tower ruin',plan.towerApproach,[plan.towerApproach[0],0,2.5],'Look for the opening','Find the low opening on the right. Choose Opening to see it up close. The photograph cannot tell us how far it goes. Travel back to explore rooms beside the tower.'],
+    ['2','Opening',[plan.towerApproach[0],-7.10,1.57],[2.28,-3.72,1.04],'What can a photograph tell us?','Compare this recess with the photograph. The slope and stones are the model maker’s interpretation. We do not know what the opening was used for.'],
     ['3','Wall layers',[32.7,6.3,1.58],[21.4,11,1.43],'A broken line','Look along the uneven top of the wall. Can you follow the bands of earth across a gap? Try the same view in the Han era.'],
     ['4','West wall',[54.15,-20.63,1.58],[60,-13.35,1.2],'West of the fort','These short fragments follow the line of the separate wall on the survey. Their shapes come from a study of a surviving stretch nearby.'],
     ['5','West gate',[74.3,-4,1.59],[104,-4,6.43],'Find the way inside','Walk straight through the opening and look for a second way out. Press Travel back to watch the fort change around you.'],
@@ -13,8 +13,8 @@ window.createFrontierEras=function(route){
     ['7','Courtyard',[100.25,-4.5,1.6],[104,8,4.5],'Inside the surviving walls','Find the opening in the north wall. Face it and press Travel back. In this interpretation, one of the two openings closes.'],
     ['8','North opening',[104,15.2,1.59],[104,9,2.4],'Two ways in','Try walking through this gap. We show it sealed in the earlier view. Archaeologists have offered different explanations for the opening.']
   ];
-  const points=[[0,0,5.1],[3,-9.6,.7],[32,11,2.5],[59.5,-4,2.2],[89,-4,2.3],[99,-17.8,1],[106,-4,1.5],[104,10,8.8]];
-  const legend=['Tower ruin','Bare ground','Wall layers','West wall','West gate','Outer wall','Courtyard','North opening'];
+  const points=[[0,0,5.1],[2.36,-4.56,1.09],[32,11,2.5],[59.5,-4,2.2],[89,-4,2.3],[99,-17.8,1],[106,-4,1.5],[104,10,8.8]];
+  const legend=['Tower ruin','Opening','Wall layers','West wall','West gate','Outer wall','Courtyard','North opening'];
   const layout='<g transform="translate(67 100) scale(1 -1)" pointer-events="none">'+
     '<rect x="-48" y="-93" width="204" height="194" fill="#f2e7d2" rx="16"/><ellipse cx="119" cy="70" rx="31" ry="19" fill="#ddc49a"/>'+
     plan.marshes.map(([x,y,w,h])=>'<ellipse cx="'+x+'" cy="'+y+'" rx="'+w+'" ry="'+h+'" fill="#89b5b4"/>').join('')+
@@ -30,7 +30,7 @@ window.createFrontierEras=function(route){
     '<g data-stop="7"><rect class="room" x="136" y="2" width="13" height="31"/><text x="143" y="22">N</text></g>'};
   const today={name:'Frontier today',tag:'Dunhuang  /  Today',plate:'North up',diagram,stops:todayStops,
     map:['Explore the ruins','Pick a marker or tap the ground. Walk around the tower and fort as they survive today. Use Travel back to compare the same place with the reconstruction.'],
-    caution:'The walk adds a passage through the mound. The models estimate the shapes of the ruins. For a short class walk, the tower and the fort are closer together. The surrounding landscape is illustrative.'};
+    caution:'We can see the opening in the photo. Its depth and purpose are unknown. The Han station uses a survey of T.XIII for comparison. For a short class walk, the tower and the fort are closer together. The surrounding landscape is illustrative.'};
   function height(x,y){
     const a=x-fx,b=y-fy;
     if(x< -39||x>146||y< -84||y>91)return;
@@ -38,9 +38,8 @@ window.createFrontierEras=function(route){
     // A visible breach in the surviving wall lines up with the north exit.
     const breach=x>=-.71&&x<=.3;
     if(!breach&&x>=-39&&x<=44.7&&Math.abs(y-11)<2.03||Math.abs(x-59.5)<2.05&&y> -16.7&&y<12.6)return;
-    // Keep the passage open in both eras, with clearance for shoulders at the posts.
-    if(route.passage(x,y))return 1.635;
-    if(Math.hypot((x-.16)/6.59,(y+.55)/6.32)<1)return;
+    // The dark hollow is visible from the approach. Its extent is unknown.
+    if(Math.hypot((x-.16)/6.95,(y+.55)/6.61)<1)return;
     if(x>82.57&&x<91.94){
       const edge=Math.abs(b);
       if(edge>.595&&edge<1.081)return;
@@ -61,9 +60,8 @@ window.createFrontierEras=function(route){
       if(x>68)return 4;
       if(x>48)return 3;
       if(y>3&&x>9)return 2;
-      return y< -6&&y> -11.4&&x>1.5&&x<8?1:0;
+      return y< -5.8&&y> -9.75&&x>1.25&&x<6.4?1:0;
     }
-    if(route.passage(x,y))return 0;
     if(x>91.8&&Math.abs(x-fx)<12.1&&Math.abs(y-fy)<13.25)return x<96.4?15:14;
     if(x>91&&y>45)return 6;
     if(y< -38&&x<25)return 7;
@@ -72,6 +70,7 @@ window.createFrontierEras=function(route){
     if(x>48)return 3;
     if(y>3&&x>9)return 2;
     if(x>=3.8&&x<9&&y> -6.14&&y<1.7)return x>6.3?11:8;
+    if(Math.abs(x-plan.towerApproach[0])<.45&&y< -6.14&&y> -11.4)return 0;
     return y< -6&&y> -11.4&&x>1.5&&x<8?1:0;
   }
   // When a gate closes, a wall rises, or a floor disappears, use the nearest

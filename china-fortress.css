@@ -337,7 +337,7 @@ body.trail:not(.exploring) #timeBar{padding-block:4px}
 #pins.modern button:nth-child(7):after{left:18%}
 #pins.compact button span{display:none}
 #pins.compact button{padding:3px}
-#welcome{display:grid;position:absolute;top:24px;left:50%;transform:translateX(-50%);color:var(--ink);gap:3px;text-align:left;background:#fffdf7ed;border:1px solid #fdfbf8;border-radius:13px;padding:11px 38px 11px 17px;box-shadow:0 4px 14px #3a230815}
+#welcome{display:grid;position:absolute;max-width:min(448px,100vw - 530px);top:24px;left:50%;transform:translateX(-50%);color:var(--ink);gap:3px;text-align:left;background:#fffdf7ed;border:1px solid #fdfbf8;border-radius:13px;padding:11px 38px 11px 17px;box-shadow:0 4px 14px #3a230815}
 #welcome b{font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:var(--rust)}
 #welcome span{font-size:14px;font-weight:550}
 #welcome i{position:absolute;right:12px;top:6px;font-size:18px;font-style:normal}
@@ -368,4 +368,3 @@ body.trail:not(.exploring) #timeBar{padding-block:4px}
 @media(max-width:900px){#dutyCard{top:max(88px,env(safe-area-inset-top));width:min(420px,100vw - 26px)}}
 @media(max-width:600px){#dutyCard{top:76px;padding:10px 32px 11px 13px}#dutyText{font-size:13px}}
 @media(max-height:510px) and (orientation:landscape){#dutyCard{width:262px;left:13px;transform:none;top:70px;padding:9px 25px 10px 12px}#dutyText{font-size:12px}}
-
