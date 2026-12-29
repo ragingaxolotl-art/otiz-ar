@@ -74,7 +74,7 @@
   const fill=new T.HemisphereLight(0xfff9ed,0xe7c5a4,1.55);
   const bounce=new T.PointLight(0xffe0bd,0,5,1.55);
   const rim=new T.DirectionalLight(0xe1edff,.65);rim.position.set(-8,7,-7);
-  renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;
+  renderer.shadowMap.enabled=true;
   renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;
   renderer.outputColorSpace=T.SRGBColorSpace;renderer.domElement.setAttribute('aria-hidden','true');
   sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
@@ -449,6 +449,9 @@
           gl_FragColor=vec4(c,1.);
         }`
     }));
+    // Let the foreground fill the depth buffer before shading the distant
+    // desert and sky. The close-up terrain already hides most of this mesh.
+    ground.renderOrder=1;sky.renderOrder=2;
     group.add(ground,sky);
     const haze=new T.FogExp2(0xf6dec2,.0022);
     ground.scale.set(4.65,3.5,4.65);ground.position.set(54,-1.56,-4);
@@ -974,6 +977,16 @@
   }
 
 
+  // Budget the first-person canvas in physical pixels. A high-density screen
+  // otherwise quadruples the work on every step. Keep native-sized controls
+  // and the full-resolution map, and never resize on individual key presses.
+  let bufferWidth=0,bufferHeight=0,bufferScale=0;
+  function fitCanvas(w,h){
+    const scale=Math.min(devicePixelRatio,2,walk()?Math.sqrt(1600000/(w*h)):2);
+    if(w===bufferWidth&&h===bufferHeight&&scale===bufferScale)return;
+    renderer.setDrawingBufferSize(w,h,scale);
+    bufferWidth=w;bufferHeight=h;bufferScale=scale;
+  }
   // Advance the eye and the animation mixer from the same display timestamp.
   // A sleeping tab or a long stall must not teleport the viewer on resumption.
   function draw(now){
@@ -986,6 +999,7 @@
     garrison?.update(id,mode,age,eye,$('props').checked,dt);
     updateLadderButton();
     const changing=mode==='exterior'&&age<1;
+    fitCanvas(w,h);
     const q=changing?1-smooth(0,.74,age):0;
     const early=changing&&!atFort()?1-smooth(.025,.36,age):0;
     const az=yaw-rad*q*(atFort()?9:44),el=clamp(pitch-rad*q*(atFort()?13:12),.048,1.57);
@@ -1367,7 +1381,7 @@
     else return;
     e.preventDefault();
   });
-  new ResizeObserver(()=>{renderer.setSize(stage.clientWidth,stage.clientHeight,false);queue();}).observe(stage);
+  new ResizeObserver(queue).observe(stage);
   function route(){
     const [key,v,n]=location.hash.slice(1).split('/');
     if(!key)return choose('frontier','today',4);
