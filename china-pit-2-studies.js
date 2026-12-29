@@ -65,7 +65,7 @@ const PitStudies=(()=>{
   const fragments={
     head:['残首 / Head fragment','Hairline · face · broken neck',
       'Follow the hairline towards the ears. Compare the intact facial details with the edge where the head separated.',
-      'What could help you match a head to a body if both were found loose?',67,36],
+      'What could help you match a head to a body if both were found loose?',146,36],
     torso:['残躯 / Torso fragment','Surface folds · broken edges',
       'Follow a fold or row of plates until it reaches a break. Turn to the cut edge and compare the surface with the inside.',
       'What would have to line up for another fragment to fit here?',66,35],
@@ -82,15 +82,16 @@ const PitStudies=(()=>{
       'Compare the inner and outer curves of the opening with the necks visible in the comparison photograph.',
       'What could the shape of the rim tell you about the missing piece?',69,35]
   };
-  const fragmentViews=[['Piece',[.91,.6,.64]],['Edge',[.13,1,.12]],['Side',[.2,.08,1]]];
+  const fragmentViews=[['Piece',[1,.18,-.32]],['Edge',[.18,1,.12]],['Side',[.2,.08,1]]];
+  const headViews=[['Face',[1,.025,-.29]],['Break',[.37,-1,.12]],['Profile',[.19,.04,1]]];
   function find(f,station){
     const source=exhibits[f.key];
     let item;
     if(f.fragment){
       const [name,features,note,question,example,caseNo]=fragments[f.key];
-      item={name,features,note,question,caseNo,photos:[station.photos[0],example,...station.photos.slice(1)],
+      item={name,features,note,question,caseNo,photos:[example,...station.photos],
         evidence:'This is a reconstructed fragment. The photographs show the surrounding site and related objects. Its exact shape and position are estimates.',
-        views:fragmentViews};
+        views:f.key==='head'?headViews:fragmentViews};
     }else item={...source};
     if(f.isolated){
       item.evidence='The photograph gives no secure location. This figure is shown separately from the mapped excavation.';
@@ -154,9 +155,14 @@ const PitStudies=(()=>{
   function camera(T,item,models,i){
     const [,axis,mode]=item.views[i],first=models[0];
     const dir=new T.Vector3(...axis).normalize(),target=new T.Vector3();
-    if(item.local&&mode!=='group')dir.applyQuaternion(new T.Quaternion().setFromRotationMatrix(
-      new T.Matrix4().extractRotation(first.matrix)));
     const lens=new T.PerspectiveCamera(27,1,.005,60);
+    if(item.local&&mode!=='group'){
+      const axisFrame=new T.Matrix4().extractRotation(first.matrix);
+      dir.transformDirection(axisFrame);
+      // In the trench these fragments lie at many different angles. Roll
+      // the study camera with each piece so the face or clothing reads upright.
+      if(item.find)lens.up.transformDirection(axisFrame);
+    }
     const slope=Math.tan(lens.fov*Math.PI/360);
     let distance=0;
     if(mode==='head'&&first.key===item.key){
