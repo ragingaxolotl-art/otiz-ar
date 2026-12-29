@@ -1,0 +1,1 @@
+window.qinMuseumNumbers={"kneeling":24,"standing":25,"general":26,"armored":27,"horse":28,"rider":28,"draft":29,"plain":30,"chariot":32,"driver":33,"stable":33,"junior":34,"middle":34,"civil":34,"shoulder":35,"boots":35,"fallen":36,"ruin":36};
