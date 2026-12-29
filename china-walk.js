@@ -10,7 +10,7 @@
     present: 'An eroded tower mound with a small opening near the ground.',
     past: 'A guard at two doorways beside the rebuilt tower.',
     caption: 'Watch station · Dunhuang',
-    intro: 'Find the low opening in the ruin. Travel back, then walk straight through the left door beside the tower to climb the stairs.' };
+    intro: 'Walk straight through the low opening. The camera ducks for you. Travel back to explore the rooms and climb to the lookout.' };
 
   function compare() {
     const split = slider.valueAsNumber;

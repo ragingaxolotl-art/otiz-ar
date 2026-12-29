@@ -11,8 +11,8 @@
   const stage = $('stage'), pi=Math.PI, rad=pi/180;
   const clamp=(value,lo,hi)=>Math.max(lo,Math.min(hi,value));
   const world=(x,y,z)=>new T.Vector3(x,z,-y);
-  const stationMap = `<path d="M35 7H149V28H244V161H35Z" fill="#936953"/>
-    <g data-stop="5"><path d="M35 7H149V121H35Z" class="room tower"/><text x="92" y="68">Lookout</text></g>
+  const stationMap = `<path d="M-47 -75H149V28H244V161H35V121H-47Z" fill="#936953"/>
+    <g data-stop="5"><path d="M-47 -75H149V121H-47Z" class="room tower"/><text x="51" y="26">Lookout</text></g>
     <g data-stop="0"><path class="room" d="M158 83H192V152H181V163H161V151H158V135H146V122H158Z"/><text x="175" y="117">ii</text></g>
     <g data-stop="1"><path class="room" d="M181 35H236V76H195V84H181Z"/><text x="208" y="60">i</text></g>
     <g data-stop="2"><path class="room" d="M43 128H137V131H150V136H137V153H43Z"/><text x="93" y="145">iii</text></g>
@@ -27,9 +27,9 @@
    <g data-stop="4"><rect class="room" x="132" y="5" width="19" height="25" stroke="#805338" stroke-dasharray="2 2"/><text x="141.5" y="21">N</text></g>`;
   const sites={
     station:{
-      name:'Watch station',tag:'Dunhuang  /  T.XIII',plate:'Plate 38',map:stationMap,
+      name:'Watch station',tag:'Dunhuang  /  After T.XIII',plate:'Plate 38',map:stationMap,
       caution:'The exact tower in the class photo is unknown. The roof, furnishings and uses of the rooms are estimates.',
-      exterior:['A solid base','The tower base measures 7 m on each side. The living spaces sit alongside it. Turn the model to find both south entrances, then open the cutaway.'],
+      exterior:['A solid base','We widened this tower to fit the ruin. Stein measured a 7 m square base at T.XIII. The living spaces sit alongside it. Turn the model to find both south entrances, then open the cutaway.'],
       cutaway:['Two doors, four spaces','The guards could reach rooms i and iii from the entry passage, ii. Room iv had a separate door. The roof and upper walls are hidden.'],
       plan:['From above','North is up. Compare the footprint with Plate 38. The stair runs beside the east wall of the solid tower, just west of room i.'],
       stops:[
@@ -38,7 +38,7 @@
         ['iii','Supplies',[2.126,-5.079,1.39],[-.597,-4.435,1.002],'A narrow side room','Find the broom beside the shelves. A worn split-cane broom survived in this long room. The shelves and jars show one possible use.'],
         ['iv','Rest',[7.087,-5.225,1.46],[7.637,-2.679,.68],'Separate quarters','Room iv opens directly onto the south side. Its sleeping bench is based on a find at another station, T.VI.b.'],
         ['↑','Stair',[4.34,-2.955,1.48],[4.37,-.267,1.982],'Steps to the roof','Move forward up the narrow stair. The excavators found wood facing on its treads. On the roof, choose Climb up or press F beside the ladder to reach the lookout.'],
-        ['◎','Lookout',[1.965,1.045,9.775],[-.98,-1.065,8.624],'Watch the frontier','The tower could carry signals along the frontier. The lookout height, signal bed, fuel and pennant are illustrative. Go to the gap in the east wall and choose Climb down or press F.']
+        ['◎','Lookout',[1.965,1.045,11.13],[-.98,-1.065,9.974],'Watch the frontier','The tower could carry signals along the frontier. The lookout height, signal bed, fuel and pennant are illustrative. Go to the gap in the east wall and choose Climb down or press F.']
       ]
     },
     fort:{
@@ -125,7 +125,8 @@
   let vicinity=-1;
   function zone(){
     const [x,y]=eye,[fx,fy]=routeData.plan.fort;
-    if(!current()&&x>=-3.55&&x<=9.18&&y>=-6.15&&y<=3.55)return 1;
+    if(!current()&&((x>=-3.55&&x<=9.18&&y>=-6.15&&y<=2.27)||
+       (x>=-8.55&&x<=3.55&&y>=-3.55&&y<=8.55)))return 1;
     if(Math.abs(x-fx)<=12.1&&Math.abs(y-fy)<=13.3)return 2;
     return 0;
   }
@@ -146,8 +147,8 @@
     const site=current()?(area===2?eras.fort:eras.today):[sites.frontier,sites.station,sites.fort][area];
     const offset=onTrail()&&!current()?[0,routeData.roomStart,routeData.fortStart][area]:0;
     const markup=(site.diagram||site.map).replace(/data-stop="(\d+)"/g,(_,n)=>'data-stop="'+(+n+offset)+'"');
-    const size=area?'0 -7 269 190':'0 0 242 202';
-    const north='<text x="12" y="20">N</text><path d="M12 25l5 18-5-4-5 4Z" fill="#944523"/>';
+    const size=area===1?'-65 -94 332 278':area?'0 -7 269 190':'0 0 242 202';
+    const north=area===1?'<g transform="translate(-68 -87)"><text x="12" y="20">N</text><path d="M12 25l5 18-5-4-5 4Z" fill="#944523"/></g>':'<text x="12" y="20">N</text><path d="M12 25l5 18-5-4-5 4Z" fill="#944523"/>';
     const arrow='<path d="M0 -15L8 0H-8Z" fill="#006a99" stroke="white" stroke-width="1.5"/><circle r="5" fill="#0072a4" stroke="white" stroke-width="1.6"/>';
     $('mapMeta').textContent=site.plate;
     $('diagram').classList.toggle('interior',area>0);
@@ -420,7 +421,7 @@
     station:{photo:'assets/china/reference/artifact-3-1.jpg',credit:'Dunhuang · The Real Bear · CC BY 2.0',
       alt:'A worn tower in Dunhuang with a broken face and a dark opening near the ground.',
       prompt:'Compare the broken edge in the photo with the 3D ruin. Drag to turn it, then press Travel back.',
-      challenge:'What can you see in the low opening? Its depth and purpose are unknown.',
+      challenge:'What can you see in the photo? The passage beyond the opening is imagined.',
       note:'The photo gives no station number. For the past we use another Dunhuang watch station, T.XIII, as a comparison.',
       steps:[['A tower takes shape','The tower had a solid base. Its sides narrowed toward the top. Look for the space beside it.'],
         ['Rooms beside the tower','Watch for two doors. One leads to a passage and steps. The other opens into a separate room.'],
@@ -443,9 +444,22 @@
   // rafters and lookout have independent reveal planes. No model files are mutated.
   function assemble(key,model,now){
     const fort=key==='fort',pieces=[],copies=new Map();
+    let hideVisitor=()=>{};
     if(!fort){
       const {scale,east,north,lift}=routeData.plan.towerStudy;
       now.scale.setScalar(scale);now.position.set(east,lift,-north);
+      // Hide the entire modern figure before the horizontal cut reaches it.
+      // Inspect model uses the uncut source surface, including this visitor.
+      now.traverse(mesh=>{
+        if(!mesh.isMesh||!mesh.geometry.index)return;
+        const g=mesh.geometry,p=g.attributes.position,original=g.index,ix=original.array,kept=[];
+        const person=i=>p.getX(i)*scale+east>3.26&&Math.abs(p.getZ(i)*scale-.33)<.5&&p.getY(i)*scale+lift>.139;
+        for(let j=0;j<ix.length;j+=3){
+          if(!person(ix[j])&&!person(ix[j+1])&&!person(ix[j+2]))kept.push(ix[j],ix[j+1],ix[j+2]);
+        }
+        const bare=new T.BufferAttribute(new ix.constructor(kept),1);
+        hideVisitor=hide=>g.setIndex(hide?bare:original);
+      });
     }
     const old=new T.Plane(new T.Vector3(0,1,0),.08);
     const up=()=>new T.Plane(new T.Vector3(0,-1,0),0);
@@ -493,14 +507,15 @@
     let prevAO=-1;
     const result={pieces,advance(t){
       if(!fort){
+        hideVisitor(t>0);
         const ground=smooth(.025,.36,t);
-        const size=towards(.646,1,ground);
+        const size=towards(.71,1,ground);
         for(const {node,at} of terrainPieces){
-          node.position.set((at.x-2.76)*size+ground*2.76,at.y,(at.z-1.22)*size+ground*1.22);
+          node.position.set((at.x-.26)*size+towards(-2.5,.26,ground),at.y,(at.z+1.28)*size-towards(2.5,1.28,ground));
           node.scale.set(size,1,size);
         }
-        floor.position.set(2.76*ground,-.573,1.22*ground);
-        floor.scale.set(26.96*size,22.51*size,1);
+        floor.position.set(towards(-2.5,.26,ground),-.573,-towards(2.5,1.28,ground));
+        floor.scale.set(36*size,32*size,1);
         const ao=smooth(.276,.45,t);
         if(shade&&ao!==prevAO){
           const plain=shade.normalized?(shade.array instanceof Uint16Array?61500:239):.94;
@@ -510,14 +525,14 @@
         }
       }
       const u=smooth(0,fort?.91:.46,t);
-      base.constant=towards(-.13,fort?10.3:8.36,u);
+      base.constant=towards(-.13,fort?10.3:routeData.plan.shaft.deck+.1,u);
       old.constant=-base.constant;
-      now.visible=t<1&&base.constant<(fort?10.14:4.89);
+      now.visible=t<1&&base.constant<(fort?10.14:7.4);
       fillTower?.(base.constant);
       quarters.constant=fort?towards(-.25,9.27,smooth(.19,.88,t)):towards(-.26,2.93,smooth(.28,.693,t));
       roof.constant=towards(-3.89,9.5,smooth(.695,.85,t));
-      summit.constant=towards(2.49,9.255,smooth(.74,.93,t));
-      signal.constant=towards(fort?8.58:8.05,fort?14.2:12.08,smooth(.88,1,t));
+      summit.constant=towards(2.49,10.65,smooth(.74,.93,t));
+      signal.constant=towards(fort?8.58:9.42,fort?14.2:13.48,smooth(.88,1,t));
       // At the end remove all section limits, including buried foundations.
       fence.constant=towards(-.24,1.56,smooth(.51,.85,t));
       if(t===1)for(const plane of [base,quarters,roof,summit,signal,fence])plane.constant=60;
@@ -565,9 +580,9 @@
     const key=(current()?'now':'han')+stop;
     const messages={
       now4:['Small Fangpan · Yumen Pass','Walk through the gate. Can you find a second way out?'],
-      now0:['Tower ruin · Dunhuang','Find the low opening on the right. Choose Travel back to see the rooms.'],
-      now1:['Look closely','The photo shows an opening. Its depth and purpose are unknown.'],
-      han0:['Watch station · T.XIII','Use the left door beside the tower. Walk straight ahead to climb the stairs.'],
+      now0:['Tower ruin · Dunhuang','Walk straight ahead to duck through the opening. We imagined the path inside.'],
+      now1:['Walk through the mound','Move forward. The camera ducks for you. Only this end is visible in the photo.'],
+      han0:['Watch station · Han era','Use the left door beside the tower. Walk straight ahead to climb the stairs.'],
     };
     const el=$('welcome'),line=messages[key];
     el.hidden=!(walk()&&line&&!welcomed.has(key));
@@ -589,23 +604,30 @@
     const moved=Math.hypot(...point.map((v,i)=>v-shared[i]))>.37;
     if(moved){
       const high=point[2]>6;
+      const byDoor=shared[1]===routeData.plan.passage.landing[1];
       point.splice(0,3,...shared);
       if(high){if(walk())pitch=.055;else lastWalk.pitch=.055;}
-      notifyWalk('Moved to nearby ground that stays clear in both views.');
+      if(byDoor){
+        if(walk()){yaw=0;pitch=.085;zoom=1;}
+        else Object.assign(lastWalk,{yaw:0,pitch:.085,zoom:1});
+      }
+      notifyWalk(byDoor?'The Han base is solid. Walk straight ahead for the stairs.':'Moved to nearby ground that stays clear in both views.');
     }
     if(lastWalk&&!walk()){
       lastWalk.stop=eras.nearest(...point.slice(0,2),current());
       lastWalk.place='';
     }
   }
-  // Only the untouched close-up framing follows the change from recess to stair.
-  // Walking away or looking around returns full control to the visitor.
+  // From the untouched starting point, face the passage in Today and
+  // the quarters in the reconstruction. Preserve a student's own bearing.
   function frameOpening(previous){
-    const [,,p,t]=eras.today.stops[1];
-    if(!walk()||Math.hypot(eye[0]-p[0],eye[1]-p[1])>.001)return;
-    const dx=t[0]-p[0],dy=t[1]-p[1],a=Math.atan2(dx,dy),b=Math.atan2(t[2]-p[2],Math.hypot(dx,dy));
+    if(!walk())return;
+    const [,,p,t]=eras.today.stops[0];
+    if(Math.hypot(eye[0]-p[0],eye[1]-p[1])>.001)return;
+    const dx=t[0]-p[0],dy=t[1]-p[1];
+    const a=Math.atan2(dx,dy),b=Math.atan2(t[2]-p[2],Math.hypot(dx,dy));
     const yawAt=v=>towards(a,0,smooth(.18,.76,v));
-    const pitchAt=v=>towards(b,.055,smooth(.18,.76,v));
+    const pitchAt=v=>towards(b,Math.atan2(3.55-p[2],-p[1]),smooth(.18,.76,v));
     if(Math.abs(yaw-yawAt(previous))<.0001&&Math.abs(pitch-pitchAt(previous))<.0001){
       yaw=yawAt(age);pitch=pitchAt(age);
     }
@@ -614,7 +636,10 @@
     const final=age===1||age===0;
     if(previous!==age){$('welcome').hidden=true;frameOpening(previous);}
     if(previous!==age&&(previous===0||previous===1)){
+      const outsideBack=previous===0&&walk()&&eye[1]>8.2&&eye[1]<13.75&&
+        Math.abs(eye[0]-eras.passage.center(eye[1]))<1.2&&Math.abs(yaw-eras.passage.yaw)<.13;
       land();clearForChange();
+      if(outsideBack){yaw=-Math.PI;pitch=.39;}
     }
     const changed=final&&(age===0)!==current();
     if(changed){
@@ -913,15 +938,13 @@
     const az=yaw-rad*q*(atFort()?9:44),el=clamp(pitch-rad*q*(atFort()?13:12),.048,1.57);
     const along=Math.cos(walk()?pitch:el),sin=Math.sin(az),cos=Math.cos(az);
     if(walk()){
-      // Frame the smaller recess at its guide stop, then smoothly widen
-      // back to the walking lens as the visitor moves or the rooms return.
-      const close=eras.today.stops[1][2];
-      const detail=onTrail()&&stop===1?(1-smooth(0,1.1,Math.hypot(eye[0]-close[0],eye[1]-close[1])))*(1-smooth(0,.48,age)):0;
-      pov.aspect=aspect;pov.fov=clamp((aspect<1?85:67)/(zoom*(1+.83*detail)),30,98);pov.updateProjectionMatrix();
+      // Keep a consistent walking lens through the opening and across eras.
+      pov.aspect=aspect;pov.fov=clamp((aspect<1?85:67)/zoom,30,98);pov.updateProjectionMatrix();
       pov.position.copy(world(eye[0],eye[1],eye[2]+(flight?.offset||0)));pov.lookAt(pov.position.clone().add(world(sin*along,cos*along,Math.sin(pitch))));
       if(onTrail()&&Math.hypot(eye[0]-sun.target.position.x,eye[1]+sun.target.position.z)>13)setFieldLight();
-      const room=eye[2]<2.26&&!current()&&zone()===1;
-      bounce.position.copy(pov.position).add(world(.19*sin,.19*cos,.22));bounce.intensity=room?1.8:0;
+      const underground=current()&&eras.passage.near(eye[0],eye[1]);
+      const room=underground||eye[2]<2.26&&!current()&&zone()===1;
+      bounce.position.copy(pov.position).add(world(.19*sin,.19*cos,.22));bounce.intensity=underground?.72:room?1.8:0;
       fill.intensity=room?1.54:1.78;rim.intensity=room?.16:.45;
       placeOnPlan();
       $('backModel').textContent=localFort()?'Fort in 3D':'Station in 3D';
@@ -929,14 +952,14 @@
     }else{
       bounce.intensity=0;fill.intensity=1.71;rim.intensity=.48;
       const map=mode==='plan',isCut=mode==='cutaway';
-      const focus=groundMap()?world(52,3,0):atFort()?world(0,0,map?0:3.6):world(2.66,-1.15,map?0:isCut?2.86:4.02);
-      if(changing&&!atFort())focus.set(2.66*(1-early),4.02-1.7*q,1.15*(1-early));
+      const focus=groundMap()?world(52,3,0):atFort()?world(0,0,map?0:3.6):world(.26,1.28,map?0:isCut?3.26:4.64);
+      if(changing&&!atFort())focus.set(.26-2.76*early,4.64-1.12*q,-1.28-1.22*early);
       focus.add(pan);const distance=groundMap()?257:atFort()?72:40;
       ortho.position.copy(world(sin*along,-cos*along,Math.sin(el)).multiplyScalar(distance)).add(focus);
       ortho.lookAt(focus);ortho.updateMatrixWorld();
       // Refit the visible, fully rotated structure. The upper and lower margins clear the controls.
-      const wx=groundMap()?161:atFort()?(map?39:48):(map?23.8:26.5-9.6*early);
-      const wy=groundMap()?(flat?186:137):atFort()?(map?39:36-5*q):(map?19.8:isCut?22.8:19.4-6.05*q-3.05*early);
+      const wx=groundMap()?161:atFort()?(map?39:48):(map?29.8:34.5-12*early);
+      const wy=groundMap()?(flat?186:137):atFort()?(map?39:36-5*q):(map?25.8:isCut?27.8:24.3-5.7*q-4.2*early);
       const cap=groundMap()?Math.min(45,h*.114):Math.min(72,h*.14);
       const foot=groundMap()?Math.min(124,h*.26):mode==='exterior'?Math.min(h*.323,(w<620?116:151)-q*45):Math.min(94,h*.204);
       const avail=h-cap-foot;
@@ -976,7 +999,7 @@
       if(within(-15.8,-7.68,-.741,.741)||within(-15.8,-12.25,-10.4,10.4))return 1.60;
       return;
     }
-    if(level>8)return within(-2.135,2.135,-2.155,2.155)?9.78:undefined;
+    if(level>8)return within(-7.135,2.135,-2.155,7.155)?11.13:undefined;
     if(within(4.14,4.58,-1.56,.782))return 1.52+2.59*clamp((y+1.56)/2.26,0,1);
     if(level>3.75){
       if((within(4.14,8.65,.73,1.689)||within(5.032,8.65,-5.405,.773)||within(-3.032,8.65,-5.405,-3.675)||within(3.795,8.65,-4,-1.818)))return 4.11;
@@ -1055,7 +1078,7 @@
     const p=cast.ray.intersectPlane(plane,new T.Vector3());
     const {foot,top}=routeData.plan.ladder;
     // The deck hides the lower rungs from someone standing at the top.
-    return p&&Math.abs(p.z+foot[1])<.49&&p.y>(dir<0?8.27:foot[2]-.02)&&p.y<top[2]+.05;
+    return p&&Math.abs(p.z+foot[1])<.49&&p.y>(dir<0?routeData.plan.shaft.deck:foot[2]-.02)&&p.y<top[2]+.05;
   }
   $('climb').onclick=useLadder;
   function wake(){
@@ -1063,6 +1086,7 @@
   }
   function takeOff(){
     if(!walk()||climbing||flight||!obj||document.body.classList.contains('guideOpen'))return;
+    if(current()&&eras.passage.near(...eye))return;
     const limited=!current()&&zone()===1&&eye[2]<3.1;
     flight={offset:0,feet:eye[2],v:limited?2.25:4.2};
     $('leap').classList.add('air');wake();
@@ -1139,11 +1163,18 @@
     const nearFort=Math.abs(eye[0]-104)<16.5&&Math.abs(eye[1]+4)<17.8;
     const run=hasty||fast||Math.hypot(joy.x,joy.y)>.92||dir('ShiftLeft','ShiftRight');
     document.body.classList.toggle('running',!!(run&&(forward||across)));
-    const speed=nearStation&&!current()?(run?2.95:1.73):nearFort?(run?5.4:3.42):run?9:4.65;
+    const ducking=current()&&eras.passage.near(...eye);
+    const speed=ducking?(run?2.7:1.8):nearStation&&!current()?(run?2.95:1.73):nearFort?(run?5.4:3.42):run?9:4.65;
     const rate=speed*dt/Math.max(1,Math.hypot(forward,across));
     if(forward||across||dir('KeyQ','KeyE'))$('welcome').hidden=true;
-    const dx=(forward*Math.sin(yaw)+across*Math.cos(yaw))*rate;
+    let dx=(forward*Math.sin(yaw)+across*Math.cos(yaw))*rate;
     const dy=(forward*Math.cos(yaw)-across*Math.sin(yaw))*rate;
+    // Keep straight keyboard and thumbstick movement centered under the
+    // low arch. Looking around, turning back or strafing stays unrestricted.
+    if(ducking&&forward&&Math.abs(across)<.24&&Math.abs(Math.sin(yaw-eras.passage.yaw))<.32){
+      const offset=eras.passage.center(eye[1]+dy)-eye[0];
+      dx=clamp(offset,dx-rate*.59,dx+rate*.59);
+    }
     const crest=z=>nearFort?clamp((z-7.5)/2.74,0,1):nearStation?clamp((z-3.16)/.95,0,1):0;
     const before=crest(eye[2]);
     // Subdivide long frames to keep steps continuous and prevent skipping past walls.
@@ -1165,6 +1196,7 @@
       if(!current()&&zone()===1&&eye[2]<3.1)flight.offset=Math.min(.29,flight.offset);
       if(flight.feet<=eye[2]&&flight.v<0)land();
     }
+    if(current()&&eras.passage.near(...eye)&&flight)land();
     if(forward||across)followWalk();
     queue();motion=requestAnimationFrame(move);
   }
