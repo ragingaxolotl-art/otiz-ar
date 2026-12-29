@@ -107,13 +107,16 @@ const PitPlacements=(()=>{
     const tex=new T.Texture(img);tex.flipY=false;tex.needsUpdate=true;tex.anisotropy=4;
     const rgb=catalogue?(key==='driver'?[97,97,85]:[130,124,113]):models[key].slice(1);
     const mean=new T.Vector3(...rgb).divideScalar(255);
-    return new T.ShaderMaterial({
+    const surface=new T.ShaderMaterial({
       uniforms:{photo:{value:tex},base:{value:mean},sand:{value:noise}},
       side:T.DoubleSide,
       vertexShader:`
+        attribute float carving;
+        varying float relief;
         varying vec2 st;
         varying vec3 P,N,tint;
         void main(){
+          relief=carving;
           st=uv;
           vec4 point=instanceMatrix*vec4(position,1.);
           P=point.xyz;
@@ -123,6 +126,7 @@ const PitPlacements=(()=>{
           gl_Position=projectionMatrix*viewMatrix*point;
         }`,
       fragmentShader:`
+        varying float relief;
         uniform sampler2D photo,sand;
         uniform vec3 base;
         varying vec2 st;
@@ -132,6 +136,7 @@ const PitPlacements=(()=>{
           vec3 eye=normalize(cameraPosition-P);
           vec3 albedo=texture2D(photo,st).rgb;
           vec3 clay=mix(albedo,tint*(.17+.83*albedo/base),.77);
+          clay*=1.-.5*relief;
           vec3 dirt=texture2D(sand,vec2(P.x+.68*P.z,P.y+.56*P.z-.38*P.x)*2.9).rgb-.5;
           vec3 key=normalize(vec3(.48-.34*sin(P.x*.524),.87,-.49+.26*cos(P.z*.524)));
           float pool=.25*(1.+cos((P.x+4.)*.524))*(1.+cos((P.z+3.)*.524));
@@ -143,6 +148,8 @@ const PitPlacements=(()=>{
           gl_FragColor=vec4(mix(c,vec3(.337,.296,.29),1.-exp(-dot(v,v)*.000047)),1.);
         }`
     });
+    surface.defaultAttributeValues.carving=[0];
+    return surface;
   }
   function library(T,noise){
     const cache=new Map();

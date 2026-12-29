@@ -219,3 +219,56 @@ dialog p:last-child{margin-bottom:0}
 #findCase:not([hidden]){display:block;margin-top:8px}
 @media(max-height:470px){#tour #closeFind{padding:5px}}
 @media(max-height:470px){#tour #walkFind{padding:5px}}
+
+/* Soldier comparisons in the walk and the larger study view. */
+#detail:has(#variations:not([hidden])){width:min(343px,calc(100vw - 44px));padding:15px 17px;scrollbar-width:thin}
+#detail #type{font-size:21px;margin:3px 0}
+#detail #measure{margin:3px 0 8px}
+.portraits,.studyPair{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.portraits{width:100%;border:0;padding:0;box-shadow:none;background:transparent}
+.portraits:hover{background:transparent;filter:brightness(1.1)}
+.portraits span{position:relative;overflow:hidden;border-radius:8px;background:#302e2a}
+.portraits img,.portraits canvas{display:block;width:100%;aspect-ratio:1;object-fit:cover}
+.portraits b{position:absolute;left:0;bottom:0;width:100%;padding:14px 6px 5px;background:linear-gradient(transparent,#000c);font-size:12px;font-weight:500;text-align:center}
+#detail #photoCredit{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:#d3cec5;font-size:11px;margin:4px 0 8px;text-align:right}
+#features,#modelFeatures{color:var(--gold);font-size:13px}
+#features{border-top:1px solid var(--edge);padding:9px 0}
+.studyActions,.studyEnd,.studyInfo>div,.photoBrowse,#angles{display:flex;align-items:center;justify-content:space-between;gap:7px}
+.studyActions button,#morePhotos,#angles button,.photoBrowse button{border-radius:9px;padding:8px 12px;font-size:13px;box-shadow:none}
+#lookCloser,#morePhotos{background:#274e44;border-color:#a9ebd355;color:#ecfffa}
+#lookCloser{flex:1}
+#lookCloser:hover,#morePhotos:hover{background:#365e53}
+#soldierStudy{width:min(884px,95vw);padding:19px 24px 17px;scrollbar-width:thin;background:#191e1dfc}
+#soldierStudy h2{margin:3px 0 12px}
+.studyPair{gap:20px}
+.studyPair section{min-width:0}
+.studyPair small{display:block;letter-spacing:.14em;margin-bottom:5px;color:#d4d1c8}
+#largePortrait,#largePhoto{background:#100f0d;width:100%;height:clamp(200px,46dvh,415px);object-fit:contain;display:block;border-radius:10px}
+#sourcePhoto{display:block}
+#angles,.photoBrowse{margin:7px 0 9px;min-height:35px}
+#angles button{flex:1;white-space:nowrap}
+.photoBrowse button{padding:0;font:24px Georgia;width:35px;min-width:35px;height:35px}
+#photoAngle,#studyCredit{font-size:12px;text-align:center}
+#studyCredit{color:#bee5dc}
+.studyInfo p{font-size:15px;line-height:1.45;max-width:76ch;margin:9px 0}
+#soldierQuestion{font-family:Georgia,serif;font-size:18px;color:#ffdda7}
+.studyEnd{border-top:1px solid var(--edge);padding-top:10px;color:#cbc7c0;font-size:12px}
+#morePhotos{white-space:nowrap}
+@media(max-width:660px){
+  #detail:has(#variations:not([hidden])){top:86px;max-height:calc(100dvh - 200px);left:12px;width:min(340px,calc(100vw - 24px))}
+  #soldierStudy{padding:15px}
+  #soldierStudy h2{font-size:21px}
+  .studyPair{gap:10px}
+  .studyPair small{font-size:9px;letter-spacing:.05em}
+  #largePortrait,#largePhoto{height:min(34vh,51vw)}
+  #angles,.photoBrowse{gap:3px;min-height:0;flex-wrap:wrap}
+  #angles button{min-width:42%;padding:7px 2px;font-size:12px}
+  .photoBrowse button{width:45%;font-size:20px;height:32px}
+  #photoAngle{width:100%;order:-1;font-size:11px;line-height:1.3;min-height:32px}
+  .studyInfo>div{display:grid;gap:4px;justify-items:start}
+  #studyCredit{text-align:left}
+  .studyInfo p{font-size:14px}
+  #soldierQuestion{font-size:17px}
+  #morePhotos{margin-top:5px}
+}
+@media(max-height:490px){#detail:has(#variations:not([hidden])){top:60px;max-height:calc(100dvh - 143px)}}

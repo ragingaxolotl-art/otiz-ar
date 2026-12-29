@@ -4,23 +4,24 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title>Walk Pit 2 · Terracotta Army | Field Lab</title>
-  <link rel="stylesheet" href="china-pit-2-walk.css?v=4a2c36e0583aaa91">
+  <link rel="stylesheet" href="china-pit-2-walk.css?v=415c0b85ec6e0322">
   <script defer src="vendor/aframe.min.js"></script>
   <script defer src="tomb-core.js"></script>
   <script defer src="assets/china/pit-2/site.js?v=5c6a9284e243376a"></script>
   <script defer src="china-pit-2-geometry.js?v=4f1d9b6539073694"></script>
 
   <script defer src="china-pit-2-cases.js?v=57bf68baa4abc137"></script>
-  <script defer src="china-pit-2-placements.js?v=c516f14d7d0148e7"></script>
+  <script defer src="china-pit-2-placements.js?v=da81c91f55e5ab9a"></script>
+  <script defer src="china-pit-2-faces.js?v=a90ff61c3371fa6e"></script>
 
   <script defer src="china-pit-2-displays.js?v=d5b7c67fa573662b"></script>
   <script defer src="china-pit-2-hall.js?v=3cee2573474f50ed"></script>
 
-  <script defer src="china-pit-2-army.js?v=1b39baf4d014c53a"></script>
+  <script defer src="china-pit-2-army.js?v=d326fbfdf744e13a"></script>
 
   <script defer src="china-pit-2-dig.js?v=804ad545b7873223"></script>
 
-  <script defer src="china-pit-2-walk.js?v=c945bf19f98db3e6"></script>
+  <script defer src="china-pit-2-walk.js?v=d5ce8ec08b65976c"></script>
 </head>
 <body>
   <canvas id="view" tabindex="0" aria-label="Pit 2 walk. Drag to look, use WASD to walk, Space to jump, or use the map."></canvas>
@@ -81,10 +82,51 @@
     <small id="position"></small>
     <h2 id="type"></h2>
     <p id="measure"></p>
+    <div id="variations" hidden>
+      <button id="openPortrait" class="portraits" aria-label="Enlarge the model and comparison photograph">
+        <span><canvas id="portrait" width="288" height="288"></canvas><b>Clay study</b></span>
+        <span><img id="comparisonPhoto" alt=""><b>Compare photo ↗</b></span>
+      </button>
+      <a id="photoCredit" target="_blank" rel="noopener"></a>
+      <div id="features"></div>
+      <div class="studyActions"><button id="lookCloser">Look closer ↗</button><button id="copyLook">Copy link</button></div>
+    </div>
     <p id="description"></p>
     <div id="credits"></div>
     <code id="identity"></code>
   </section>
+  <dialog id="soldierStudy" aria-labelledby="soldierName">
+    <button data-close aria-label="Return to the pit">×</button>
+    <small id="soldierPlace"></small>
+    <h2 id="soldierName"></h2>
+    <div class="studyPair">
+      <section>
+        <small>复原 / CLAY STUDY</small>
+        <canvas id="largePortrait" width="720" height="720" aria-label="Three-dimensional view of the selected soldier"></canvas>
+        <div id="angles" aria-label="Model view">
+          <button>Face</button><button>Profile</button><button>Full figure</button>
+        </div>
+      </section>
+      <section>
+        <small>实物 / PHOTOGRAPH</small>
+        <a id="sourcePhoto" target="_blank" rel="noopener"><img id="largePhoto" alt=""></a>
+        <div class="photoBrowse">
+          <button id="photoBack" aria-label="Previous photograph">‹</button>
+          <span id="photoAngle"></span>
+          <button id="photoForward" aria-label="Next photograph">›</button>
+        </div>
+      </section>
+    </div>
+    <div class="studyInfo">
+      <div><span id="modelFeatures"></span><a id="studyCredit" target="_blank" rel="noopener"></a></div>
+      <p id="soldierNote"></p>
+      <p id="soldierQuestion"></p>
+      <div class="studyEnd">
+        <span>The face and position are reconstructed. The photographs show real figures for comparison.</span>
+        <button id="morePhotos"></button>
+      </div>
+    </div>
+  </dialog>
   <dialog id="map">
     <button data-close aria-label="Close">×</button>
     <small>LINTONG &nbsp; / &nbsp; PIT 2</small><h2>Move to a viewpoint</h2>
