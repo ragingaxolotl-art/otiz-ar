@@ -77,6 +77,8 @@ window.createGarrison=function(T,scene,gltf,renderer,queue){
   function describe(key){
     if(!roles[key])return;
     selected=key;
+    // Jumping to a soldier can also trigger the stop's introductory note.
+    $('welcome').hidden=true;
     const [title,story]=roles[key];
     $('dutyName').textContent=title;
     $('dutyText').textContent=story;
