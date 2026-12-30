@@ -65,12 +65,14 @@ window.createGarrison=function(T,scene,gltf,renderer,queue){
   // No second clock or duplicate animation. Allocate the overlay only on request.
   let overlay;
   function practiceOverlay(){
+    const finger=b=>b.userData.fingerTip||/^(Thumb|Index|Middle|Ring|Little)[123]/.test(b.name);
     const rigs=[];
     for(const key of ['ji','bow','jian','turn']){
       const actor=actors.get(key);
       let skeleton;
       actor.traverse(m=>{if(m.isSkinnedMesh)skeleton=m.skeleton});
       const bones=skeleton.bones.filter(b=>b.parent.isBone);
+      actor.traverse(o=>{if(o.userData.fingerTip)bones.push(o)});
       rigs.push({actor,bones,links:bones.filter(b=>b.parent.parent.isBone)});
     }
     const group=new T.Group(),p=new T.Vector3(),q=new T.Vector3(),axis=new T.Vector3(0,1,0);
@@ -97,11 +99,12 @@ window.createGarrison=function(T,scene,gltf,renderer,queue){
           mark.position.addVectors(p,q).multiplyScalar(.5);
           q.sub(p);const h=q.length();if(!h)continue;
           mark.quaternion.setFromUnitVectors(axis,q.normalize());
-          stamp(edge,.016,h);stamp(limbs,.009,h);
+          stamp(edge,finger(b)?.0032:.016,h);stamp(limbs,finger(b)?.00175:.009,h);
         }
         mark.quaternion.identity();
         for(const b of bones){
-          mark.position.setFromMatrixPosition(b.matrixWorld);stamp(rim,.029);stamp(joints,.021);
+          mark.position.setFromMatrixPosition(b.matrixWorld);const scale=finger(b)?.19:b.name.startsWith('Hand')?.57:1;
+          stamp(rim,.029*scale);stamp(joints,.021*scale);
         }
       }
       for(const mesh of group.children)mesh.instanceMatrix.needsUpdate=true;
@@ -151,6 +154,8 @@ window.createGarrison=function(T,scene,gltf,renderer,queue){
     // Jumping to a soldier can also trigger the stop's introductory note.
     $('welcome').hidden=true;
     const [title,story]=roles[key];
+    const hand={ji:'right',bow:'right',jian:'left',turn:'left'}[key];
+    $('studyHands').hash=hand?key+'/'+hand:'';
     $('dutyName').textContent=title;
     $('dutyText').textContent=story;
     $('dutyCard').hidden=false;
@@ -267,8 +272,8 @@ window.createGarrison=function(T,scene,gltf,renderer,queue){
       // Look over the loading hand. Keep the target and the hip case in frame.
       bow:[14,[x-.36+1.41*narrow,y+3.31+1.43*narrow,1.71],[x-1.37+.19*narrow,y-.08,1.10]],
       // The supply carrier passes behind these two viewing points at y=-8.21.
-      jian:[14,[x+.43-2.53*narrow,-7.15,1.60],[x-.20+.70*narrow,y-.27,1.08]],
-      turn:[14,[x+.41-2.19*narrow,-7.16,1.60],[x-.32+.86*narrow,y-.29,1.07]],
+      jian:[14,[x+.51+1.57*narrow,-7.16,1.60],[x-.10-.19*narrow,y-.21,1.08]],
+      turn:[14,[x+.29+.78*narrow,-7.16,1.60],[x-.20-.44*narrow,y-.21,1.07]],
       rampart:[17,[94.33,y+(y< -4?3.4:-3.4),10.249],[x,y,9.91]],
       dispatch:[14,[x-2.69,y+1.65,1.60],[x,y,1.19]],
       yard:[14,[x+(x>104?-1.2:1.2),-5.27,1.60],[x,y,1.07]],

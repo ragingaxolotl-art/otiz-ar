@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Courtyard practice · Dunhuang · Field Lab</title>
+<style>
+:root{--ink:#173d35;--warm:#91471e;--line:#d4d8cb;--paper:#fbfaf5;accent-color:var(--ink)}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--paper);font:15px/1.45 'Avenir Next',system-ui,sans-serif}
+main{width:min(1160px,94vw);margin:auto;padding:18px 0 22px}
+header,.tools,.strip,footer,.heading,.choices{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap}
+header{border-bottom:1px solid var(--line);padding-bottom:12px}
+header b,.label{text-transform:uppercase;font-size:11px;letter-spacing:.13em;font-weight:770}
+header b span{color:var(--warm);padding-left:12px}
+a{color:inherit;text-underline-offset:4px;font-size:.86rem;font-weight:630}
+h1{font:500 clamp(30px,4vw,44px)/1.1 Georgia,serif;letter-spacing:-.03em;margin:0}
+.heading{margin:18px 0 15px}
+.choices{flex-wrap:nowrap}
+#moments{display:flex;align-items:center;gap:7px;margin:0 0 13px;flex-wrap:wrap}
+#moments[hidden]{display:none}
+#moments button{font-size:13px;min-height:33px;padding:5px 12px}
+#phase{font-weight:700;color:var(--warm);margin-left:auto}
+button,select{cursor:pointer;background:transparent;border:1px solid #bec8bb;border-radius:9px;padding:8px 13px;color:inherit;font:650 14px/1.4 system-ui,sans-serif;min-height:39px}
+button:hover,select:hover{background:#e7eee6}
+button:focus-visible,select:focus-visible,input:focus-visible,canvas:focus-visible{outline:3px solid #cf782a;outline-offset:2px}
+.choices{gap:0;border:1px solid #bec8bb;border-radius:10px}
+.choices button{border:none;min-width:103px}
+button[aria-pressed=true],#toggle{background:var(--ink);border-color:var(--ink);color:white}
+#toggle{min-width:84px}
+#view{position:relative;overflow:hidden;background:radial-gradient(ellipse at center,#fff9e9 0%,#f0e6d2 69%,#e5dccb);border-radius:15px;border:1px solid #dddbc8}
+canvas{display:block;width:100%;height:clamp(340px,53vh,690px);cursor:grab;touch-action:none;outline-offset:-4px!important}
+canvas:active{cursor:grabbing}
+.tools{position:absolute;left:15px;top:14px;right:15px;pointer-events:none}
+.tools>*{background:#fffdf6f5;pointer-events:auto}
+#note{position:absolute;bottom:14px;left:17px;pointer-events:none;font-size:13px;font-weight:620;color:#496456}
+#status{position:absolute;inset:0;text-align:center;align-content:center;background:#f3ecde}
+.strip{margin:15px 0;flex-wrap:nowrap}
+.strip input{width:100%;min-width:48px;margin:0;cursor:pointer}
+output{white-space:nowrap;font-size:13px;font-weight:670;font-variant-numeric:tabular-nums}
+footer{border-top:1px solid var(--line);padding-top:13px;align-items:baseline}
+p{margin:0}
+#prompt{font-size:1rem;font-weight:650}
+.caption{font-size:13px;color:#53685f;max-width:760px;margin-top:5px}
+@media(max-width:620px){
+ main{padding-top:12px}.heading{margin:12px 0}.strip{gap:7px;flex-wrap:wrap}.strip input{order:-1;flex-basis:100%}
+ .tools{top:9px;left:9px;right:9px}button,select{font-size:13px;padding:7px 9px}
+ canvas{height:clamp(340px,43svh,520px)}.choices{flex:1 1 100%;display:grid;grid-template-columns:1fr 1fr}.choices button{min-width:0}#note{bottom:8px;left:10px;font-size:11px}
+ #moments{gap:5px}#moments button{padding:5px 8px}#phase{font-size:12px}
+ header b,.label{font-size:10px}header b span{padding-left:6px}header a{font-size:12px}
+}
+#angles{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 11px}
+#angles button,.frame{min-height:34px;font-size:13px;padding:5px 13px}
+#angles .label{margin-right:6px}
+#angles button[aria-pressed=true]{background:#954420;border-color:#954420}
+#angles select{margin-left:auto;font-size:13px;min-height:34px;padding:5px 9px}
+#moments .label{margin-right:6px}
+#moments button[aria-pressed=true]{background:#dfeae2;border-color:#507963;color:var(--ink)}
+#moments button[hidden]{display:none}
+#note{padding:3px 9px;border-radius:5px;background:#fffdf6db}
+.frame{font-size:16px;line-height:1;padding:6px 10px}
+#context{display:none;position:absolute;bottom:16px;right:16px;border-radius:11px;border:1px solid #d7cfbd;box-shadow:0 4px 10px #53300b0f;padding:0;overflow:hidden;background:transparent}
+#isolate{font-size:13px;min-height:34px}
+#isolate[aria-pressed=true]{background:#173d35;color:white}
+#isolate[hidden]{display:none}
+#context:hover{border-color:#994620}
+#context span{position:absolute;bottom:5px;left:0;right:0;font-size:11px}
+header b span{border-left:1px solid #c7cdbf;margin-left:12px}
+#lens{display:flex;align-items:center;gap:4px;border:1px solid #bec8bb;border-radius:9px;overflow:hidden}
+#lens button{border:0;font-size:17px;background:transparent}
+#lens button:hover{background:#e7eee6}
+#lens #reset{font-size:13px}
+#lens #zoom{border-radius:0;border-inline:1px solid #bec8bb}
+#lens output{font-size:12px}
+@media(max-width:750px){
+ #angles .label,#moments .label{display:none}#angles{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+ #angles button{font-size:12px;padding:6px 2px}#angles select{width:100%;grid-column:1/-1}
+ #lens button{min-width:32px}#lens output{display:none}
+ #moments{flex-wrap:wrap}#phase{display:none} #note{font-size:11px;max-width:96%}
+ #stamp{font-size:12px}#toggle{min-width:60px}
+ #lens #reset{font-size:12px}
+}
+</style>
+</head>
+<body>
+<main>
+<header><b>Field Lab <span>Dunhuang</span></b><a id="save" download="Courtyard-practice.glb">Download all four rigs ↓</a></header>
+<div class="heading">
+<h1>Courtyard practice</h1>
+<div class="choices" role="group" aria-label="Choose a drill">
+<button id="ji" aria-pressed="true">Halberd</button><button id="bow" aria-pressed="false">Crossbow</button>
+<button id="jian" aria-pressed="false">Jian · step</button><button id="turn" aria-pressed="false">Jian · turn</button>
+</div>
+</div>
+<div id="angles" role="group" aria-label="Camera focus">
+<span class="label">Follow</span>
+<button data-view="full">Full body</button><button data-view="pair">Both hands</button>
+<button data-view="R">Right hand</button><button data-view="L">Left hand</button>
+<select id="mode" aria-label="What to show"><option value="body">Soldier only</option><option value="both">Soldier + skeleton</option><option value="rig">Skeleton only</option></select>
+</div>
+<div id="view">
+<canvas tabindex="0" aria-label="Animated soldier. Drag or press the arrow keys to rotate the view. Press Space to pause or resume."></canvas>
+<div class="tools">
+<div id="lens"><button id="out" aria-label="Zoom out">−</button><output id="power">1×</output><button id="zoom" aria-label="Zoom in">+</button><button id="reset" title="Return to the starting angle">Reset view</button></div><button id="isolate" aria-pressed="true">Isolate hand</button>
+</div>
+<button id="context" aria-label="Show full body"><span>Full body ↗</span></button>
+<div id="note">Drag to rotate</div>
+<div id="status" role="status">Preparing the courtyard…</div>
+</div>
+<div class="strip">
+<button id="toggle">Pause</button>
+<button id="prev" class="frame" aria-label="Previous frame" title="Previous frame">‹</button>
+<input id="seek" aria-label="Time in seconds" type="range" min="0" max="24" step="0.001" value="0">
+<button id="next" class="frame" aria-label="Next frame" title="Next frame">›</button>
+<output id="stamp" for="seek">0.00 / 24 s</output>
+<select id="speed" aria-label="Playback speed"><option value="0.25">¼ speed</option><option value="0.5">½ speed</option><option value="1" selected>1× speed</option></select>
+</div>
+<div id="moments"><span class="label">Pause at</span>
+  <button data-drill="ji" data-pose="0.08">Upright</button><button data-drill="ji" data-pose="2.21">Low turn</button><button data-drill="ji" data-pose="3.65">Lift</button><button data-drill="ji" data-pose="8.65">Return</button>
+  <button data-drill="jian" data-pose="1.68">Gather</button><button data-drill="jian" data-pose="5.25">Sword fingers</button><button data-drill="jian" data-pose="5.96">Head turn</button><button data-drill="jian" data-pose="6.91">Open arms</button><button data-drill="jian" data-pose="8.12">Reach</button>
+  <button data-drill="turn" data-pose="0.52">Across chest</button><button data-drill="turn" data-pose="2.97">Wide arc</button><button data-drill="turn" data-pose="4.27">High hand</button><button data-drill="turn" data-pose="5.84">Gather</button><button data-drill="turn" data-pose="7.08">Extend</button>
+  <button data-pose="2.92">Open hand</button>
+  <button data-pose="3.79">Pick up</button><button data-pose="4.69">Transfer</button><button data-pose="5.35">Load</button>
+  <button data-pose="5.81">Let go</button><button data-pose="8.25">Aim</button><button data-pose="8.583">Flight</button>
+  <button data-pose="9.25">Target</button><span id="phase"></span>
+</div>
+<footer>
+<div><p id="prompt" aria-live="polite"></p>
+<p class="caption">These studies interpret modern demonstrations. The crossbow gestures draw on a later Song example. Hidden fingers, timing, footwork and the straw target are reconstructed.</p></div>
+<a id="walk" href="china-fortress.html#frontier/practice/ji/bones">Walk into the courtyard →</a>
+</footer>
+</main>
+<script src="vendor/aframe.min.js"></script>
+<script type="application/octet-stream" id="practiceGLB" data-parts="assets/china/walk/scene/practice-489da4561352f42d.bin assets/china/walk/scene/practice-045e39073f859b8a.bin assets/china/walk/scene/practice-878bdab004ba89a4.bin assets/china/walk/scene/practice-54c78e1b6af75e31.bin assets/china/walk/scene/practice-5f155bb14c1c9411.bin"></script>
+
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+async function start(){
+  const T=AFRAME.THREE,canvas=document.querySelector('canvas');
+  const source=$('practiceGLB');
+  const bytes=source.dataset.parts?await Promise.all(source.dataset.parts.split(' ').map(async url=>{
+    const response=await fetch(url);
+    if(!response.ok)throw Error('Missing model part');
+    return response.arrayBuffer();
+  })):[Uint8Array.from(atob(source.textContent),b=>b.charCodeAt(0))];
+  const stream=new Blob(bytes).stream().pipeThrough(new DecompressionStream('gzip'));
+  const data=await new Response(stream).arrayBuffer();
+  $('save').href=URL.createObjectURL(new Blob([data],{type:'model/gltf-binary'}));
+  const gltf=await new Promise((ok,fail)=>new T.GLTFLoader().parse(data,'',ok,fail));
+  const scene=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,.05,25);
+  const inset=cam.clone();
+  const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio,1.65));
+  renderer.shadowMap.enabled=true;
+  renderer.shadowMap.type=T.PCFSoftShadowMap;
+  const figure=gltf.scene, mixer=new T.AnimationMixer(figure);
+  mixer.clipAction(gltf.animations[0]).play();
+  const actors=Object.fromEntries(figure.children.map(o=>[o.userData.duty,o]));
+  // Put the independent route roots over the same mark for comparison.
+  for(const actor of Object.values(actors)){
+    actor.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false}});
+    const pivot=new T.Group();
+    pivot.position.copy(actor.position).negate();
+    figure.add(pivot);pivot.add(actor);
+  }
+  // Inspect the actual animated surface even when orbiting through a sleeve
+  // or the chest. The inset always shows the whole figure on the same clock.
+  const isolated={value:0},sleeve={value:new T.Vector3()};
+  const workPieces=[];
+  figure.traverse(o=>{
+    if(!o.isMesh)return;
+    if(!o.isSkinnedMesh){
+      if(/(Hip_case|Straw_target|Target_stand)/i.test(o.name))workPieces.push(o);
+      return;
+    }
+    const g=o.geometry,idx=g.getAttribute('skinIndex'),weight=g.getAttribute('skinWeight');
+    const side=new Float32Array(idx.count);
+    const mask=o.skeleton.bones.map(b=>/^(Hand|Forearm|Thumb|Index|Middle|Ring|Little)/.test(b.name)?
+      (/L[_0-9]*$/.test(b.name)?1:-1):0);
+    for(let i=0;i<idx.count;i++)for(let j=0;j<4;j++)
+      side[i]+=mask[idx.array[4*i+j]]*weight.array[4*i+j];
+    g.setAttribute('armSide',new T.BufferAttribute(side,1));
+    const m=o.material=o.material.clone();
+    m.onBeforeCompile=shader=>{
+      shader.uniforms.onlyHand=isolated;shader.uniforms.handCenter=sleeve;
+      shader.vertexShader='attribute float armSide; varying float armMask;\n'+shader.vertexShader
+        .replace('#include <begin_vertex>','#include <begin_vertex>\n armMask=armSide;');
+      shader.fragmentShader='varying float armMask; uniform float onlyHand;uniform vec3 handCenter;\n'+shader.fragmentShader
+        .replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\n if(onlyHand!=0. && (onlyHand*armMask<.30 || length(vViewPosition - handCenter)>.235)) discard;')
+        .replace('#include <opaque_fragment>','if(onlyHand!=0.)outgoingLight=mix(outgoingLight,vec3(.89,.81,.68),smoothstep(.162,.235,length(vViewPosition-handCenter)));\n #include <opaque_fragment>');
+    };
+  });
+  scene.add(figure);
+  const sun=new T.DirectionalLight(0xfff5df,2.4);
+  sun.position.set(3,6,4);sun.castShadow=true;
+  Object.assign(sun.shadow.camera,{top:2.7,bottom:-2.7,left:-2.7,right:2.7,near:.5,far:14});
+  sun.shadow.camera.updateProjectionMatrix();
+  sun.shadow.mapSize.set(1024,1024);sun.shadow.normalBias=.004;sun.shadow.bias=-.00025;
+  const floor=new T.Mesh(new T.PlaneGeometry(24,24),new T.ShadowMaterial({opacity:.19,color:0x594027}));
+  floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;
+  scene.add(floor,sun,new T.HemisphereLight(0xfff8e6,0xffdfbd,2.12));
+  for(const radius of [.6,1,1.4]){
+    const mark=new T.Mesh(new T.RingGeometry(radius-.004,radius,128),
+      new T.MeshBasicMaterial({color:0x836239,transparent:true,opacity:.22}));
+    mark.rotation.x=-Math.PI/2;mark.position.y=-.001;scene.add(mark);
+  }
+  const ball=new T.SphereGeometry(1,12,10),rod=new T.CylinderGeometry(1,1,1,10);
+  function marks(geometry,color,order){
+    const mat=new T.MeshBasicMaterial({color,depthTest:false,depthWrite:false,transparent:true});
+    const mesh=new T.InstancedMesh(geometry,mat,72);
+    mesh.renderOrder=order;mesh.frustumCulled=false;scene.add(mesh);return mesh;
+  }
+  const outline=marks(rod,0x13372e,3),links=marks(rod,0xfff6dc,4);
+  const rims=marks(ball,0x13372e,5),dots=marks(ball,0x59ffce,6);
+  // A head marker makes rotation legible even when the face mesh is hidden.
+  // Bone-local +Z points up and -Y faces forward on both classroom rigs.
+  const head=new T.Group();
+  const edge=new T.MeshBasicMaterial({color:0x173d35,side:T.BackSide});
+  const face=new T.MeshStandardMaterial({color:0xfff5dc,roughness:1});
+  for(const [material,size] of [[edge,1.1],[face,1]]){
+    const shape=new T.Mesh(ball,material);
+    shape.scale.set(.091,.104,.115).multiplyScalar(size);
+    shape.position.set(0,-.019,.092);head.add(shape);
+  }
+  const nose=new T.Mesh(new T.ConeGeometry(.037,.071,8),new T.MeshBasicMaterial({color:0x173d35}));
+  nose.rotation.x=Math.PI;nose.position.set(0,-.134,.086);head.add(nose);
+  const pin=new T.Object3D(),p=new T.Vector3(),q=new T.Vector3(),up=new T.Vector3(0,1,0);
+  function push(mesh,r,h=r){
+    pin.scale.set(r,h,r);pin.updateMatrix();mesh.setMatrixAt(mesh.count++,pin.matrix);
+  }
+  let bones=[],hands=[],key='',yaw,el,play=!matchMedia('(prefers-reduced-motion: reduce)').matches,seconds=0,request,last;
+  let view='full',zoom=1;
+  const tips=/^(Index|Middle|Ring|Little|Thumb)([123]|Tip)/;
+  const poseButtons=[...document.querySelectorAll('[data-pose]')];
+  const viewButtons=[...document.querySelectorAll('[data-view]')];
+  const preset={ji:[2.21,2.21],bow:[4.69,8.25],jian:[5.25,5.25],turn:[2.97,4.27]};
+  const fixed=(key)=>({ji:-.18,bow:2.84,jian:.30,turn:.22})[key];
+  const match=(name,o)=>o.name.replace(/[^a-zA-Z0-9]/g,'').startsWith(name);
+  const joint=name=>bones.find(o=>match(name,o));
+  const pos=name=>new T.Vector3().setFromMatrixPosition(joint(name).matrixWorld);
+  function skeleton(){
+    const only=$('mode').value==='rig',show=$('mode').value!=='body';
+    const groups=[outline,links,rims,dots];
+    for(const m of groups){m.count=0;m.visible=show}
+    if(!show)return;
+    for(const bone of bones){
+      const digit=tips.test(bone.name),wrist=bone.name.startsWith('Hand');
+      if(view==='L'||view==='R'){
+        if(!(digit||wrist||bone.name.startsWith('Forearm'))||!bone.name.replace(/[._]/g,'').match(new RegExp(view+'[0-9]*$')))continue;
+      }
+      const r=digit?(only?.188:.142):wrist?.45:view==='full'?1:.62;
+      p.setFromMatrixPosition(bone.matrixWorld);
+      pin.position.copy(p);pin.quaternion.identity();
+      push(rims,(only?.037:.031)*r);push(dots,(only?.025:.021)*r);
+      if(!bone.parent.parent.isBone||((view==='R'||view==='L')&&bone.name.startsWith('Forearm')))continue;
+      q.setFromMatrixPosition(bone.parent.matrixWorld);
+      pin.position.addVectors(p,q).multiplyScalar(.5);q.sub(p);
+      const len=q.length();if(!len)continue;
+      pin.quaternion.setFromUnitVectors(up,q.normalize());
+      push(outline,(only?.024:.017)*r,len);push(links,(only?.012:.008)*r,len);
+    }
+    for(const m of groups)m.instanceMatrix.needsUpdate=true;
+  }
+  function queue(){if(!request)request=requestAnimationFrame(draw)}
+  const center=new T.Vector3();
+  function draw(now){
+    request=0;
+    if(play&&last!=null)seconds=(seconds+Math.min(.08,(now-last)/1000)*Number($('speed').value))%24;
+    last=now;mixer.setTime(seconds);figure.updateMatrixWorld(true);skeleton();
+    const aspect=canvas.clientWidth/canvas.clientHeight,ji=key==='ji',solo=$('mode').value==='rig';
+    const full=ji&&!solo,range=key==='bow'&&!solo,sword=!ji&&key!=='bow'&&!solo;
+    let H=Math.max(full?3.17:sword?2.89:2.55,(range?4.57:full?3.30:sword?3.73:2.22)/aspect)+Math.max(0,el-.4)*(range?2.4:.57);
+    const close=view==='L'||view==='R',l=pos('Middle1L'),r=pos('Middle1R');
+    if(close)H=Math.max(.339,.363/aspect);
+    if(view==='pair')H=Math.max(1.09,(key==='bow'?1.11:1.7)/aspect);
+    H/=zoom;
+    cam.near=.05;
+    const isolate=close&&$('isolate').getAttribute('aria-pressed')==='true'&&!solo;
+    $('isolate').hidden=!close||solo;
+    isolated.value=isolate?(view==='L'?1:-1):0;
+    sleeve.value.set(0,0,6);
+    if(isolate)for(const m of workPieces)m.visible=false;
+    $('power').textContent=Number(zoom.toFixed(2))+'×';
+    cam.top=H/2;cam.bottom=-H/2;cam.left=-H*aspect/2;cam.right=-cam.left;cam.updateProjectionMatrix();
+    center.set(range?-1.28:ji?.26:sword?-.13:0,full?1.29:sword?1.12:1,range?.12:ji?-.03:.05);
+    if(view==='pair')center.lerpVectors(l,r,.5);
+    if(close)center.copy(view==='R'?r:l).lerp(pos('Middle3'+view),.32);
+    cam.position.set(6*Math.sin(yaw)*Math.cos(el),6*Math.sin(el),6*Math.cos(yaw)*Math.cos(el)).add(center);
+    cam.lookAt(center);
+    const W=canvas.clientWidth,Hpx=canvas.clientHeight;
+    renderer.setViewport(0,0,W,Hpx);renderer.render(scene,cam);
+    isolated.value=0;
+    if(isolate)for(const m of workPieces)m.visible=true;
+    const show=close&&W>=760&&!solo;
+    $('context').style.display=show?'block':'none';
+    if(show){
+      const dim=Math.round(Math.min(W*.205,Hpx*.44));
+      Object.assign($('context').style,{width:dim+'px',height:dim+'px'});
+      renderer.setScissorTest(true);renderer.setScissor(W-dim-16,16,dim,dim);
+      renderer.setViewport(W-dim-16,16,dim,dim);
+      inset.top=1.14;inset.bottom=-1.14;inset.left=-1.14;inset.right=1.14;
+      inset.updateProjectionMatrix();const angle=fixed(key);
+      inset.position.set(5*Math.sin(angle),1.74,5*Math.cos(angle));inset.lookAt(0,.88,0);
+      renderer.setClearColor(0xfff9ef,.95);
+      for(const m of [outline,links,rims,dots])m.visible=false;
+      renderer.shadowMap.autoUpdate=false;renderer.render(scene,inset);renderer.shadowMap.autoUpdate=true;
+      renderer.setClearColor(0,0);renderer.setScissorTest(false);
+    }
+    for(const b of poseButtons)b.setAttribute('aria-pressed',Math.abs(seconds%12-Number(b.dataset.pose))<.028);
+    $('phase').hidden=key!=='bow';
+    $('seek').value=seconds;$('stamp').textContent=seconds.toFixed(2)+' / 24 s';
+    if(key==='bow'){
+      const t=seconds%12;
+      $('phase').textContent=t<2.6?'Prepare':t<4.2?'Pick up':t<6.3?'Load':t<8.5?'Aim':t<8.71?'Flight':t<10.5?'On target':'Return';
+    }
+    if(play)queue();
+  }
+  function reset(){
+    zoom=1;yaw=fixed(key);el=key==='bow'?.25:.14;
+    if(view==='L'||view==='R'){
+      const a={ji:[[.29,.27],[1.20,.18]],bow:[[.48,.43],[2.96,-.24]],jian:[[-.05,.31],[.39,.14]],turn:[[-.12,.30],[.40,.14]]};
+      [yaw,el]=a[key][view==='L'?1:0];
+    }
+    queue();
+  }
+  function display(){
+    actors[key].traverse(o=>{if(o.isMesh)o.visible=$('mode').value!=='rig'});
+    head.visible=$('mode').value==='rig';
+    head.children.forEach(m=>m.visible=true);
+    queue();
+  }
+  function select(k){
+    key=k;
+    for(const [id,actor] of Object.entries(actors)){
+      actor.visible=id===k;$(id).setAttribute('aria-pressed',id===k);
+    }
+    bones=[];hands=[];
+    actors[k].traverse(o=>{
+      if(o.isBone&&o.parent.isBone||o.userData.fingerTip)bones.push(o);
+      if(o.parent?.isBone&&/(Support|Grip)$/.test(o.name))hands.push(o);
+    });
+    bones.find(b=>b.name.startsWith('Head')).add(head);
+    for(const b of poseButtons)b.hidden=(b.dataset.drill||'bow')!==k;
+    $('prompt').textContent={
+      ji:'Compare the fingers above the shaft with the fingers supporting it from below.',
+      bow:'Follow the right fingers as they gather the bolt and let go. What does the other hand do?',
+      jian:'Look for the two fingers together on the free hand. Watch them cross the chest.',
+      turn:'Follow the free hand from the chest to the high arc above the brow.'
+    }[k];
+    $('walk').href='china-fortress.html#frontier/practice/'+k+'/bones';
+    const close=view==='R'||view==='L';
+    seconds=close?preset[key][view==='L'?1:0]:0;
+    if(close)pause(true);
+    last=null;display();reset();
+  }
+  function pause(value){
+    play=!value;last=null;$('toggle').textContent=play?'Pause':'Play';queue();
+  }
+  function follow(which,cue=false){
+    view=which;
+    for(const b of viewButtons)b.setAttribute('aria-pressed',b.dataset.view===view);
+    if(cue){seconds=preset[key][view==='L'?1:0];pause(true)}
+    $('note').textContent=(view==='L'?'Left hand · ':view==='R'?'Right hand · ':'')+'Drag to rotate';
+    reset();
+  }
+  for(const b of viewButtons)b.onclick=()=>follow(b.dataset.view);
+  $('isolate').onclick=()=>{$('isolate').setAttribute('aria-pressed',$('isolate').getAttribute('aria-pressed')!=='true');queue()};
+  $('context').onclick=()=>follow('full');
+  const zoomBy=d=>{zoom=Math.max(.58,Math.min(2.45,zoom*d));queue()};
+  $('out').onclick=()=>zoomBy(.82);$('zoom').onclick=()=>zoomBy(1/.82);
+  function stepFrame(delta){pause(true);seconds=((Math.round(seconds*24)+delta+576)%576)/24;queue()}
+  $('prev').onclick=()=>stepFrame(-1);$('next').onclick=()=>stepFrame(1);
+  $('toggle').onclick=()=>pause(play);
+  $('seek').oninput=()=>{pause(true);seconds=Number($('seek').value);queue()};
+  $('mode').onchange=display;$('reset').onclick=reset;
+  for(const id of Object.keys(actors))$(id).onclick=()=>select(id);
+  document.querySelectorAll('[data-pose]').forEach(button=>button.onclick=()=>{
+    pause(true);seconds=Number(button.dataset.pose);queue();
+  });
+  let drag;
+  canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,yaw,el]};
+  canvas.onpointermove=e=>{
+    if(drag){yaw=drag[2]-(e.clientX-drag[0])*.009;el=Math.max(-1.37,Math.min(1.37,drag[3]+(e.clientY-drag[1])*.006));queue()}
+  };
+  canvas.onlostpointercapture=()=>{drag=null};
+  canvas.onkeydown=e=>{
+    if(e.code==='Space')pause(play);
+    else if(e.code==='Comma'||e.code==='Period')stepFrame(e.code==='Comma'?-1:1);
+    else if(e.code==='ArrowLeft'||e.code==='ArrowRight')yaw+=e.code==='ArrowLeft'?-.2:.2;
+    else if(e.code==='ArrowUp'||e.code==='ArrowDown')el=Math.max(-1.37,Math.min(1.37,el+(e.code==='ArrowUp'?.09:-.09)));
+    else return;
+    e.preventDefault();queue();
+  };
+  new ResizeObserver(()=>{renderer.setSize(canvas.clientWidth,canvas.clientHeight,false);queue()}).observe(canvas);
+  const [initial,part,mark]=location.hash.slice(1).split('/');
+  select(Object.hasOwn(actors,initial)?initial:'jian');
+  const chosen=!initial?'L':({left:'L',right:'R',both:'pair'})[part]||'full';
+  follow(chosen,chosen==='L'||chosen==='R');
+  if(mark&&Number.isFinite(+mark)){seconds=Math.min(24,Math.max(0,+mark));pause(true)}
+  pause(!play);$('status').hidden=true;
+}
+start().catch(error=>{$('status').textContent='Open this file in a browser with WebGL 2 to study the drills.';console.error(error)});
+</script>
+</body>
+</html>

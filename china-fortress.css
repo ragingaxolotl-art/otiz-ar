@@ -360,7 +360,8 @@ body.trail:not(.exploring) #timeBar{padding-block:4px}
 .practiceHead{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin:10px 0 6px;font-size:13px}
 .practiceHead label{display:flex;align-items:center;gap:5px;cursor:pointer;margin:0;font-size:12px}
 .practiceHead input{accent-color:var(--ink);margin:0;width:15px;height:15px}
-#meet .practiceHead+nav{margin-bottom:13px}
+#meet .practiceHead+nav{margin-bottom:4px}
+#meet .handLink{display:inline-block;padding:6px 0 8px;font-size:13px;font-weight:bold;color:var(--rust);text-underline-offset:3px}
 #meet .practiceHead+nav button:not(:hover){background:var(--active)}
 #meet button::after{content:'↗';color:var(--rust)}
 #meet button:hover,#freeze:hover:enabled{background:var(--ink);color:white}
